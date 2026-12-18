@@ -11,10 +11,11 @@ import { ticketLabels } from "../components/guest/serviceAdapter.js";
 import { useRoomSocket } from "../utils/useRoomSocket.js";
 import { useOperationsBase } from "../utils/useOperationsBase.js";
 
-const departmentLabel = value => ({ it: "IT", frontdesk: "Front desk", all: "All departments" })[value] || (value && value.charAt(0).toUpperCase() + value.slice(1));
+const departmentLabel = value => ({ it: "IT", frontdesk: "Front desk", electrician: "Electrical", plumber: "Plumbing", all: "All departments" })[value] || (value && value.charAt(0).toUpperCase() + value.slice(1));
 
 const DEPARTMENTS = [
   "all",
+  "management",
   "housekeeping",
   "maintenance",
   "electrician",
@@ -115,13 +116,13 @@ export default function AdminStaff({ portal = "admin" }) {
       {isAdmin && (
         <section className="glass-card" style={{ marginBottom: "20px" }}>
           <div className="card-header-row">
-            <h3>Directory</h3>
+            <h3>Directory <span className="count-badge">{filteredStaff.length}</span></h3>
             <select
               aria-label="Department"
               value={deptFilter}
               onChange={(e) => setDeptFilter(e.target.value)}
             >
-              {DEPARTMENTS.map((d) => (
+              {DEPARTMENTS.filter(d => d !== "management" || staff.some(member => member.department === d)).map((d) => (
                 <option key={d} value={d}>
                   {departmentLabel(d)}
                 </option>
@@ -175,7 +176,7 @@ export default function AdminStaff({ portal = "admin" }) {
                   <div>
                     <strong>{ticket.location?.name || ticket.room?.name || "Room"} · {ticket.issue}</strong>
                     <small className="block-muted">
-                      {ticket.ticketCode} · {ticketLabels[ticket.status]} · {ticket.assignedTeam} · {ticket.assignedTo?.name || "Unassigned"}
+                      {ticket.ticketCode} · {ticketLabels[ticket.status]} · {departmentLabel(ticket.assignedTeam)} · {ticket.assignedTo?.name || ticket.assignedToName || "Unassigned"}
                     </small>
                     {ticket.note && <p>{ticket.note}</p>}
                     {ticket.imageUrl && /^data:image\/(webp|jpeg|png);base64,/.test(ticket.imageUrl) &&

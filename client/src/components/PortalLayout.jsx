@@ -58,7 +58,7 @@ export default function PortalLayout({
     guests: "Live guests",
   }[pathname.split("/").pop()];
   const pageTitle = title && (liveTitle || title);
-  const showOverview = ["housekeeping", "maintenance", "chef", "frontdesk"].includes(role) && Boolean(title);
+  const showOverview = ["housekeeping", "maintenance", "frontdesk"].includes(role) && Boolean(title);
 
   const activePanel =
     panel || (role === "super_admin" ? "super_admin" : role === "guest_stay" || role === "guest" ? "guest" : "admin");

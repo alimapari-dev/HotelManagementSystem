@@ -14,7 +14,7 @@
     "start": "node --env-file=.env src/index.js",
     "seed": "node --env-file=.env src/seed.js",
     "setup:guest": "node --env-file-if-exists=.env src/setupGuest.js",
-    "test": "node --test tests/guest.integration.test.js"
+    "test": "node --test tests/*.test.js"
   },
   "dependencies": {
     "bcrypt": "^6.0.0",

@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { BookOpenCheck, Clock3, Utensils } from "lucide-react";
+import { demoMenus } from "../../../shared/demoMenus.js";
 import WorkspaceMetrics from "../components/WorkspaceMetrics.jsx";
 import { formatDuration } from "../utils/operationsTime.js";
 import "./operations.css";
@@ -10,30 +11,23 @@ import { api, getApiErrorMessage } from "../utils/api.js";
 import { useAuth } from "../utils/auth.jsx";
 import { useRoomSocket } from "../utils/useRoomSocket.js";
 
-const SERVICES = ["breakfast", "lunch", "dinner", "outside"];
+const SERVICES = Object.keys(demoMenus);
 const serviceLabel = (service) => service === "outside" ? "Outside service" : service.charAt(0).toUpperCase() + service.slice(1);
 
-const DEFAULT_TEMPLATES = {
-  breakfast: {
-    serviceStartTime: "07:00",
-    serviceEndTime: "10:30",
-    preorderCutoffTime: "10:00",
-    slotsText: "07:30, 08:00, 08:30, 09:00, 09:30, 10:00",
-  },
-  lunch: {
-    serviceStartTime: "12:00",
-    serviceEndTime: "15:00",
-    preorderCutoffTime: "14:30",
-    slotsText: "12:30, 13:00, 13:30, 14:00, 14:30",
-  },
-  outside: { serviceStartTime: "", serviceEndTime: "", preorderCutoffTime: "", slotsText: "" },
-  dinner: {
-    serviceStartTime: "19:00",
-    serviceEndTime: "23:30",
-    preorderCutoffTime: "22:30",
-    slotsText: "19:00, 19:30, 20:00, 20:30, 21:00, 21:30",
-  },
-};
+function menuFormFor(service, menu) {
+  const hours = menu || (service === "outside" ? {} : demoMenus[service]);
+  return {
+    serviceStartTime: hours.serviceStartTime || "",
+    serviceEndTime: hours.serviceEndTime || "",
+    preorderCutoffTime: hours.preorderCutoffTime || "",
+    slotsText: (hours.availableSlots || []).join(", "),
+    dishes: (menu?.dishes || []).map(dish => ({ ...dish })),
+    orderingStartTime: menu?.orderingStartTime || "",
+    orderingWindowsText: (menu?.orderingWindows || []).map(({ start, end }) => start + "-" + end).join(", "),
+    allowCustom: menu?.allowCustom !== false,
+    version: menu?._id ? menu.__v ?? 0 : null,
+  };
+}
 
 function formatTime12h(hhmm) {
   if (!hhmm || !hhmm.includes(":")) return hhmm || "";
@@ -98,17 +92,7 @@ export default function Kitchen() {
   const [openSuggestId, setOpenSuggestId] = useState(null);
   const [openDeclineId, setOpenDeclineId] = useState(null);
 
-  const [menuForm, setMenuForm] = useState({
-    serviceStartTime: DEFAULT_TEMPLATES.dinner.serviceStartTime,
-    serviceEndTime: DEFAULT_TEMPLATES.dinner.serviceEndTime,
-    preorderCutoffTime: DEFAULT_TEMPLATES.dinner.preorderCutoffTime,
-    slotsText: DEFAULT_TEMPLATES.dinner.slotsText,
-    dishes: [],
-    published: false,
-    orderingStartTime: "",
-    orderingWindowsText: "",
-    allowCustom: true,
-  });
+  const [menuForm, setMenuForm] = useState(() => menuFormFor("dinner"));
 
   const [newDish, setNewDish] = useState({
     name: "",
@@ -193,33 +177,7 @@ export default function Kitchen() {
     const key = resolvedDate + ":" + activeService;
     if (editState.current.key === key && editState.current.dirty) return;
     editState.current = { key, dirty: false };
-    if (currentMenu) {
-      setMenuForm({
-        serviceStartTime: currentMenu.serviceStartTime,
-        serviceEndTime: currentMenu.serviceEndTime,
-        preorderCutoffTime: currentMenu.preorderCutoffTime,
-        slotsText: (currentMenu.availableSlots || []).join(", "),
-        dishes: (currentMenu.dishes || []).map((d) => ({ ...d })),
-        published: Boolean(currentMenu.published),
-        orderingStartTime: currentMenu.orderingStartTime || "",
-        orderingWindowsText: (currentMenu.orderingWindows || []).map(({ start, end }) => start + "-" + end).join(", "),
-        allowCustom: currentMenu.allowCustom !== false,
-        version: currentMenu.__v ?? 0,
-      });
-    } else {
-      const tpl = DEFAULT_TEMPLATES[activeService];
-      setMenuForm({
-        serviceStartTime: tpl.serviceStartTime,
-        serviceEndTime: tpl.serviceEndTime,
-        preorderCutoffTime: tpl.preorderCutoffTime,
-        slotsText: tpl.slotsText,
-        dishes: [],
-        published: false,
-        orderingStartTime: "",
-        orderingWindowsText: "",
-        allowCustom: true,
-      });
-    }
+    setMenuForm(menuFormFor(activeService, currentMenu));
   }, [currentMenu, activeService, resolvedDate]);
 
   function changeMenu(update) {
@@ -393,10 +351,11 @@ export default function Kitchen() {
     return grouped;
   }, [preorders]);
 
+  const menuReady = !loading && resolvedDate && (!selectedDate || selectedDate === resolvedDate);
   const dateField = <label className="editor-floor-field">
     <span>Date</span>
     <input type="date" className="editor-text-input" style={{ width: 140 }}
-      value={selectedDate || hotelDate} onChange={e => setSelectedDate(e.target.value)} />
+      disabled={savingMenu} value={selectedDate || hotelDate} onChange={e => setSelectedDate(e.target.value)} />
   </label>;
 
   return (
@@ -430,11 +389,11 @@ export default function Kitchen() {
           {loading && !oversight && <p role="status">Loading menu records...</p>}
           {oversight && <>
             <h3>Daily menu updates</h3>
-            <p className="room-card-meta">Seven days ending on the selected date. Breakfast, lunch and dinner are tracked separately.</p>
+            <p className="room-card-meta">All four services for the seven days ending on the selected date.</p>
             <div className="table-wrap"><table className="data-table">
-              <thead><tr><th>Date</th>{["breakfast", "lunch", "dinner"].map(service => <th key={service}>{serviceLabel(service)}</th>)}</tr></thead>
+              <thead><tr><th>Date</th>{SERVICES.map(service => <th key={service}>{serviceLabel(service)}</th>)}</tr></thead>
               <tbody>{oversight.days.map(day => <tr key={day.date}><td>{day.date}</td>
-                {["breakfast", "lunch", "dinner"].map(service => {
+                {SERVICES.map(service => {
                   const menu = day.menus.find(item => item.service === service);
                   return <td key={service}>{menu ? (menu.published ? "Published" : "Draft") : "No menu recorded"}
                     {menu?.updatedAt && <small className="block-muted">Updated {new Date(menu.updatedAt).toLocaleString()}</small>}
@@ -471,7 +430,7 @@ export default function Kitchen() {
               </button>)}
             </div>
             <div className="row-actions">{dateField}
-              {selectedDate && <button type="button" className="btn-ghost-sm" onClick={() => setSelectedDate("")}>Today</button>}
+              {selectedDate && <button type="button" className="btn-ghost-sm" disabled={savingMenu} onClick={() => setSelectedDate("")}>Today</button>}
             </div>
           </div>
         </>}
@@ -491,15 +450,25 @@ export default function Kitchen() {
                   type="button"
                   aria-pressed={activeService === svc}
                   className={`editor-btn ${activeService === svc ? "editor-btn-primary" : ""}`}
+                  disabled={savingMenu}
                   onClick={() => setActiveService(svc)}
                 >
-                  {serviceLabel(svc)} {found?.published ? (found.hasDraft ? "· Published, draft pending" : "· Published") : ""}
+                  {serviceLabel(svc)} {found?.published ? (found.hasDraft ? "· Published, draft pending" : "· Published") : found ? "· Draft" : ""}
                 </button>
               );
             })}
           </div>
 
           {canManageKitchen ? <>
+          {menuReady && !currentMenu && !editState.current.dirty && (
+            <div className="row-actions">
+              <button type="button" className="editor-btn"
+                onClick={() => changeMenu(menuFormFor(activeService, demoMenus[activeService]))}>
+                Load sample menu
+              </button>
+              <small className="room-card-meta">Preview four dishes and service hours before publishing.</small>
+            </div>
+          )}
           <details className="menu-hours">
             <summary>Service hours and ordering</summary>
             <div className="form-fields-row">
@@ -664,7 +633,7 @@ export default function Kitchen() {
             <button
               type="button"
               className="editor-btn"
-              disabled={!canManageKitchen || savingMenu}
+              disabled={savingMenu || !menuReady}
               onClick={() => saveMenu(false)}
             >
               Save draft
@@ -672,7 +641,7 @@ export default function Kitchen() {
             <button
               type="button"
               className="editor-btn editor-btn-save"
-              disabled={!canManageKitchen || savingMenu}
+              disabled={savingMenu || !menuReady}
               onClick={() => saveMenu(true)}
             >
               {savingMenu
@@ -682,9 +651,10 @@ export default function Kitchen() {
                   : "Publish menu"}
             </button>
             {currentMenu?.published && <button type="button" className="editor-btn editor-btn-danger"
-              disabled={savingMenu || editState.current.dirty} onClick={unpublishMenu}>Unpublish menu</button>}
+              disabled={savingMenu || !menuReady || editState.current.dirty} onClick={unpublishMenu}>Unpublish menu</button>}
             {editState.current.dirty && <button type="button" className="editor-btn" onClick={() => {
               editState.current.dirty = false;
+              setMenuForm(menuFormFor(activeService, currentMenu));
               loadKitchen();
             }}>Discard edits and reload</button>}
           </div>

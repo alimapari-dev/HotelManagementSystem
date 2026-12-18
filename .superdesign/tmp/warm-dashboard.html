@@ -1,0 +1,321 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Grand Horizon | Operations Dashboard</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://code.iconify.design/iconify-icon/2.1.0/iconify-icon.min.js"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700&family=Bespoke+Serif:wght@400;600&display=swap');
+
+    :root {
+      --bg-main: #F8F7F4;
+      --bg-panel: #FFFDF8;
+      --nav-taupe: #443D35;
+      --secondary-beige: #E9E0D2;
+      --gold: #B8955A;
+      --espresso: #332F2A;
+      --sand: #E7E0D6;
+    }
+
+    body {
+      margin: 0;
+      background: var(--bg-main);
+      font-family: 'Manrope', sans-serif;
+      color: var(--espresso);
+    }
+
+    .serif-title {
+      font-family: 'Bespoke Serif', serif;
+    }
+
+    .ivory-panel {
+      background: var(--bg-panel);
+      border: 1px solid var(--sand);
+      box-shadow: 0 4px 20px -2px rgba(68, 61, 53, 0.05);
+      border-radius: 16px;
+    }
+
+    .nav-pill {
+      background: var(--nav-taupe);
+      color: white;
+      border-radius: 9999px;
+    }
+
+    .nav-active {
+      background: var(--gold);
+      color: var(--espresso);
+    }
+
+    .dot-grid {
+      background-image: radial-gradient(var(--sand) 1px, transparent 1px);
+      background-size: 24px 24px;
+    }
+
+    .tower-pulse {
+      animation: alert-pulse 2s infinite ease-in-out;
+    }
+
+    @keyframes alert-pulse {
+      0%, 100% { filter: drop-shadow(0 0 5px rgba(255, 100, 100, 0.3)); }
+      50% { filter: drop-shadow(0 0 12px rgba(255, 100, 100, 0.6)); }
+    }
+
+    ::-webkit-scrollbar {
+      width: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: var(--bg-main);
+    }
+    ::-webkit-scrollbar-thumb {
+      background: var(--sand);
+      border-radius: 10px;
+    }
+  </style>
+</head>
+<body class="min-h-screen">
+  <div class="max-w-[1440px] mx-auto px-10 py-6 space-y-8">
+    
+    <!-- Navigation Header -->
+    <nav class="flex items-center justify-between">
+      <div class="flex items-center gap-6">
+        <div class="w-8 h-8 rounded bg-[#B8955A] flex items-center justify-center">
+          <iconify-icon icon="lucide:layout-grid" class="text-espresso"></iconify-icon>
+        </div>
+      </div>
+
+      <div class="nav-pill px-2 py-1.5 flex items-center gap-1">
+        <a id="nav-dashboard" href="#" class="nav-active px-5 py-2 text-sm font-semibold rounded-full">Dashboard</a>
+        <a id="nav-inventory" href="#" class="px-5 py-2 text-sm font-medium hover:bg-white/10 rounded-full transition-colors">Inventory</a>
+        <a id="nav-staffing" href="#" class="px-5 py-2 text-sm font-medium hover:bg-white/10 rounded-full transition-colors">Staffing</a>
+        <a id="nav-analytics" href="#" class="px-5 py-2 text-sm font-medium hover:bg-white/10 rounded-full transition-colors">Analytics</a>
+      </div>
+
+      <div class="flex items-center gap-4">
+        <button id="theme-toggle" class="w-10 h-10 rounded-full border border-sand flex items-center justify-center hover:bg-secondary-beige transition-colors">
+          <iconify-icon icon="lucide:moon-star" class="text-lg"></iconify-icon>
+        </button>
+        <div class="h-6 w-px bg-sand"></div>
+        <div class="flex items-center gap-3">
+          <div class="text-right">
+            <p class="text-xs font-bold leading-tight">E. Henderson</p>
+            <p class="text-[10px] text-gray-400">Property Manager</p>
+          </div>
+          <div class="w-10 h-10 rounded-full bg-secondary-beige border border-sand overflow-hidden">
+            <img src="https://api.dicebear.com/7.x/avataaars/svg?seed=manager" alt="User Avatar">
+          </div>
+        </div>
+      </div>
+    </nav>
+
+    <!-- Hero Header -->
+    <header class="flex items-end justify-between border-b border-sand pb-6">
+      <div class="space-y-2">
+        <h1 class="serif-title text-4xl font-normal tracking-tight">Hotel Overview</h1>
+        <div class="flex items-center gap-4 text-xs font-semibold uppercase tracking-widest text-gray-400">
+          <div class="flex items-center gap-2">
+            <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
+            <span>512 Rooms Live</span>
+          </div>
+          <div class="flex items-center gap-2">
+            <span class="w-2 h-2 rounded-full bg-gold"></span>
+            <span>3 Buildings Active</span>
+          </div>
+          <div class="flex items-center gap-2">
+            <span class="w-2 h-2 rounded-full bg-red-400"></span>
+            <span>2 Open Tickets</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-3 bg-secondary-beige/50 p-1.5 rounded-xl border border-sand">
+        <button id="filter-all" class="px-4 py-1.5 bg-white text-xs font-bold rounded-lg shadow-sm border border-sand">All Buildings</button>
+        <button id="filter-alpha" class="px-4 py-1.5 text-xs font-semibold text-gray-500 hover:text-espresso">Alpha</button>
+        <button id="filter-beta" class="px-4 py-1.5 text-xs font-semibold text-gray-500 hover:text-espresso">Beta</button>
+        <button id="filter-gamma" class="px-4 py-1.5 text-xs font-semibold text-gray-500 hover:text-espresso">Gamma</button>
+      </div>
+
+      <button id="view-maximize" class="p-2 hover:bg-secondary-beige rounded-lg transition-colors">
+        <iconify-icon icon="lucide:maximize-2" class="text-xl"></iconify-icon>
+      </button>
+    </header>
+
+    <!-- Main 3D Property Map -->
+    <section class="ivory-panel overflow-hidden relative dot-grid min-h-[480px] flex items-center justify-center">
+      <div class="absolute top-6 left-6 space-y-3 z-20">
+        <div class="ivory-panel p-3 border-none flex flex-col gap-4">
+          <iconify-icon icon="lucide:plus" class="cursor-pointer hover:text-gold transition-colors"></iconify-icon>
+          <iconify-icon icon="lucide:minus" class="cursor-pointer hover:text-gold transition-colors"></iconify-icon>
+          <div class="h-px bg-sand w-full"></div>
+          <iconify-icon icon="lucide:focus" class="cursor-pointer hover:text-gold transition-colors"></iconify-icon>
+          <iconify-icon icon="lucide:navigation-2" class="cursor-pointer hover:text-gold transition-colors"></iconify-icon>
+        </div>
+      </div>
+
+      <div class="absolute bottom-6 left-6 z-20 flex flex-col gap-3">
+        <div class="ivory-panel p-3 px-4 flex items-center justify-between w-64">
+          <div class="flex flex-col">
+            <span class="text-[10px] font-bold text-gray-400 uppercase">Alpha Tower</span>
+            <span class="text-sm font-semibold">Operating Normally</span>
+          </div>
+          <iconify-icon icon="lucide:check-circle-2" class="text-emerald-500 text-lg"></iconify-icon>
+        </div>
+        <div class="ivory-panel p-3 px-4 flex items-center justify-between w-64 border-red-200 bg-red-50/30">
+          <div class="flex flex-col">
+            <span class="text-[10px] font-bold text-red-400 uppercase">Beta Tower</span>
+            <span class="text-sm font-semibold">2 Active Alerts</span>
+          </div>
+          <div class="w-6 h-6 rounded-full bg-red-500 text-white flex items-center justify-center text-[10px] font-bold">2</div>
+        </div>
+      </div>
+
+      <svg viewBox="0 0 1000 600" class="w-full max-w-4xl relative z-10 filter drop-shadow-2xl">
+        <g transform="translate(250, 480)">
+          <!-- Tower Alpha -->
+          <g transform="translate(0,0)">
+            <path d="M0 0 L100 -40 L200 0 L100 40 Z" fill="#E9E0D2" stroke="#B8955A" stroke-width="0.5"/>
+            <path d="M0 0 L0 -240 L100 -280 L100 -40 Z" fill="#443D35" fill-opacity="0.9"/>
+            <path d="M100 -40 L100 -280 L200 -240 L200 0 Z" fill="#443D35"/>
+            <path d="M0 -240 L100 -280 L200 -240 L100 -200 Z" fill="#B8955A" stroke="#F8F7F4" stroke-width="1"/>
+            <g stroke="rgba(255,255,255,0.05)" stroke-width="0.5">
+              <line x1="0" y1="-60" x2="200" y2="-60"/><line x1="0" y1="-120" x2="200" y2="-120"/><line x1="0" y1="-180" x2="200" y2="-180"/>
+            </g>
+          </g>
+          <!-- Tower Beta (Alert) -->
+          <g transform="translate(220,-80)" class="tower-pulse">
+            <path d="M0 0 L100 -40 L200 0 L100 40 Z" fill="#E9E0D2" stroke="#ff6464" stroke-width="0.5"/>
+            <path d="M0 0 L0 -320 L100 -360 L100 -40 Z" fill="#443D35" fill-opacity="0.9"/>
+            <path d="M100 -40 L100 -360 L200 -320 L200 0 Z" fill="#443D35"/>
+            <path d="M0 -320 L100 -360 L200 -320 L100 -280 Z" fill="#ff6464" stroke="#F8F7F4" stroke-width="1.5"/>
+            <!-- Ticket Markers -->
+            <circle cx="100" cy="-320" r="20" fill="white" stroke="#ff6464" stroke-width="2"/>
+            <text x="100" y="-315" fill="#ff6464" font-size="14" font-weight="bold" text-anchor="middle">2</text>
+          </g>
+          <!-- Tower Gamma -->
+          <g transform="translate(440,0)">
+            <path d="M0 0 L100 -40 L200 0 L100 40 Z" fill="#E9E0D2" stroke="#B8955A" stroke-width="0.5"/>
+            <path d="M0 0 L0 -200 L100 -240 L100 -40 Z" fill="#443D35" fill-opacity="0.9"/>
+            <path d="M100 -40 L100 -240 L200 -200 L200 0 Z" fill="#443D35"/>
+            <path d="M0 -200 L100 -240 L200 -200 L100 -160 Z" fill="#B8955A" stroke="#F8F7F4" stroke-width="1"/>
+          </g>
+        </g>
+      </svg>
+    </section>
+
+    <!-- Metric Cards -->
+    <section class="grid grid-cols-3 gap-6">
+      <div class="ivory-panel p-6 space-y-6">
+        <div class="flex items-center justify-between">
+          <h3 class="text-xs font-bold text-gray-400 uppercase tracking-widest">Occupancy</h3>
+          <iconify-icon icon="lucide:trending-up" class="text-emerald-500"></iconify-icon>
+        </div>
+        <div class="flex items-baseline gap-2">
+          <span class="text-4xl font-bold tracking-tight">82.4%</span>
+          <span class="text-xs text-emerald-500">+4.2% today</span>
+        </div>
+        <div class="w-full h-1.5 bg-sand rounded-full overflow-hidden">
+          <div class="h-full bg-emerald-500 rounded-full" style="width: 82.4%"></div>
+        </div>
+      </div>
+
+      <div class="ivory-panel p-6 space-y-6">
+        <div class="flex items-center justify-between">
+          <h3 class="text-xs font-bold text-gray-400 uppercase tracking-widest">Open Tickets</h3>
+          <iconify-icon icon="lucide:alert-circle" class="text-red-400"></iconify-icon>
+        </div>
+        <div class="flex items-baseline gap-2">
+          <span class="text-4xl font-bold tracking-tight">02</span>
+          <span class="text-xs text-red-400">Needs attention</span>
+        </div>
+        <div class="w-full h-1.5 bg-sand rounded-full overflow-hidden">
+          <div class="h-full bg-red-400 rounded-full" style="width: 15%"></div>
+        </div>
+      </div>
+
+      <div class="ivory-panel p-6 space-y-6">
+        <div class="flex items-center justify-between">
+          <h3 class="text-xs font-bold text-gray-400 uppercase tracking-widest">Staff Summary</h3>
+          <iconify-icon icon="lucide:users" class="text-gold"></iconify-icon>
+        </div>
+        <div class="flex items-center justify-between">
+          <div class="flex items-baseline gap-2">
+            <span class="text-4xl font-bold tracking-tight">24</span>
+            <span class="text-xs text-gray-400 text-nowrap">Active on floor</span>
+          </div>
+          <div class="flex -space-x-3">
+            <div class="w-8 h-8 rounded-full border-2 border-[#FFFDF8] bg-secondary-beige flex items-center justify-center text-[10px] font-bold">+12</div>
+          </div>
+        </div>
+        <div class="w-full h-1.5 bg-sand rounded-full overflow-hidden">
+          <div class="h-full bg-gold rounded-full" style="width: 90%"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Ticket Dispatch Table -->
+    <section class="ivory-panel">
+      <div class="px-6 py-4 border-b border-sand flex items-center justify-between">
+        <h2 class="serif-title text-xl">Ticket Dispatch</h2>
+        <a id="view-all-tickets" href="#" class="text-xs font-bold text-gold uppercase tracking-widest hover:underline">View Archive</a>
+      </div>
+      <div class="overflow-x-auto">
+        <table class="w-full text-left">
+          <thead>
+            <tr class="text-[10px] text-gray-400 font-bold uppercase tracking-wider">
+              <th class="px-6 py-4">ID</th>
+              <th class="px-6 py-4">Asset / Room</th>
+              <th class="px-6 py-4">Issue</th>
+              <th class="px-6 py-4">Priority</th>
+              <th class="px-6 py-4">Status</th>
+              <th class="px-6 py-4 text-right">Action</th>
+            </tr>
+          </thead>
+          <tbody class="text-sm divide-y divide-sand">
+            <tr class="hover:bg-secondary-beige/30 transition-colors group">
+              <td class="px-6 py-4 font-mono text-xs">#TK-8022</td>
+              <td class="px-6 py-4">
+                <p class="font-semibold">Beta 402</p>
+                <p class="text-[10px] text-gray-400">HVAC Unit</p>
+              </td>
+              <td class="px-6 py-4">Temperature regulation failure</td>
+              <td class="px-6 py-4">
+                <span class="inline-flex items-center px-2 py-0.5 rounded text-[10px] font-bold bg-red-100 text-red-600">URGENT</span>
+              </td>
+              <td class="px-6 py-4">
+                <div class="flex items-center gap-2">
+                  <span class="w-1.5 h-1.5 rounded-full bg-gold"></span>
+                  <span>Dispatched</span>
+                </div>
+              </td>
+              <td class="px-6 py-4 text-right">
+                <button class="opacity-0 group-hover:opacity-100 px-3 py-1 bg-espresso text-white rounded-md text-xs font-bold transition-all">View</button>
+              </td>
+            </tr>
+            <tr class="hover:bg-secondary-beige/30 transition-colors group">
+              <td class="px-6 py-4 font-mono text-xs">#TK-8021</td>
+              <td class="px-6 py-4">
+                <p class="font-semibold">Alpha 1205</p>
+                <p class="text-[10px] text-gray-400">Lighting Fixture</p>
+              </td>
+              <td class="px-6 py-4">Master switch unresponsive</td>
+              <td class="px-6 py-4">
+                <span class="inline-flex items-center px-2 py-0.5 rounded text-[10px] font-bold bg-yellow-100 text-yellow-700">MEDIUM</span>
+              </td>
+              <td class="px-6 py-4">
+                <div class="flex items-center gap-2">
+                  <span class="w-1.5 h-1.5 rounded-full bg-gray-300"></span>
+                  <span>Pending</span>
+                </div>
+              </td>
+              <td class="px-6 py-4 text-right">
+                <button class="opacity-0 group-hover:opacity-100 px-3 py-1 bg-espresso text-white rounded-md text-xs font-bold transition-all">View</button>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+  </div>
+</body>
+</html>

@@ -1,3 +1,5 @@
+import { defaultDiningService } from "../src/components/guest/serviceAdapter.js";
+import { demoMenus } from "../../shared/demoMenus.js";
 import assert from "node:assert/strict";
 import test from "node:test";
 import { readFileSync } from "node:fs";
@@ -73,4 +75,13 @@ test("the local Meshopt assets contain the nodes used in the scene", () => {
     assert.ok(gltf.extensionsUsed.includes("EXT_meshopt_compression"));
     for (const name of names) assert.ok(gltf.nodes.some((n) => n.name === name));
   }
+});
+
+test("guest dining opens the next bookable service regardless of menu order", () => {
+  const menus = ["breakfast", "dinner", "lunch", "outside"].map(service => ({ service, ...demoMenus[service] }));
+  for (const [time, service] of Object.entries({
+    "08:00": "breakfast", "10:15": "lunch", "10:30": "outside", "12:00": "lunch",
+    "15:15": "outside", "20:00": "dinner", "22:30": "dinner", "23:15": "outside",
+  })) assert.equal(defaultDiningService(menus, time), service, time);
+  assert.equal(defaultDiningService([], "14:00"), "breakfast");
 });

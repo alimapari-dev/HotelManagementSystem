@@ -3,15 +3,6 @@ import { api, readStoredAuth, writeStoredAuth } from "./api.js";
 
 const AuthContext = createContext(null);
 
-export const DEMO_ACCOUNTS = [
-  { role: "super_admin", label: "Owner (Super Admin)", email: "owner@hotel3d.local", password: "password123" },
-  { role: "admin", label: "Manager (Admin)", email: "admin@hotel3d.local", password: "password123" },
-  { role: "chef", label: "Chef (Kitchen)", email: "chef@hotel3d.local", password: "password123" },
-  { role: "frontdesk", label: "Front Desk", email: "frontdesk@hotel3d.local", password: "password123" },
-  { role: "housekeeping", label: "Housekeeping", email: "housekeeping@hotel3d.local", password: "password123" },
-  { role: "maintenance", label: "Maintenance", email: "maintenance@hotel3d.local", password: "password123" },
-];
-
 export function getHomeRouteForRole(role) {
   switch (role) {
     case "super_admin":

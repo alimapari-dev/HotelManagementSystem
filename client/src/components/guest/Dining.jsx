@@ -4,18 +4,14 @@ import { ArrowUpRight, Check } from "lucide-react";
 import { useToast } from "../ToastProvider.jsx";
 
 const diets = { all: "All dishes", veg: "Vegetarian", non_veg: "Non-vegetarian" };
-import { submissionFor } from "./serviceAdapter.js";
+import { defaultDiningService, orderingAvailability, submissionFor } from "./serviceAdapter.js";
 
 const serviceLabels = { breakfast: "Breakfast", lunch: "Lunch", dinner: "Dinner", outside: "Outside service" };
 
 export function Dining(props) {
   const { food, errors } = props;
   const [service, setService] = useState("");
-  const current =
-    service ||
-    food?.menus.find((m) => m.preorderCutoffTime >= food.now.time)?.service ||
-    food?.menus[0]?.service ||
-    "breakfast";
+  const current = service || (food && defaultDiningService(food.menus, food.now.time));
   const menu = food?.menus.find((m) => m.service === current);
   return (
     <>
@@ -59,13 +55,7 @@ function Menu({ food, menu, post, offline }) {
   const attempt = useRef(null);
   const { showSuccess } = useToast();
   const navigate = useNavigate();
-  const slots = menu.availableSlots.filter(
-    (s) => s >= food.now.time && s >= menu.serviceStartTime && s <= menu.serviceEndTime,
-  );
-  const beforeOpen = Boolean(menu.orderingStartTime && food.now.time < menu.orderingStartTime);
-  const windows = menu.orderingWindows || [];
-  const outsideWindow = windows.length > 0 && !windows.some(({ start, end }) => food.now.time >= start && food.now.time <= end);
-  const closed = beforeOpen || outsideWindow || food.now.time > menu.preorderCutoffTime || !slots.length;
+  const { slots, windows, beforeOpen, closed } = orderingAvailability(menu, food.now.time);
   const dishes = menu.dishes.filter((d) => diet === "all" || d.dietary === diet);
   const custom = menu.allowCustom && selected === "custom";
   const dish = dishes.find((d) => d._id === selected && d.available !== false);

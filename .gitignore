@@ -1,18 +1,1 @@
 node_modules/
-dist/
-# Keep the English OCR model required by offline floor plan recognition.
-*.traineddata
-!server/eng.traineddata
-.superdesign/tmp/
-.superdesign/init/
-
-# Local environment and credentials
-.env
-.env.*
-!.env.example
-*.pem
-*.key
-
-# Generated temporary data and visual review exports
-/tmp/
-/output/

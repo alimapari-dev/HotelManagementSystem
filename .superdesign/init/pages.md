@@ -1,0 +1,228 @@
+## Dashboard
+- `client/src/pages/Dashboard.jsx`
+  - `client/src/components/PortalLayout.jsx`
+    - `client/src/utils/auth.jsx`
+      - `client/src/utils/api.js`
+    - `client/src/components/AuthBar.jsx`
+      - `client/src/utils/auth.jsx`
+      - `client/src/components/PortalLayout.jsx`
+      - `client/src/components/ToastProvider.jsx`
+    - `client/src/components/AdminShell.jsx`
+      - `client/src/utils/auth.jsx`
+  - `client/src/utils/api.js`
+  - `client/src/utils/auth.jsx`
+  - `client/src/pages/Room3D.jsx`
+    - `client/src/components/AdminMap.jsx`
+      - `client/src/utils/auth.jsx`
+      - `client/src/utils/floorLayout.js`
+      - `client/src/utils/roomGeometry.js`
+      - `client/src/components/glassScene.js`
+        - `client/src/utils/floorLayout.js`
+        - `client/src/utils/roomGeometry.js`
+    - `client/src/components/AuthBar.jsx`
+    - `client/src/components/RoomMesh.jsx`
+      - `client/src/utils/roomGeometry.js`
+      - `client/src/components/IssueSymbol.jsx`
+    - `client/src/components/ToastProvider.jsx`
+    - `client/src/utils/api.js`
+    - `client/src/utils/auth.jsx`
+    - `client/src/utils/roomGeometry.js`
+    - `client/src/utils/useRoomSocket.js`
+      - `client/src/utils/api.js`
+      - `client/src/utils/auth.jsx`
+  - `client/src/utils/roomGeometry.js`
+  - `client/src/utils/operationsTime.js`
+  - `client/src/components/guest/serviceAdapter.js`
+  - `client/src/pages/operations.css`
+
+## Room3D
+- `client/src/pages/Room3D.jsx`
+  - `client/src/components/AdminMap.jsx`
+    - `client/src/utils/auth.jsx`
+      - `client/src/utils/api.js`
+    - `client/src/utils/floorLayout.js`
+    - `client/src/utils/roomGeometry.js`
+    - `client/src/components/glassScene.js`
+      - `client/src/utils/floorLayout.js`
+      - `client/src/utils/roomGeometry.js`
+  - `client/src/components/AuthBar.jsx`
+    - `client/src/utils/auth.jsx`
+    - `client/src/components/PortalLayout.jsx`
+      - `client/src/utils/auth.jsx`
+      - `client/src/components/AuthBar.jsx`
+      - `client/src/components/AdminShell.jsx`
+        - `client/src/utils/auth.jsx`
+    - `client/src/components/ToastProvider.jsx`
+  - `client/src/components/RoomMesh.jsx`
+    - `client/src/utils/roomGeometry.js`
+    - `client/src/components/IssueSymbol.jsx`
+  - `client/src/components/ToastProvider.jsx`
+  - `client/src/utils/api.js`
+  - `client/src/utils/auth.jsx`
+  - `client/src/utils/roomGeometry.js`
+  - `client/src/utils/useRoomSocket.js`
+    - `client/src/utils/api.js`
+    - `client/src/utils/auth.jsx`
+
+## AdminTickets
+- `client/src/pages/AdminTickets.jsx`
+  - `client/src/components/guest/serviceAdapter.js`
+  - `client/src/utils/ticketWorkflow.js`
+  - `client/src/utils/operationsTime.js`
+  - `client/src/components/PortalLayout.jsx`
+    - `client/src/utils/auth.jsx`
+      - `client/src/utils/api.js`
+    - `client/src/components/AuthBar.jsx`
+      - `client/src/utils/auth.jsx`
+      - `client/src/components/PortalLayout.jsx`
+      - `client/src/components/ToastProvider.jsx`
+    - `client/src/components/AdminShell.jsx`
+      - `client/src/utils/auth.jsx`
+  - `client/src/components/ToastProvider.jsx`
+  - `client/src/utils/api.js`
+  - `client/src/utils/auth.jsx`
+  - `client/src/utils/useRoomSocket.js`
+    - `client/src/utils/api.js`
+    - `client/src/utils/auth.jsx`
+  - `client/src/pages/operations.css`
+
+## AdminStaff
+- `client/src/pages/AdminStaff.jsx`
+  - `client/src/components/PortalLayout.jsx`
+    - `client/src/utils/auth.jsx`
+      - `client/src/utils/api.js`
+    - `client/src/components/AuthBar.jsx`
+      - `client/src/utils/auth.jsx`
+      - `client/src/components/PortalLayout.jsx`
+      - `client/src/components/ToastProvider.jsx`
+    - `client/src/components/AdminShell.jsx`
+      - `client/src/utils/auth.jsx`
+  - `client/src/components/ToastProvider.jsx`
+  - `client/src/utils/api.js`
+  - `client/src/utils/auth.jsx`
+  - `client/src/utils/ticketWorkflow.js`
+  - `client/src/components/guest/serviceAdapter.js`
+  - `client/src/utils/useRoomSocket.js`
+    - `client/src/utils/api.js`
+    - `client/src/utils/auth.jsx`
+
+## FrontDesk
+- `client/src/pages/FrontDesk.jsx`
+  - `client/src/components/AuthBar.jsx`
+    - `client/src/utils/auth.jsx`
+      - `client/src/utils/api.js`
+    - `client/src/components/PortalLayout.jsx`
+      - `client/src/utils/auth.jsx`
+      - `client/src/components/AuthBar.jsx`
+      - `client/src/components/AdminShell.jsx`
+        - `client/src/utils/auth.jsx`
+    - `client/src/components/ToastProvider.jsx`
+  - `client/src/components/ToastProvider.jsx`
+  - `client/src/utils/api.js`
+  - `client/src/utils/auth.jsx`
+  - `client/src/utils/useRoomSocket.js`
+    - `client/src/utils/api.js`
+    - `client/src/utils/auth.jsx`
+
+## Rooms
+- `client/src/pages/Rooms.jsx`
+  - `client/src/components/PortalLayout.jsx`
+    - `client/src/utils/auth.jsx`
+      - `client/src/utils/api.js`
+    - `client/src/components/AuthBar.jsx`
+      - `client/src/utils/auth.jsx`
+      - `client/src/components/PortalLayout.jsx`
+      - `client/src/components/ToastProvider.jsx`
+    - `client/src/components/AdminShell.jsx`
+      - `client/src/utils/auth.jsx`
+  - `client/src/components/ToastProvider.jsx`
+  - `client/src/utils/api.js`
+  - `client/src/utils/auth.jsx`
+  - `client/src/utils/roomGeometry.js`
+  - `client/src/utils/useRoomSocket.js`
+    - `client/src/utils/api.js`
+    - `client/src/utils/auth.jsx`
+
+## Kitchen
+- `client/src/pages/Kitchen.jsx`
+  - `client/src/utils/operationsTime.js`
+  - `client/src/pages/operations.css`
+  - `client/src/components/AuthBar.jsx`
+    - `client/src/utils/auth.jsx`
+      - `client/src/utils/api.js`
+    - `client/src/components/PortalLayout.jsx`
+      - `client/src/utils/auth.jsx`
+      - `client/src/components/AuthBar.jsx`
+      - `client/src/components/AdminShell.jsx`
+        - `client/src/utils/auth.jsx`
+    - `client/src/components/ToastProvider.jsx`
+  - `client/src/components/ToastProvider.jsx`
+  - `client/src/utils/api.js`
+  - `client/src/utils/auth.jsx`
+  - `client/src/utils/useRoomSocket.js`
+    - `client/src/utils/api.js`
+    - `client/src/utils/auth.jsx`
+
+## IssueCatalogAdmin
+- `client/src/pages/IssueCatalogAdmin.jsx`
+  - `client/src/components/AuthBar.jsx`
+    - `client/src/utils/auth.jsx`
+      - `client/src/utils/api.js`
+    - `client/src/components/PortalLayout.jsx`
+      - `client/src/utils/auth.jsx`
+      - `client/src/components/AuthBar.jsx`
+      - `client/src/components/AdminShell.jsx`
+        - `client/src/utils/auth.jsx`
+    - `client/src/components/ToastProvider.jsx`
+  - `client/src/components/ToastProvider.jsx`
+  - `client/src/utils/api.js`
+  - `client/src/utils/auth.jsx`
+
+## HotelBuilder
+- `client/src/pages/HotelBuilder.jsx`
+  - `client/src/components/PortalLayout.jsx`
+    - `client/src/utils/auth.jsx`
+      - `client/src/utils/api.js`
+    - `client/src/components/AuthBar.jsx`
+      - `client/src/utils/auth.jsx`
+      - `client/src/components/PortalLayout.jsx`
+      - `client/src/components/ToastProvider.jsx`
+    - `client/src/components/AdminShell.jsx`
+      - `client/src/utils/auth.jsx`
+  - `client/src/pages/HotelMapEditor.jsx`
+    - `client/src/components/BuilderTools.jsx`
+      - `client/src/utils/floorLayout.js`
+    - `client/src/utils/floorLayout.js`
+    - `client/src/components/AuthBar.jsx`
+    - `client/src/components/RoomMesh.jsx`
+      - `client/src/utils/roomGeometry.js`
+      - `client/src/components/IssueSymbol.jsx`
+    - `client/src/components/ToastProvider.jsx`
+    - `client/src/utils/api.js`
+    - `client/src/utils/auth.jsx`
+    - `client/src/utils/roomGeometry.js`
+  - `client/src/pages/RoomEditor.jsx`
+    - `client/src/components/BuilderTools.jsx`
+    - `client/src/components/AuthBar.jsx`
+    - `client/src/components/ToastProvider.jsx`
+    - `client/src/utils/api.js`
+    - `client/src/utils/auth.jsx`
+    - `client/src/utils/roomGeometry.js`
+  - `client/src/pages/builder.css`
+
+## SuperAdminDashboard
+- `client/src/pages/SuperAdminDashboard.jsx`
+  - `client/src/components/PortalLayout.jsx`
+    - `client/src/utils/auth.jsx`
+      - `client/src/utils/api.js`
+    - `client/src/components/AuthBar.jsx`
+      - `client/src/utils/auth.jsx`
+      - `client/src/components/PortalLayout.jsx`
+      - `client/src/components/ToastProvider.jsx`
+    - `client/src/components/AdminShell.jsx`
+      - `client/src/utils/auth.jsx`
+  - `client/src/components/ToastProvider.jsx`
+  - `client/src/utils/api.js`
+  - `client/src/utils/useRoomSocket.js`
+    - `client/src/utils/api.js`
+    - `client/src/utils/auth.jsx`

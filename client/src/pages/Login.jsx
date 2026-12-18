@@ -4,7 +4,8 @@ import { BedDouble, DoorOpen, Globe, KeyRound, LockKeyhole, Mail, UserRound, X }
 import { ThemeToggle, useHotelTheme } from "../components/HotelTheme.jsx";
 import { useToast } from "../components/ToastProvider.jsx";
 import { getApiErrorMessage } from "../utils/api.js";
-import { DEMO_ACCOUNTS, getHomeRouteForRole, useAuth } from "../utils/auth.jsx";
+import { getHomeRouteForRole, useAuth } from "../utils/auth.jsx";
+import { demoTeams } from "../../../shared/demoStaff.js";
 import HotelOrb from "./HotelOrb.jsx";
 import "./login.css";
 
@@ -71,6 +72,8 @@ export default function Login() {
   const [submitting, setSubmitting] = useState(false);
   const [leaving, setLeaving] = useState(false);
   const [panel, setPanel] = useState(null);
+  const [demoDepartment, setDemoDepartment] = useState("management");
+  const demoTeam = demoTeams.find(team => team.department === demoDepartment);
   const dialog = useRef(null);
   const heading = useRef(null);
 
@@ -206,10 +209,18 @@ export default function Login() {
         <button className="access-close" type="button" aria-label="Close" onClick={() => dialog.current.close()}><X /></button>
         {panel === "demo" ? <>
           <h2 id="access-dialog-title">Demo accounts</h2>
-          <p>Choose a role to sign in.</p>
-          {DEMO_ACCOUNTS.map(account => (
-            <button className="access-alt" key={account.role} onClick={() => demo(account)}>{account.label}</button>
+          <label className="access-team">
+            Department
+            <select value={demoDepartment} onChange={event => setDemoDepartment(event.target.value)}>
+              {demoTeams.map(team => <option key={team.department} value={team.department}>{team.label}</option>)}
+            </select>
+          </label>
+          {demoTeam.members.map(({ email, name }) => (
+            <button className="access-alt access-member" key={email} onClick={() => demo({ email, password: "password123" })}>
+              {name}<small>{email}</small>
+            </button>
           ))}
+          <button className="access-alt" onClick={() => demo({ email: "owner@hotel3d.local", password: "password123" })}>Owner (Super Admin)</button>
           <button className="access-alt" onClick={() => demo({ accessCode: "201VIP" }, true)}>Guest · Room 201 (201VIP)</button>
         </> : <>
           <h2 id="access-dialog-title">Forgot password?</h2>

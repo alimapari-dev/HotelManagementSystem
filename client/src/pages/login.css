@@ -254,6 +254,11 @@
 .access-dialog h2 { font-size: 22px; }
 .access-dialog p { color: var(--secondary); margin: 12px 0; line-height: 1.55; }
 .access-dialog .access-alt { display: block; width: 100%; padding: 10px; margin-top: 8px; border-radius: 9px; font-size: 14px; }
+.access-team { display: grid; gap: 6px; margin: 18px 0 12px; font-size: 14px; font-weight: 700; }
+.access-team select { padding: 10px; background: var(--field); color: var(--ink); border: 1px solid var(--edge); border-radius: 9px; font: inherit; }
+.access-dialog .access-member { text-align: left; padding-inline: 14px; }
+.access-member small { display: block; font-weight: 500; color: var(--secondary); margin-top: 3px; overflow-wrap: anywhere; }
+.access-dialog .access-member + .access-alt:not(.access-member) { margin-top: 20px; }
 
 /* Shaded globes with two rotating great circles. */
 .access-orb {

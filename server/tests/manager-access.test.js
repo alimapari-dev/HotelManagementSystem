@@ -24,14 +24,15 @@ test("managers can inspect and assign tickets but cannot create or progress them
   assert.equal(roleAccess(issueRoutes, "post", "/", "guest_stay"), 200);
 });
 
-test("managers observe dining while chefs and owners retain kitchen controls", () => {
+test("managers and owners observe dining while only chefs control menus and orders", () => {
   for (const path of ["/menus", "/preorders", "/preorders/:id"]) {
     assert.equal(roleAccess(diningRoutes, "get", path, "admin"), 200);
+    assert.equal(roleAccess(diningRoutes, "get", path, "super_admin"), 200);
   }
   for (const [method, path] of [["put", "/menus"], ["patch", "/menus/:id/publish"], ["patch", "/preorders/:id"]]) {
     assert.equal(roleAccess(diningRoutes, method, path, "admin"), 403);
     assert.equal(roleAccess(diningRoutes, method, path, "chef"), 200);
-    assert.equal(roleAccess(diningRoutes, method, path, "super_admin"), 200);
+    assert.equal(roleAccess(diningRoutes, method, path, "super_admin"), 403);
   }
 });
 
