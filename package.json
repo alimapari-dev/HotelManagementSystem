@@ -1,0 +1,15 @@
+{
+  "name": "hotel-3d-operations-map",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22.12.0"
+  },
+  "scripts": {
+    "dev": "node start-dev.mjs",
+    "dev:arrival": "node client/tools/guest/arrival-demo.mjs",
+    "seed": "npm --prefix server run seed",
+    "setup:guest": "npm --prefix server run setup:guest --",
+    "build": "npm --prefix client run build"
+  }
+}

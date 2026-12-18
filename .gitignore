@@ -1,0 +1,16 @@
+node_modules/
+dist/
+*.traineddata
+.superdesign/tmp/
+.superdesign/init/
+
+# Local environment and credentials
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# Temporary files and generated reviews
+/tmp/
+/output/

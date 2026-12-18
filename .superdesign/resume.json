@@ -1,0 +1,27 @@
+{
+  "schemaVersion": 1,
+  "targets": {
+    "/admin/dashboard": {
+      "targetKind": "existing-ui",
+      "projectId": "2f04b8be-1f6c-448a-8649-daecbb76f2d9",
+      "activeDraftId": "09e1a15a-a5cb-4146-9eb4-cc7a3f6ef487",
+      "designSystemPath": ".superdesign/design-system.md",
+      "contextFiles": [
+        ".superdesign/design-system.md"
+      ],
+      "fingerprints": {
+        ".superdesign/design-system.md": "a5d22d0d7d46ac9445cac03d50549143c8d59b10f341c31b3d9b0fd5810d52ce"
+      },
+      "components": [],
+      "drafts": {
+        "09e1a15a-a5cb-4146-9eb4-cc7a3f6ef487": {
+          "title": "Hotel Operations | Luminous Manager Dashboard",
+          "visualDirection": "Pearl, slate and evergreen with a coordinated charcoal-green dark mode, matte surfaces and the existing interactive property model",
+          "currentVersion": 7
+        }
+      },
+      "updatedAt": "2026-12-17T18:02:18.856887Z",
+      "contextNote": "Shared design brief and authored preview. Application source was kept local."
+    }
+  }
+}
