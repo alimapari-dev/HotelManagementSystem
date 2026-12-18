@@ -64,7 +64,7 @@ createRoot(document.getElementById("root")).render(
               element={
                 <Suspense
                   fallback={
-                    <div style={{ background: "#071710", height: "100%" }} role="status">
+                    <div className="room-3d-state" role="status">
                       Opening the resort…
                     </div>
                   }

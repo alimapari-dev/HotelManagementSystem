@@ -3,6 +3,7 @@ import { Moon, Sun } from "lucide-react";
 
 const ThemeContext = createContext(null);
 const key = "hotel3d.adminTheme";
+export const hotelPalette = theme => theme === "dark" ? "tropical-aqua" : "ice-blue";
 const normalize = value => value === "dark" ? "dark" : "light";
 
 export function HotelThemeProvider({ children }) {

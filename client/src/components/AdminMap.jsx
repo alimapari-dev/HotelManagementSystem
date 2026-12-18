@@ -14,7 +14,7 @@ import {
 } from "../utils/roomGeometry.js";
 import { mapMotion } from "./mapMotion.js";
 import { entryPath } from "../utils/entryPath.js";
-import { adminModelPalette, ownerModelPalette as ice } from "./ownerModelPalette.js";
+import { ownerModelPalette as palette } from "./ownerModelPalette.js";
 
 const RoomVisit = lazy(() => import("./RoomVisit.jsx"));
 
@@ -25,14 +25,14 @@ class VisitBoundary extends Component {
   render() { return this.state.failed ? null : this.props.children; }
 }
 
-function InteriorView({ room, path, failed, ownerColors }) {
+function InteriorView({ room, path, failed }) {
   const [loadedId,setLoadedId] = useState(null);
   const ready = loadedId===room._id;
   return <div className={"interior-layer" + (ready ? " ready" : "")}>
     {!ready && <span role="status">Preparing {room.name}…</span>}
     <VisitBoundary failed={failed}>
       <Suspense fallback={null}>
-        <RoomVisit room={room} path={path} ready={()=>setLoadedId(room._id)} failed={failed} ownerColors={ownerColors}/>
+        <RoomVisit room={room} path={path} ready={()=>setLoadedId(room._id)} failed={failed} ownerColors/>
       </Suspense>
     </VisitBoundary>
   </div>;
@@ -127,8 +127,6 @@ export default function AdminMap({ overviewTitle, dashboard, buildings, rooms, a
   changeStatus, updating, report, resolve, resolving, elapsed, reportForm }) {
   const { role, canUpdateStatus, isAdmin, isStrictAdmin, canBuildStructure } = useAuth();
   const base = useOperationsBase();
-  const ownerColors = base === "/super-admin";
-  const palette = ownerColors ? ice : adminModelPalette;
   const managerView = true;
   const expandButton = useRef(null);
   const focusExpandButton = useRef(false);
@@ -284,7 +282,7 @@ export default function AdminMap({ overviewTitle, dashboard, buildings, rooms, a
             plan={!overview && plan} floor={closeUp ? "detail:"+room._id : floor ?? layout.overview}
             onWideChange={setWide} palette={palette}/>
         </div>
-        {inside && <InteriorView room={room} path={path} ownerColors={ownerColors} failed={()=>{
+        {inside && <InteriorView room={room} path={path} failed={()=>{
           setVisiting(false); setVisitError(true);
         }}/>}
       </div> : <div className="property-empty">

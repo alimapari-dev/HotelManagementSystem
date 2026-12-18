@@ -15,7 +15,7 @@ import {
 } from "lucide-react";
 import { useAuth } from "../../utils/auth.jsx";
 import { useStay } from "./stay.js";
-import { ThemeToggle, useHotelTheme } from "../HotelTheme.jsx";
+import { hotelPalette, ThemeToggle, useHotelTheme } from "../HotelTheme.jsx";
 import Sky, { Mark } from "./arrival/Sky.jsx";
 import { DOOR, chapters, SKY_END } from "./arrival/path.js";
 import { useJourney } from "./arrival/motion.js";
@@ -178,7 +178,7 @@ function Arrival({ page }) {
   return (
     <div className="mh-scroll" style={{ height: "calc(100% + " + distance + "px)" }}>
       <div
-        ref={surface} data-theme={theme}
+        ref={surface} data-theme={theme} data-admin-theme={hotelPalette(theme)}
         className={
           "mh hotel-ui" + (ui.inRoom ? " mh-inside" : "") + (menu ? " mh-menu-open" : "") + (door ? " mh-door" : "")
         }

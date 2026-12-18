@@ -1,4 +1,5 @@
 import * as T from "three";
+import { ownerModelPalette as ice } from "../../ownerModelPalette.js";
 import { painted } from "./studio.js";
 
 // A tufted wool field with inset borders and two intersecting arcs. The nap
@@ -35,9 +36,11 @@ export function suiteFinishes(kit) {
   });
   kit.owned.push(wool);
   kit.m.rug.map = wool;
-  kit.m.rug.color.setHex(0xd7c9ba);
-  kit.m.sand.color.setHex(0xb69c81);
-  kit.m.metal.color.setHex(0xffe5b1);
+  kit.m.rug.color.set(ice.selectedFloor);
+  kit.m.sand.color.set(ice.limestone);
+  kit.m.metal.color.set(ice.trim);
+  kit.m.glass.color.set(ice.glass);
+  kit.m.cream.color.set(ice.cream);
   kit.m.cream.color.setHex(0xefe7dd);
   kit.material("travertine", { map: kit.atlas("travertine"), color: 0xe9d8bd, roughness: .51 });
   kit.material("boucle", { color: 0xe7d7bd, roughness: .94, vertexColors: true,

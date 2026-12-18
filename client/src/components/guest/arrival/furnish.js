@@ -2,7 +2,6 @@ import { suiteFinishes, bedWall } from "./suiteFinishes.js";
 import { greenery, weave } from "./studio.js";
 import * as T from "three";
 import { Reflector } from "three/examples/jsm/objects/Reflector.js";
-import { makeBedding } from "./bedding.js";
 import { compactSuite, entryWardrobe } from "./compactSuite.js";
 
 // The folds widen toward the hem. A single shared strip per curtain gives a
@@ -106,7 +105,6 @@ export function furnish(kit, plan, chair) {
   suiteFinishes(kit);
   const compact = key === "compact";
   const suite = key === "suite", twin = key === "twin";
-  const dressBed = makeBedding(kit);
   const twinBeds = key === "twin" || plan.items.filter(item => item.type === "bed").length > 1;
   const curtain = drapery(kit, H);
   const perimeter = [];
@@ -193,7 +191,6 @@ export function furnish(kit, plan, chair) {
     if (type === "bed") {
       const w = twinBeds ? 1.15 : 2.06;
       foot(x, z, w * 1.65, 3.66);
-      dressBed(g, item, twinBeds);
       if (!key || compact) continue;
       box("oak", x - Math.sin(ry) * 1.021, 0.75, z - Math.cos(ry) * 1.021, w + 0.55, 1.47, 0.09, ry);
       for (const s of [-1, 1]) {

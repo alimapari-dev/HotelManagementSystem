@@ -125,8 +125,8 @@ export default function Login() {
           <svg className="access-wave" viewBox="0 0 1000 620" preserveAspectRatio="none" aria-hidden="true">
             <defs>
               <linearGradient id="access-blue" x2="0" y2="1" gradientUnits="objectBoundingBox">
-                <stop stopColor="#2566c5" />
-                <stop offset="1" stopColor="#124598" />
+                <stop stopColor="var(--hero)" />
+                <stop offset="1" stopColor="var(--hero-deep)" />
               </linearGradient>
             </defs>
             <path fill="url(#access-blue)" onAnimationEnd={switchSides}

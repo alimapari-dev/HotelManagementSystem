@@ -5,8 +5,8 @@
   display: flex;
   gap: 3px;
   padding: 4px;
-  background: #101e2be8;
-  border: 1px solid #fff3;
+  background: var(--surface);
+  border: 1px solid var(--line-strong);
   box-shadow: 0 4px 18px #0002;
   border-radius: 10px;
   z-index: 3;
@@ -20,10 +20,10 @@
   min-width: 69px;
   min-height: 36px;
   font: 700 13px "Manrope Variable", sans-serif;
-  color: #fffaee;
+  color: var(--text);
 }
-.mh .mh-projection button:hover { background: #ffffff14; }
-.mh .mh-projection button[aria-pressed=true] { color: #152430; background: #f9e4bd; }
+.mh .mh-projection button:hover { background: var(--accent-bg); }
+.mh .mh-projection button[aria-pressed=true] { color: var(--on-primary); background: var(--accent-strong); }
 .mh .mh-projection button:disabled { opacity: .45; cursor: default; }
 .mh .mh-spaces { right: calc(4% + 162px); }
 .mh .mh-spaces button { padding-inline: 13px; min-width: auto; }
@@ -63,9 +63,9 @@ body:has(.mh-inside) .toast-container {
 }
 body:has(.mh-inside) .toast-close { pointer-events: auto; }
 body:has(.mh-inside) .toast-success {
-  color: #f3f8ef;
-  background: #173e36;
-  border-color: #92baa7;
+  color: var(--text);
+  background: var(--surface-2);
+  border-color: var(--line-strong);
 }
 @media (max-width: 1060px) {
   .mh-plan-art { inset: max(22%, 145px) 3% max(13%, 86px); }

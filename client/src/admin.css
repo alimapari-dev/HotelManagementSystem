@@ -1346,6 +1346,8 @@ body:has(.hotel-map.expanded) { overflow: hidden; }
 }
 
 /* Tropical Aqua for the admin workspace. */
+:root:has(.access-page[data-theme="dark"], .mh[data-theme="dark"], .portal-admin:not([data-owner-console])[data-theme="dark"]),
+.mh.hotel-ui[data-admin-theme="tropical-aqua"],
 .portal-admin[data-admin-theme="tropical-aqua"] {
   --aqua-deep: #004d4d;
   --aqua-teal: #007e7a;
@@ -1509,6 +1511,8 @@ body:has(.hotel-map.expanded) { overflow: hidden; }
 }
 
 /* Ice Blue glass for the owner console. */
+:root:has(.access-page[data-theme="light"], .mh[data-theme="light"], .portal-admin:not([data-owner-console])[data-theme="light"]),
+.mh.hotel-ui[data-admin-theme="ice-blue"],
 .portal-admin.hotel-ui[data-admin-theme="ice-blue"] {
   --ice-blue: #78c6ff;
   --ice-sky: #9dd7ff;
@@ -1676,154 +1680,27 @@ body:has(.hotel-map.expanded) { overflow: hidden; }
   .portal-admin.hotel-ui[data-admin-theme="ice-blue"] .dashboard-overview .property-panel button > span { font-size: 12px; }
 }
 
-/* Manager workspace. Both appearances share the same component rules. */
-.portal-admin.hotel-ui[data-admin-theme="pearl"] {
-  color-scheme: light;
-  --bg: #f8f9fa;
-  --bg-deep: #eaf0ed;
-  --surface: #fff;
-  --surface-2: #f1f4f5;
-  --surface-3: #e7edeb;
-  --line: #dce3e3;
-  --line-strong: #b9c7c4;
-  --text: #25323a;
-  --text-2: #425057;
-  --muted: #5c6b71;
-  --accent: #2d6a4f;
-  --accent-strong: #255c44;
-  --on-primary: #fff;
-  --accent-bg: #e7f1eb;
-  --danger: #a83444;
-  --danger-bg: #faeaed;
-  --warning: #795015;
-  --warning-bg: #faf0d9;
-  --ok: var(--accent);
-  --ok-bg: var(--accent-bg);
-  --link-ink: var(--accent);
-  --hotel-nav-bg: #29363e;
-  --nav-ink: #ecf2f2;
-  --card-shadow: 0 2px 8px rgb(27 52 43 / 5%);
-  --clay-button: none;
-  --clay-inset: none;
-  --clay-raised: var(--card-shadow);
-
-  &[data-theme="dark"] {
-    color-scheme: dark;
-    --bg: #0f1716;
-    --bg-deep: #0a100e;
-    --surface: #1a2421;
-    --surface-2: #212e29;
-    --surface-3: #2b3933;
-    --line: #35443e;
-    --line-strong: #53675d;
-    --text: #edf3ef;
-    --text-2: #cbd6cf;
-    --muted: #a7b8ae;
-    --accent: #95d4b2;
-    --accent-strong: #a9dec0;
-    --on-primary: #132a20;
-    --accent-bg: #263e32;
-    --danger: #ffa6af;
-    --danger-bg: #40292e;
-    --warning: #edc789;
-    --warning-bg: #3b3222;
-    --hotel-nav-bg: var(--bg-deep);
-    --card-shadow: 0 2px 8px rgb(0 0 0 / 12%);
-  }
-
-  &, & .hotel-map.expanded { background: var(--bg); color: var(--text); }
-  & .admin-bar { background: var(--surface); border-color: var(--line); }
-  & .admin-header-controls { justify-self: end; }
-  & :is(.admin-brand, h1, h2, h3) { color: var(--text); }
-  & .admin-bar nav { background: var(--hotel-nav-bg); border-color: var(--hotel-nav-bg); box-shadow: none; }
-  & .admin-bar nav a { color: var(--nav-ink); }
-  & .admin-bar nav a:hover:not(.active) { background: #ffffff17; color: white; }
-  & .admin-account span { background: var(--accent-bg); color: var(--accent); }
-  & .admin-theme-toggle { width: 38px; height: 38px; color: var(--text-2); border-color: var(--line); }
-
-  & :is(.admin-popover, .map-filters, .map-head > button, .room-panel, .admin-metrics > *,
-    .glass-card, .panel-card, .room-card, .staff-card, .workspace-metric, .modal-card, .metric-card) {
-    background: var(--surface);
-    color: var(--text);
-    border: 1px solid var(--line);
-    box-shadow: var(--card-shadow);
-  }
-  & :is(.room-panel, .admin-metrics > *, .workspace-metric) { border-radius: 16px; }
-  & :is(.property-panel button, .btn-ghost-sm, .filter-bar, .segmented-toggle, .clean-list-item,
-    .kanban-card, .ops-ticket-details > div, .data-table th, .staff-metrics) {
-    background: var(--surface-2);
-    color: var(--text-2);
-    border-color: var(--line);
-  }
-  & :is(.property-panel button, .btn-ghost-sm, .kanban-card, .admin-theme-toggle):hover,
-  & .admin-popover :is(button, a):hover { background: var(--surface-3); color: var(--text); }
-  & :is(.admin-bar nav a.active, .btn-primary-sm, .btn-primary-lg, .editor-btn-primary, .editor-btn-save,
-    .status-nav-link, .segmented-toggle .is-active, .segmented-toggle button[aria-pressed="true"],
-    .hotel-map .room-views .visit-action) {
-    background: var(--accent-strong);
-    color: var(--on-primary);
-    border-color: var(--accent-strong);
-    box-shadow: none;
-  }
-  & .workspace-metric[aria-pressed="true"] {
-    border-color: var(--accent);
-    background: var(--accent-bg);
-    color: var(--text);
-  }
-  & .workspace-metric[aria-pressed="true"] .metric-name { color: var(--accent); }
-  & :is(.workspace-metric .metric-icon, .role-chip, .count-badge, .map-head small.online) {
-    color: var(--accent);
-    background: var(--accent-bg);
-  }
-  & :is(.metric-name, .table-wrap .block-muted) { color: var(--muted); }
-  & input::placeholder, & textarea::placeholder { color: var(--muted); }
-  & .data-table { background: var(--surface); color: var(--text); }
-  & .data-table tbody tr:hover { background: var(--surface-2); }
-  & :is(input:not([type="checkbox"], [type="radio"], [type="range"], [type="color"]), select, textarea) {
-    background: var(--surface);
-    color: var(--text);
-    border-color: var(--line-strong);
-    color-scheme: inherit;
-  }
-  & select option:checked { background: var(--accent-bg); color: var(--accent); }
-  & .hotel-map label:not(.form-field) select { background: transparent; }
-  & .hotel-map .map-stage { background: transparent; }
-  & .map-grid div {
-    background-image: linear-gradient(var(--line) 1px, transparent 1px), linear-gradient(90deg, var(--line) 1px, transparent 1px);
-  }
-  & .hotel-map .map-tag:not(.has-ticket) {
-    background: var(--surface);
-    border-color: var(--line-strong);
-    color: var(--text);
-    box-shadow: var(--card-shadow);
-  }
-  & .hotel-map .map-tag[aria-pressed="true"]:not(.has-ticket) { background: var(--accent-bg); border-color: var(--accent); }
-  & .hotel-map .map-tag.has-ticket { color: var(--danger); background: var(--danger-bg); border-color: var(--danger); }
-  & :is(.ops-overdue, .map-alert-total, .property-panel em, .amenity-warning) { color: var(--danger); }
-  & :is(.sev-low, .pill-low) { color: var(--text-2); background: var(--surface-2); }
-  & :is(.sev-medium, .pill-medium, .st-pending, .st-suggested, .st-preparing) {
-    color: var(--warning); background: var(--warning-bg);
-  }
-  & :is(.sev-high, .sev-critical, .pill-high, .pill-critical, .pill-open, .pill-maintenance,
-    .st-declined, .diet-badge.is-nonveg) { color: var(--danger); background: var(--danger-bg); }
-  & :is(.pill-resolved, .st-confirmed, .st-ready, .st-served, .diet-badge.is-veg) {
-    color: var(--ok); background: var(--ok-bg);
-  }
-  & .admin-metrics h2 svg:first-child { color: var(--accent); }
-  & :is(.staff-bar, .bar-track) { background: var(--surface-3); box-shadow: none; }
-  & :is(.occupancy-bars i, .staff-bar i, .bar-fill) { background: var(--accent); }
-  & .ticket-ring path:first-child { stroke: var(--surface-3); }
-  & .ticket-ring path:last-child { stroke: var(--accent); }
-}
 @media (max-width: 530px) {
-  .portal-admin.hotel-ui[data-admin-theme="pearl"] .dashboard-overview .hotel-map:not(.expanded) .property-panel {
+  .portal-admin.hotel-ui:not([data-owner-console]) .dashboard-overview .hotel-map:not(.expanded) .property-panel {
     flex-shrink: 0;
     max-height: none;
   }
-  .portal-admin.hotel-ui[data-admin-theme="pearl"] .dashboard-overview .property-panel button {
+  .portal-admin.hotel-ui:not([data-owner-console]) .dashboard-overview .property-panel button {
     min-width: 145px;
     padding: 9px 8px;
     gap: 7px;
   }
-  .portal-admin.hotel-ui[data-admin-theme="pearl"] .dashboard-overview .property-panel button > span { font-size: 12px; }
+  .portal-admin.hotel-ui:not([data-owner-console]) .dashboard-overview .property-panel button > span { font-size: 12px; }
+}
+
+:root:has(.access-page[data-theme="light"], .mh[data-theme="light"], .portal-admin:not([data-owner-console])[data-theme="light"]) {
+  color-scheme: light;
+  --hero: #185d95;
+  --hero-deep: #123752;
+}
+
+:root:has(.access-page[data-theme="dark"], .mh[data-theme="dark"], .portal-admin:not([data-owner-console])[data-theme="dark"]) {
+  color-scheme: dark;
+  --hero: #086761;
+  --hero-deep: #04383d;
 }

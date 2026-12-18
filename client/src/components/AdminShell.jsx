@@ -3,7 +3,7 @@ import { Link, NavLink, useLocation } from "react-router-dom";
 import { ArrowLeftRight, ChevronDown, LogOut, Menu, Moon, ShieldCheck, Sun, X } from "lucide-react";
 import { useAuth } from "../utils/auth.jsx";
 import { isOwnerTool } from "./OwnerNavigation.jsx";
-import { ThemeToggle, useHotelTheme } from "./HotelTheme.jsx";
+import { hotelPalette, ThemeToggle, useHotelTheme } from "./HotelTheme.jsx";
 
 const labels = {
   dashboard: "Dashboard", map: "Live map", tickets: "Tickets", staff: "Staff",
@@ -25,7 +25,7 @@ export default function AdminShell({ navItems, ownerConsole, ownerPage, onLogout
   });
   const managerTheme = useHotelTheme();
   const theme = ownerConsole ? (ownerDark ? "dark" : "light") : managerTheme;
-  const adminTheme = ownerConsole ? (ownerDark ? "tropical-aqua" : "ice-blue") : "pearl";
+  const adminTheme = hotelPalette(theme);
   const toggle = (name) => setMenu(menu === name ? "" : name);
   const initials = user.name?.split(/\s+/).slice(0, 2).map(word => word[0]).join("") || "GH";
 

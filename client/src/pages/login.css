@@ -1,12 +1,11 @@
 .access-page {
-  --paper: #f8f9fc;
-  --ink: #101c35;
-  --secondary: #54627a;
-  --field: #eaf0f7;
-  --edge: #cdd8e8;
-  --link: #144fa6;
-  --action: #1c58b6;
-  color-scheme: light;
+  --paper: var(--surface);
+  --ink: var(--text);
+  --secondary: var(--muted);
+  --field: var(--surface-2);
+  --edge: var(--line-strong);
+  --link: var(--link-ink);
+  --action: var(--accent-strong);
   position: relative;
   isolation: isolate;
   min-height: 100%;
@@ -14,21 +13,11 @@
   place-items: center;
   overflow: hidden;
   padding: 32px;
-  background: radial-gradient(ellipse at 50% -20%, #3274d4 0, transparent 65%),
-    linear-gradient(175deg, #2055a8, #0b2b65 82%);
+  background: radial-gradient(ellipse at 50% -20%, var(--accent-bg) 0, transparent 65%),
+    linear-gradient(175deg, var(--bg), var(--bg-deep) 82%);
   color: var(--ink);
   font-family: "Manrope Variable", sans-serif;
   -webkit-font-smoothing: antialiased;
-}
-.access-page[data-theme="dark"] {
-  color-scheme: dark;
-  --paper: #0c1f3f;
-  --ink: #f6faff;
-  --secondary: #bdcfe7;
-  --field: #182f53;
-  --edge: #39547f;
-  --link: #99c6ff;
-  --action: #2266ce;
 }
 .access-page, .access-page * { box-sizing: border-box; }
 .access-page::before, .access-page::after {
@@ -59,7 +48,7 @@
   color: var(--link);
 }
 .access-page button:disabled { opacity: .65; cursor: wait; }
-.access-page :is(button, a):focus-visible { outline: 3px solid #669dff; outline-offset: 3px; }
+.access-page :is(button, a):focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; }
 .access-page :is(p, h1, h2) { margin: 0; }
 .access-card {
   position: relative;
@@ -204,11 +193,11 @@
 .access-options label { cursor: pointer; }
 .access-options input { accent-color: var(--action); width: max(14px, 1.45cqw); aspect-ratio: 1; margin: 0; }
 .access-form .access-submit {
-  color: white;
+  color: var(--on-primary);
   background: var(--action);
   box-shadow: 0 5px 12px #184d9d29;
 }
-.access-form .access-submit:hover { background: #154a9c; transform: translateY(-1px); }
+.access-form .access-submit:hover { background: color-mix(in srgb, var(--action) 85%, var(--surface)); transform: translateY(-1px); }
 .access-divider {
   display: flex;
   align-items: center;
@@ -240,7 +229,7 @@
   position: absolute;
   aspect-ratio: 1;
   border-radius: 50%;
-  background: radial-gradient(circle at 34% 29%, #b6d9ff, #619bed 21%, #2764c2 45%, #0a3c8d 72%, #2763ba);
+  background: radial-gradient(circle at 34% 29%, var(--surface), var(--accent-strong) 21%, var(--hero) 45%, var(--hero-deep) 72%, var(--hero));
   box-shadow: inset 0 0 1.3cqw #bddaff30, 0 1.9cqw 3cqw -1.1cqw #04276080;
   overflow: hidden;
 }

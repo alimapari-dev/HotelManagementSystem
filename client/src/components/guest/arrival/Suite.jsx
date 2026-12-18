@@ -4,13 +4,14 @@ import { useGLTF } from "@react-three/drei";
 import { useFrame, useLoader, useThree } from "@react-three/fiber";
 import { TextureLoader, Vector3 } from "three";
 import { Equipment, Floor } from "../../roomAssets.jsx";
+import { ownerModelPalette as ice } from "../../ownerModelPalette.js";
 import { studio } from "./studio.js";
 import { furnish } from "./furnish.js";
 import { washroom } from "./washroom.js";
 import { contactMap, roomLight } from "./roomLight.js";
 import { ease, roomAngle } from "./path.js";
 
-const style = { wood: "#865233", fabric: "#ab9472", bath: false };
+const style = { wood: ice.limestone, fabric: ice.selectedFloor, bath: false };
 const height = {
   bed: 1,
   TV: 1.56,
@@ -33,6 +34,7 @@ export default function Suite({ plan, view, maps, motion, active, pinLayer }) {
   const projected = useMemo(() => view.items.map(() => new Vector3()), [view]);
   const isolated = view.key === "washroom";
   const bedroom = plan.bedroom || plan;
+  const twinBeds = bedroom.key === "twin" || bedroom.items.filter(item => item.type === "bed").length > 1;
   const objects = useMemo(() => {
     const kit = studio({ ...maps, city });
     const furnishings = furnish(kit, bedroom, chair);
@@ -97,7 +99,12 @@ export default function Suite({ plan, view, maps, motion, active, pinLayer }) {
   return (
     <group ref={room} position={[0, 0, -55]}>
       <group ref={main}>
-        <Floor points={floor} />
+        <Floor points={floor} ownerColors />
+        {bedroom.items.filter(item => item.type === "bed").map(({ _id, x, z, ry }, i) => (
+          <group key={_id || i} position={[x, 0, z]} rotation-y={ry}>
+            <Equipment type="bed" style={style} small={twinBeds} ownerColors />
+          </group>
+        ))}
         {[objects.base, objects.cut, objects.roof].map(o => <primitive key={o.uuid} object={o} />)}
       </group>
       {objects.perimeter.map(({ layer }) => (
@@ -113,7 +120,7 @@ export default function Suite({ plan, view, maps, motion, active, pinLayer }) {
         type !== "bed" && (!plan.key || type !== "TV") && (
           <group key={_id || type + i} position={[x, 0, z]} rotation-y={ry}
             ref={plan.key && type === "AC" ? ceiling : undefined}>
-            <Equipment type={type} style={style} />
+            <Equipment type={type} style={style} ownerColors />
           </group>
         )
       )}

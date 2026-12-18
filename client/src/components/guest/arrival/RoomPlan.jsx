@@ -1,3 +1,4 @@
+import { ownerModelPalette as ice } from "../../ownerModelPalette.js";
 import { useLayoutEffect, useRef } from "react";
 import { RoomMarkers } from "./RoomMarkers.jsx";
 import { positionMarkers } from "./markerLayout.js";
@@ -17,8 +18,8 @@ function Bed({ twin }) {
     {rect(w + .02, 2.04, 0, .03, "url(#rp-linen)", .1)}
     {rect(w + .02, .09, 0, -.31, "#ddd2c0")}
     {rect(w + .04, .1, 0, -.35, "#faf6ed")}
-    {rect(w + .05, .49, 0, .62, "#b89b78")}
-    {rect(w + .05, .39, 0, .62, "#88684d")}
+    {rect(w + .05, .49, 0, .62, ice.selectedFloor)}
+    {rect(w + .05, .39, 0, .62, ice.sky)}
     {[-.195,.195].map(y => <path key={y} d={`M${-w/2} ${.62+y}h${w}`} stroke="#e5c897" strokeWidth=".017"/>)}
     {(twin ? [0] : pair).map(s =>
       <g key={s} transform={`translate(${s*.442} -.66) rotate(${s * 4})`}>
@@ -187,19 +188,19 @@ function WashroomDrawing() {
 function Wall({ edge }) {
   const { x, z, angle, type, length, entry } = edge;
   if (type === "partition") return <>
-    {rect(.137,3.46,x,-3.67,"#f5ead5",0)}
-    {rect(.137,.9,x,-.45,"#f5ead5",0)}
+    {rect(.137,3.46,x,-3.67,ice.cream,0)}
+    {rect(.137,.9,x,-.45,ice.cream,0)}
     {rect(.046,1.04,x,-1.42,"#b59262",0)}
   </>;
   const width = Math.min(length,1.24);
   return <g transform={`translate(${x} ${z}) rotate(${-angle*180/Math.PI})`}>
     {entry ? <>
-      {pair.map(s => <g key={s}>{rect((length-width)/2,.115,s*(length+width)/4,0,"#f5ead5",0)}</g>)}
+      {pair.map(s => <g key={s}>{rect((length-width)/2,.115,s*(length+width)/4,0,ice.cream,0)}</g>)}
     </> : type === "window" ? <>
-      {rect(length,.1,0,0,"#8fbac9",0)}
+      {rect(length,.1,0,0,ice.glass,0)}
       {rect(length,.036,0,0,"#d9f0ef",0)}
-      {pair.map(s => <g key={s}>{rect(.32,.16,s*(length/2-.16),0,"#f5ead5")}</g>)}
-    </> : rect(length+.09,.115,0,0,"#f5ead5",.012)}
+      {pair.map(s => <g key={s}>{rect(.32,.16,s*(length/2-.16),0,ice.cream)}</g>)}
+    </> : rect(length+.09,.115,0,0,ice.cream,.012)}
   </g>;
 }
 
@@ -241,9 +242,9 @@ export default function RoomPlan({ plan, pins, report }) {
             <stop stopColor="#9b846e"/><stop offset=".5" stopColor="#e7d9bf"/><stop offset="1" stopColor="#b1997c"/>
           </linearGradient>
           <pattern id="rp-oak" width="1.8" height=".48" patternUnits="userSpaceOnUse">
-            <rect width="1.8" height=".48" fill="#d3b18a"/>
-            <path d="M0 .08h1.8M0 .398h1.8" stroke="#dfc39e" strokeWidth=".146"/>
-            <path d="M0 .16h1.8M0 .32h1.8M0 0h1.8M.37 0v.16M1.21 .16v.16M.84 .32v.16" stroke="#ad8a65" strokeWidth=".008"/>
+            <rect width="1.8" height=".48" fill={ice.floor}/>
+            <path d="M0 .08h1.8M0 .398h1.8" stroke={ice.limestone} strokeWidth=".146"/>
+            <path d="M0 .16h1.8M0 .32h1.8M0 0h1.8M.37 0v.16M1.21 .16v.16M.84 .32v.16" stroke={ice.trim} strokeWidth=".008"/>
           </pattern>
           <pattern id="rp-rug" width=".06" height=".06" patternUnits="userSpaceOnUse">
             <rect width=".06" height=".06" fill="#dfd1b9"/>
