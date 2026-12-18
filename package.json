@@ -6,6 +6,7 @@
     "node": ">=22.12.0"
   },
   "scripts": {
+    "setup": "node setup.mjs",
     "dev": "node start-dev.mjs",
     "dev:arrival": "node client/tools/guest/arrival-demo.mjs",
     "seed": "npm --prefix server run seed",

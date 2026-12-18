@@ -6,6 +6,10 @@
     "node": ">=22.12.0"
   },
   "scripts": {
+    "predev": "node scripts/ensure-env.mjs",
+    "prestart": "node scripts/ensure-env.mjs",
+    "preseed": "node scripts/ensure-env.mjs",
+    "presetup:guest": "node scripts/ensure-env.mjs",
     "dev": "node --watch-path=src --env-file=.env src/index.js",
     "start": "node --env-file=.env src/index.js",
     "seed": "node --env-file=.env src/seed.js",
