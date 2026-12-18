@@ -1,9 +1,11 @@
+import { lazy, Suspense } from "react";
 import { useSearchParams } from "react-router-dom";
 import PortalLayout from "../components/PortalLayout.jsx";
-import HotelMapEditor from "./HotelMapEditor.jsx";
-import RoomEditor from "./RoomEditor.jsx";
-import BuildingManager from "./BuildingManager.jsx";
 import "./builder.css";
+
+const HotelMapEditor = lazy(() => import("./HotelMapEditor.jsx"));
+const RoomEditor = lazy(() => import("./RoomEditor.jsx"));
+const BuildingManager = lazy(() => import("./BuildingManager.jsx"));
 
 export default function HotelBuilder() {
   const [searchParams, setSearchParams] = useSearchParams();
@@ -38,7 +40,9 @@ export default function HotelBuilder() {
       }
     >
       <div className="builder-embed">
-        {tab === "buildings" ? <BuildingManager /> : tab === "floor" ? <HotelMapEditor /> : <RoomEditor />}
+        <Suspense fallback={<p role="status">Loading editor...</p>}>
+          {tab === "buildings" ? <BuildingManager /> : tab === "floor" ? <HotelMapEditor /> : <RoomEditor />}
+        </Suspense>
       </div>
     </PortalLayout>
   );

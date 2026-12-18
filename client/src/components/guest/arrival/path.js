@@ -15,7 +15,7 @@ export function followScroll(position, target, elapsedMs) {
   // More time for the door swing and crane, where a small change of
   // progress moves nearby objects much farther across the screen.
   const limit = 0.42 - 0.17 * flight - 0.245 * ease(0.8, 0.913, position);
-  const decay = -Math.expm1(-dt / (0.043 + 0.031 * flight));
+  const decay = -Math.expm1(-dt / (0.032 + 0.022 * flight));
   const step = limit * dt;
   if (!step) return position;
   return position + step * Math.tanh((gap * decay) / step);
@@ -24,23 +24,15 @@ export function followScroll(position, target, elapsedMs) {
 // Integrate wheel and touch motion in steps of at most 2 ms. This keeps
 // the response consistent across refresh rates. Only the final pose is
 // drawn, and no work is scheduled between browser frames.
-export function scrollPose(follower, position, target, elapsedMs) {
+export function scrollPose(position, target, elapsedMs) {
   const elapsed = Math.min(48, Math.max(0, elapsedMs));
   if (!elapsed) return position;
   const steps = Math.ceil(elapsed / 2);
   const dt = elapsed / steps;
-  const mix = -Math.expm1(-dt / 19);
-  let aim = follower.aim;
-  // A touch brake or reversal cancels the previous wheel impulse.
-  if ((aim - position) * (target - position) <= 0 ||
-      Math.abs(aim - position) > Math.abs(target - position)) aim = position;
   for (let i = 0; i < steps; i++) {
-    aim += (target - aim) * mix;
-    position = followScroll(position, aim, dt);
+    position = followScroll(position, target, dt);
   }
-  if (Math.abs(position - target) < 0.000022) position = aim = target;
-  follower.aim = aim;
-  return position;
+  return Math.abs(position - target) < 0.000022 ? target : position;
 }
 export function ease(a, b, t) {
   const k = clamp((t - a) / (b - a));

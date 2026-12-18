@@ -1,7 +1,6 @@
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import sharp from "sharp";
-import { createWorker } from "tesseract.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const SERVER_ROOT = path.resolve(__dirname, "..", "..");
@@ -525,6 +524,7 @@ export async function analyzeFloorplanImage(
     .toBuffer();
 
   const optionalAi = await optionalGeminiRefinement(normalizedPng, floor);
+  const { createWorker } = await import("tesseract.js");
   const worker = await createWorker("eng", 1, {
     cachePath: SERVER_ROOT,
   });

@@ -90,6 +90,11 @@ const cloudShader =
     vec2 skyUV = .5 + (screen - .5) * cover(1.777) / (1. + .79 * fly);
     skyUV.y += .17 * fly;
     vec3 sky = photo(daybreak, skyUV).rgb;
+    // Before the side banks enter, the opaque cloud photograph fills the frame.
+    if (fly <= .045) {
+      gl_FragColor = vec4(sky, 1.);
+      return;
+    }
 
     // Erode the deck from its low valley. Two scales of rolling cloud
     // detail keep the leading edge irregular and attached to the vapour.
@@ -167,7 +172,8 @@ export default function Flight({ motion, timing, maps }) {
 
   useFrame(({ size, camera, gl }) => {
     const p = motion.p;
-    skyline.current.visible = p < 0.43;
+    // The cloud pass has unit alpha until erosion starts at fly = .18.
+    skyline.current.visible = p > .18 * .154 && p < 0.43;
     clouds.current.visible = p < 0.309;
     if (p >= 0.43) return;
     if (p >= .032 && p < .1) clipOpening(gl, size, p);

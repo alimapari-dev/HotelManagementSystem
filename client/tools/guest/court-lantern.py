@@ -3,7 +3,7 @@ from pathlib import Path
 from math import pi, cos, sin
 import bpy
 
-dest = Path(__file__).resolve().parents[2] / "public/assets/arrival"
+dest = Path(__file__).resolve().parent / "models"
 bpy.ops.wm.read_factory_settings(use_empty=True)
 parts = {}
 

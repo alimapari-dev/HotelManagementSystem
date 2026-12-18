@@ -14,6 +14,16 @@ import "./operations.css";
 
 const diningStatuses = ["pending", "suggested", "confirmed", "preparing", "ready", "served", "declined"];
 
+function SlaProgress({ ticket, now }) {
+  const remaining = Date.parse(ticket.slaDueAt) - now;
+  const duration = ticket.slaTargetMinutes * 60000;
+  if (!Number.isFinite(remaining) || !(duration > 0)) return null;
+  const used = Math.min(1, Math.max(0, 1 - remaining / duration));
+  return <span className="sla-track" aria-hidden="true">
+    <i style={{ width: used * 100 + "%" }} />
+  </span>;
+}
+
 function Counts({ rows, parameter }) {
   const ticketRoute = useOperationsBase() + "/tickets";
   if (!rows.length) return <p className="page-subtitle">No unresolved tickets.</p>;
@@ -176,6 +186,7 @@ export default function Dashboard() {
               <td>{formatDuration(elapsedFor(ticket, hotelNowMs))}</td>
               <td className={hotelNowMs >= Date.parse(ticket.slaDueAt) ? "ops-overdue" : ""}>
                 {slaText(ticket, hotelNowMs)}<small className="block-muted">{ticket.slaTargetMinutes} min target</small>
+                <SlaProgress ticket={ticket} now={hotelNowMs} />
               </td>
             </tr>)}</tbody>
           </table></div> : <p className="page-subtitle">No unresolved tickets.</p>}

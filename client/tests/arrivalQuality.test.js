@@ -31,21 +31,22 @@ test("plan and orbit keep overlapping targets distinct and clear of the navigati
 });
 
 test("a wheel step settles consistently from 30 to 540 Hz and a reversal brakes immediately", () => {
+  // A small trackpad input should visibly move the camera on its first frame.
+  assert.ok(scrollPose(.47, .471, 1000 / 60) - .47 > .00035);
   for (const hz of [30, 60, 90, 120, 144, 240, 500, 540]) {
-    const state = { aim: 0.47 };
     const dt = 1000 / hz;
     let p = 0.47;
     for (let i = 0; i < hz * .35; i++) {
-      const next = scrollPose(state, p, .49, dt);
+      const next = scrollPose(p, .49, dt);
       assert.ok(next >= p && next <= .49);
       p = next;
       if ((i + 1) * dt >= 140) assert.ok(p >= .488);
     }
     assert.equal(p, .49);
-    const forward = scrollPose(state, p, .75, dt);
-    const reverse = scrollPose(state, forward, .42, dt);
+    const forward = scrollPose(p, .75, dt);
+    const reverse = scrollPose(forward, .42, dt);
     assert.ok(reverse < forward && reverse >= .42);
-    assert.equal(scrollPose(state, reverse, reverse, dt), reverse);
+    assert.equal(scrollPose(reverse, reverse, dt), reverse);
   }
 });
 

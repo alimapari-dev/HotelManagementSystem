@@ -1,7 +1,6 @@
 import { lazy, Suspense } from "react";
 import { createRoot } from "react-dom/client";
 import { BrowserRouter, Navigate, Route, Routes, useParams } from "react-router-dom";
-import PortalLayout from "./components/PortalLayout.jsx";
 import ProtectedRoute from "./components/ProtectedRoute.jsx";
 import { HotelThemeProvider } from "./components/HotelTheme.jsx";
 import { ToastProvider } from "./components/ToastProvider.jsx";
@@ -9,7 +8,7 @@ import { AuthProvider } from "./utils/auth.jsx";
 import "@fontsource-variable/manrope";
 import "./styles.css";
 import "./admin.css";
-import "./workspaces.css";
+const PortalLayout = lazy(() => import("./components/PortalLayout.jsx"));
 
 const AdminStaff = lazy(() => import("./pages/AdminStaff.jsx"));
 const AdminTickets = lazy(() => import("./pages/AdminTickets.jsx"));

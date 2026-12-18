@@ -5,6 +5,7 @@ import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { MeshoptEncoder, MeshoptDecoder, MeshoptSimplifier } from "meshoptimizer";
 
 const folder = new URL("../../public/assets/arrival/", import.meta.url);
+const sources = new URL("./models/", import.meta.url);
 const extension = "EXT_meshopt_compression";
 const pad = length => (4 - length % 4) % 4;
 function word(n) {
@@ -56,7 +57,7 @@ function simplifySeating(gltf, binary) {
 await Promise.all([MeshoptEncoder.ready, MeshoptDecoder.ready, MeshoptSimplifier.ready]);
 await mkdir(new URL("packed/", folder), { recursive: true });
 for (const name of ["canopy", "court-lantern", "oasis", "salon", "lounge"]) {
-  const file = await readFile(new URL((name === "lounge" ? "salon" : name) + ".glb", folder));
+  const file = await readFile(new URL((name === "lounge" ? "salon" : name) + ".glb", sources));
   const end = 20 + file.readUInt32LE(12);
   const gltf = JSON.parse(file.toString("utf8", 20, end));
   assert.equal(gltf.buffers.length, 1);

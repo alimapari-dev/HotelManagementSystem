@@ -1,6 +1,5 @@
 import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import * as pdfjsLib from "pdfjs-dist";
 import pdfWorkerUrl from "pdfjs-dist/build/pdf.worker.min.mjs?url";
 import { AuthBar, NavLinks } from "../components/AuthBar.jsx";
 import BuildingSelect from "../components/BuildingSelect.jsx";
@@ -8,51 +7,55 @@ import { useToast } from "../components/ToastProvider.jsx";
 import { api, getApiErrorMessage } from "../utils/api.js";
 import { useAuth } from "../utils/auth.jsx";
 
-pdfjsLib.GlobalWorkerOptions.workerSrc = pdfWorkerUrl;
-
 async function dataUrlToBlob(dataUrl) {
   const res = await fetch(dataUrl);
   return res.blob();
 }
 
 async function renderPdfPages(file) {
-  const buffer = await file.arrayBuffer();
-  const pdf = await pdfjsLib.getDocument({ data: buffer }).promise;
-  const pages = [];
+  const [pdfjsLib, buffer] = await Promise.all([import("pdfjs-dist"), file.arrayBuffer()]);
+  pdfjsLib.GlobalWorkerOptions.workerSrc = pdfWorkerUrl;
+  const loadingTask = pdfjsLib.getDocument({ data: buffer });
+  try {
+    const pdf = await loadingTask.promise;
+    const pages = [];
 
-  for (let pageNum = 1; pageNum <= pdf.numPages; pageNum += 1) {
-    const page = await pdf.getPage(pageNum);
-    const viewport = page.getViewport({ scale: 1.6 });
-    const canvas = document.createElement("canvas");
-    canvas.width = Math.round(viewport.width);
-    canvas.height = Math.round(viewport.height);
-    const ctx = canvas.getContext("2d");
-    await page.render({ canvasContext: ctx, viewport }).promise;
+    for (let pageNum = 1; pageNum <= pdf.numPages; pageNum += 1) {
+      const page = await pdf.getPage(pageNum);
+      const viewport = page.getViewport({ scale: 1.6 });
+      const canvas = document.createElement("canvas");
+      canvas.width = Math.round(viewport.width);
+      canvas.height = Math.round(viewport.height);
+      const ctx = canvas.getContext("2d");
+      await page.render({ canvasContext: ctx, viewport }).promise;
 
-    const textContent = await page.getTextContent();
-    const pdfTextItems = textContent.items
-      .filter((item) => item.str && item.str.trim())
-      .map((item) => {
-        const [, , , , tx, ty] = item.transform;
-        const [vx, vy] = viewport.convertToViewportPoint(tx, ty);
-        return {
-          text: item.str.trim(),
-          normX: vx / canvas.width,
-          normY: vy / canvas.height,
-        };
+      const textContent = await page.getTextContent();
+      const pdfTextItems = textContent.items
+        .filter((item) => item.str && item.str.trim())
+        .map((item) => {
+          const [, , , , tx, ty] = item.transform;
+          const [vx, vy] = viewport.convertToViewportPoint(tx, ty);
+          return {
+            text: item.str.trim(),
+            normX: vx / canvas.width,
+            normY: vy / canvas.height,
+          };
+        });
+
+      pages.push({
+        id: `${file.name}-p${pageNum}-${Date.now()}`,
+        label: `${file.name} (Page ${pageNum})`,
+        floor: pageNum,
+        dataUrl: canvas.toDataURL("image/png"),
+        pdfTextItems,
+        included: true,
       });
+    }
 
-    pages.push({
-      id: `${file.name}-p${pageNum}-${Date.now()}`,
-      label: `${file.name} (Page ${pageNum})`,
-      floor: pageNum,
-      dataUrl: canvas.toDataURL("image/png"),
-      pdfTextItems,
-      included: true,
-    });
+    return pages;
+  } finally {
+    await loadingTask.destroy();
   }
-
-  return pages;
 }
 
 function readImageAsPage(file, index) {

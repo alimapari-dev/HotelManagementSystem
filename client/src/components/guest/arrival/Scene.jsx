@@ -1,4 +1,4 @@
-import { Component, Suspense, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { Component, lazy, Suspense, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Canvas, useFrame, useLoader, useThree } from "@react-three/fiber";
 import { Environment, useEnvironment, useGLTF, useTexture } from "@react-three/drei";
 import { renderBudget, roomBudget, sampleBudget } from "./quality.js";
@@ -12,8 +12,9 @@ import { applyDaylight } from "./daylight.js";
 import { gallery, guestDoor, lobby } from "./lobby.js";
 import { interiorView } from "./interiorView.js";
 import { chandelier } from "./chandelier.js";
-import Suite from "./Suite.jsx";
 import { RoomMarkers } from "./RoomMarkers.jsx";
+
+const Suite = lazy(() => import("./Suite.jsx"));
 
 const textures = [
   "daybreak",

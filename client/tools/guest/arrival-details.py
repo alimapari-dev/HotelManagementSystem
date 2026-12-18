@@ -5,7 +5,7 @@ from math import sin, cos, pi, sqrt
 from pathlib import Path
 from mathutils import Vector
 
-dest = Path(__file__).resolve().parents[2] / "public" / "assets" / "arrival"
+dest = Path(__file__).resolve().parent / "models"
 bpy.ops.wm.read_factory_settings(use_empty=True)
 
 def surface(name, color, roughness, metallic=0, light=0):

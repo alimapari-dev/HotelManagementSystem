@@ -1,3 +1,5 @@
+import { memo } from "react";
+
 // The front and return faces share a corner. Each wing rises behind the lobby.
 function Wing({ x, y, width, depth, floors, tower = false }) {
   const height = floors * 14 + (tower ? 45 : 22);
@@ -45,7 +47,7 @@ function Wing({ x, y, width, depth, floors, tower = false }) {
   );
 }
 
-export default function HotelOrb() {
+function HotelOrb() {
   return (
     <svg className="orb-building" viewBox="0 0 256 256" aria-hidden="true">
       <defs>
@@ -80,3 +82,5 @@ export default function HotelOrb() {
     </svg>
   );
 }
+
+export default memo(HotelOrb);

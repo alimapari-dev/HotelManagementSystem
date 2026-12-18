@@ -26,7 +26,7 @@ Vertical 2:3 portrait flatbed colour scan of an exquisite luxury hotel Axminster
 
 The environment textures live in `client/public/assets/arrival/`. Built-in ImageGen produced the synthetic source images and Sharp converted them to WebP. The prompts describe the intended effect. The scene uses local files, with no runtime map, Instagram or generation requests.
 
-To rebuild the separate side pool, run `blender --background --factory-startup --python-exit-code 1 --python client/tools/guest/pool-deck.py` from the repository root. The Blender 4.5 export is `client/public/assets/arrival/oasis.glb`. Keep the material name `Lagoon tile` so the renderer can share the animated viewpoint-dependent water material.
+To rebuild the separate side pool, run `blender --background --factory-startup --python-exit-code 1 --python client/tools/guest/pool-deck.py` from the repository root. The Blender 4.5 export is `client/tools/guest/models/oasis.glb`. Keep the material name `Lagoon tile` so the renderer can share the animated viewpoint-dependent water material.
 
 `daylight.js` projects the lighting study using a fixed 1600 × 820 virtual camera onto world geometry. The stone shoulders use an 800 × 400 atlas named `wings.webp`. To rebuild it from `elevation.webp`, pack two 400 × 400 tiles from (0, 144) and (1583, 144) left to right. Recheck the coordinates if the building or source changes. The curved glass uses reflected rays, the city and treetop maps and the window interior atlas. Keep the lighting projection off this glass so the reflected landscape moves during descent.
 

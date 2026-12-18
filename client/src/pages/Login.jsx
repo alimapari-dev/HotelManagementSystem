@@ -64,7 +64,7 @@ export default function Login() {
   const navigate = useNavigate();
   const { user, isAuthenticated, login, guestLogin, logout, homeRoute } = useAuth();
   const { showSuccess, showError } = useToast();
-  const [guest, setGuest] = useState(false);
+  const [guest, setGuest] = useState(true);
   const [useCode, setUseCode] = useState(false);
   const [email, setEmail] = useState(savedEmail);
   const [remember, setRemember] = useState(Boolean(email));
@@ -133,6 +133,11 @@ export default function Login() {
               d="M-10 -10 H459 C540 183 469 406 284 500 C197 546 91 559 -10 566 Z" />
           </svg>
           <Welcome guest={guest} />
+          <button type="button" className="access-role-switch" disabled={submitting || leaving}
+            onClick={() => setLeaving(true)}>
+            {guest ? <DoorOpen aria-hidden="true" /> : <BedDouble aria-hidden="true" />}
+            {guest ? "Staff sign in" : "Guest sign in"}
+          </button>
           <div className="access-content" inert={leaving}>
             <form className="access-form" onSubmit={submit} aria-labelledby="access-title">
               <header>
@@ -170,18 +175,21 @@ export default function Login() {
               <button type="submit" className="access-submit" disabled={submitting}>
                 {submitting ? "Signing in…" : "Sign in"}
               </button>
-              <span className="access-divider">or</span>
-              <button type="button" className="access-alt" disabled={submitting}
-                onClick={() => guest ? setUseCode(!useCode) : setLeaving(true)}>
-                {guest && !useCode ? <KeyRound /> : <DoorOpen />}
-                {!guest ? "Continue as guest" : useCode ? "Use guest login ID" : "Use a stay code"}
-              </button>
-              <p className="access-switch">
-                {guest ? "Hotel staff? " : "Exploring the portal? "}
-                <button type="button" disabled={submitting} onClick={() => guest ? setLeaving(true) : openPanel("demo")}>
-                  {guest ? "Staff sign in" : "Try a demo"}
-                </button>
-              </p>
+              {guest ? (
+                <>
+                  <span className="access-divider">or</span>
+                  <button type="button" className="access-alt" disabled={submitting}
+                    onClick={() => setUseCode(!useCode)}>
+                    {useCode ? <UserRound /> : <KeyRound />}
+                    {useCode ? "Use guest login ID" : "Use a stay code"}
+                  </button>
+                </>
+              ) : (
+                <p className="access-switch">
+                  Exploring the portal?{" "}
+                  <button type="button" disabled={submitting} onClick={() => openPanel("demo")}>Try a demo</button>
+                </p>
+              )}
             </form>
           </div>
         </div>

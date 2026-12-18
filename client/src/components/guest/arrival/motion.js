@@ -50,7 +50,6 @@ export function useJourney(privateReady, restored, prepared, freshArrival = fals
     motion.reduced = reduced;
     let lastUi = -1, navigation = null, frame = 0, lastTime = null;
     let target = 0;
-    const follower = { aim: motion.p };
 
     function paint(p, draw = false) {
       motion.p = p;
@@ -98,7 +97,7 @@ export function useJourney(privateReady, restored, prepared, freshArrival = fals
       // Allow a short, responsive push into the cloud poster during startup.
       // Stay above the first opening until WebGL has submitted its first draw.
       const goal = !motion.prepared && motion.p < 0.032 && !reduced ? Math.min(target, 0.023) : target;
-      const next = scrollPose(follower, motion.p, goal, elapsed);
+      const next = scrollPose(motion.p, goal, elapsed);
       if (next !== motion.p) paint(next, true);
       motion.scrolling = !!navigation || next !== goal;
       if (motion.scrolling) frame = requestAnimationFrame(tick);
@@ -119,7 +118,6 @@ export function useJourney(privateReady, restored, prepared, freshArrival = fals
         // A scroll event can arrive after this refresh's rAF timestamp.
         // Start with one measured tick instead of losing the first frame.
         lastTime = null;
-        follower.aim = motion.p;
         motion.scrolling = true;
         frame = requestAnimationFrame(tick);
       }

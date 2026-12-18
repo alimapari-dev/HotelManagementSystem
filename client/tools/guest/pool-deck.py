@@ -6,7 +6,7 @@ from math import pi, sin, cos
 import bpy
 
 bpy.ops.wm.read_factory_settings(use_empty=True)
-dest = Path(__file__).resolve().parents[2] / "public/assets/arrival/oasis.glb"
+dest = Path(__file__).resolve().parent / "models/oasis.glb"
 parts = {}
 
 

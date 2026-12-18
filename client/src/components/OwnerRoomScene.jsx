@@ -7,6 +7,7 @@ export default function OwnerRoomScene({ cameraPos, roomId, visibleLayout, activ
   openIssuesByRoom, setSelectedRoomId, setSelectedIssue }) {
   return (
     <Canvas
+      frameloop="demand"
       shadows
       style={{ isolation: "isolate" }}
       camera={{ position: cameraPos, fov: 45 }}

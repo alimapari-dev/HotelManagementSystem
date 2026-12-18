@@ -115,6 +115,7 @@ export default function RoomMesh({
   const wallMaterialRefs = useRef([]);
 
   useFrame((state) => {
+    if (isPulsing) state.invalidate();
     const pulse = isPulsing
       ? 0.45 + 0.35 * Math.sin(state.clock.elapsedTime * 3.5)
       : selected

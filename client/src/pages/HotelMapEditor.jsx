@@ -1036,7 +1036,7 @@ export default function HotelMapEditor() {
         {show3DPreview && (
           <div className="map-3d-preview-pane">
             <div className="map-preview-badge">Live 3D Preview — Floor {activeFloor}</div>
-            <Canvas shadows camera={{ position: [12, 12, 14], fov: 45 }}>
+            <Canvas frameloop="demand" shadows camera={{ position: [12, 12, 14], fov: 45 }}>
               <color attach="background" args={["#141017"]} />
               <ambientLight intensity={0.65} />
               <directionalLight position={[12, 18, 12]} intensity={1.1} />

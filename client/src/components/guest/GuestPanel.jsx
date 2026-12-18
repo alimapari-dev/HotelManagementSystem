@@ -89,6 +89,10 @@ function Arrival({ page }) {
   const { isGuestStay, token, logout } = useAuth();
   const navigate = useNavigate(),
     location = useLocation();
+  function signOut() {
+    logout();
+    navigate("/login", { replace: true, state: { guestSignIn: true } });
+  }
   const [feed, publish] = useState(null);
   const data = isGuestStay && feed?.session === token ? feed : null;
   const home = data?.home,
@@ -284,7 +288,7 @@ function Arrival({ page }) {
               {data?.errors?.home && (
                 <>
                   <button onClick={data.sync}>Retry</button>
-                  <button onClick={logout}>Sign out</button>
+                  <button onClick={signOut}>Sign out</button>
                 </>
               )}
             </div>
@@ -376,12 +380,7 @@ function Arrival({ page }) {
                 >
                   <RefreshCw /> Replay arrival
                 </button>
-                <button
-                  onClick={() => {
-                    logout();
-                    navigate("/guest", { replace: true });
-                  }}
-                >
+                <button onClick={signOut}>
                   <LogOut /> Sign out
                 </button>
               </>

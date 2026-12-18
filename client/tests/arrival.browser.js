@@ -115,7 +115,9 @@ async function visit(number, touch) {
   await at(1);
   if (touch) await button("Guest menu").click();
   await button("Sign out").click();
-  await at(0);
+  await page.waitForURL("**/login");
+  await page.getByRole("heading", { name: "Guest sign in" }).waitFor();
+  assert.equal(await page.evaluate(() => localStorage.getItem("hotel3d.auth")), null);
   await page.close();
   console.log("PASS", number, touch ? "wheel and emulated touch" : "wheel");
 }
