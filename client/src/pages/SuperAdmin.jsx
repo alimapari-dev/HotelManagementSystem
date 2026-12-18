@@ -16,10 +16,49 @@ function formatDuration(ms) {
   return hrs > 0 ? `${hrs}h ${pad(mins)}m ${pad(secs)}s` : `${pad(mins)}m ${pad(secs)}s`;
 }
 
+function ComplaintInbox({ complaints, refresh }) {
+  const [drafts, setDrafts] = useState({});
+  const [busy, setBusy] = useState(false);
+  const { showError } = useToast();
+  async function respond(item, status) {
+    setBusy(true);
+    try {
+      await api.patch("/api/super-admin/complaints/" + item._id,
+        { status, version: item.__v, response: drafts[item._id] });
+    } catch (err) { showError(getApiErrorMessage(err, "Could not update complaint.")); }
+    finally { await refresh({ silent: true }); setBusy(false); }
+  }
+  const pending = complaints.filter(item => item.status !== "answered");
+  return <section className="panel-card form-grid">
+    <h2>Private complaints · {pending.length} waiting</h2>
+    {!complaints.length && <p>Guests can contact you privately from their requests.</p>}
+    {complaints.map(item => <details key={item._id} open={item.status !== "answered"}>
+      <summary>{item.issue?.ticketCode} · {item.stay?.guestName} · {item.status} · {new Date(item.createdAt).toLocaleString()}</summary>
+      {item.issue && <Link to={"/super-admin/tickets?ticket=" + item.issue._id}>
+        Review original ticket · {item.issue.issue} · {item.issue.status}
+      </Link>}
+      <p style={{overflowWrap: "anywhere"}}>{item.message}</p>
+      {item.status === "answered" ? <p>Your reply · {item.response}</p> : <>
+        <label className="form-field">Private reply to guest
+          <textarea rows={3} maxLength={2000} value={drafts[item._id] || ""}
+            onChange={e => setDrafts({ ...drafts, [item._id]: e.target.value })}/>
+        </label>
+        <div className="row-actions">
+          {item.status === "submitted" && <button className="btn-ghost-sm" disabled={busy}
+            onClick={() => respond(item, "acknowledged")}>Acknowledge</button>}
+          <button className="btn-primary-sm" disabled={busy || !drafts[item._id]?.trim()}
+            onClick={() => respond(item, "answered")}>Send reply</button>
+        </div>
+      </>}
+    </details>)}
+  </section>;
+}
+
 export default function SuperAdmin() {
   const { isAdmin } = useAuth();
   const { showSuccess, showError } = useToast();
 
+  const [complaints, setComplaints] = useState([]);
   const [issues, setIssues] = useState([]);
   const [rooms, setRooms] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -43,10 +82,12 @@ export default function SuperAdmin() {
       try {
         if (!silent) setLoading(true);
         setError("");
-        const [issuesRes, roomsRes] = await Promise.all([
+        const [issuesRes, roomsRes, complaintsRes] = await Promise.all([
           api.get("/api/issues"),
           api.get("/api/rooms"),
+          api.get("/api/super-admin/complaints"),
         ]);
+        setComplaints(complaintsRes.data);
         setIssues(Array.isArray(issuesRes.data) ? issuesRes.data : []);
         setRooms(Array.isArray(roomsRes.data) ? roomsRes.data : []);
       } catch (err) {
@@ -65,6 +106,8 @@ export default function SuperAdmin() {
   }, [loadTickets]);
 
   const { isReconnecting } = useRoomSocket({
+    onComplaintChanged: () => loadTickets({ silent: true }),
+    onDueSoon: ticket => showError(ticket.location?.name + " · " + ticket.issue + " is due soon"),
     onIssueCreated: () => loadTickets({ silent: true }),
     onIssueUpdated: () => loadTickets({ silent: true }),
     onIssueEscalated: ({ message }) => {
@@ -170,6 +213,7 @@ export default function SuperAdmin() {
           </div>
         )}
 
+        <ComplaintInbox complaints={complaints} refresh={loadTickets} />
         <section className="metric-grid">
           <div className="metric-card">
             <span className="metric-label">Filtered Tickets</span>

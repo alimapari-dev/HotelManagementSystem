@@ -1,0 +1,26 @@
+Isolated Chrome workflow results
+node qa/browser.mjs arrival room
+PASS 201 wheel
+PASS 202 wheel and emulated touch
+PASS 203 wheel
+Orbit at 1920 × 1080 { frames: 300, changed: 300, bufferWidth: 1066, fps: 59.1618097261224 }
+
+node qa/browser.mjs workflows
+Testing ticket
+PASS ticket
+Testing tour
+PASS tour
+Testing dining
+PASS dining
+Testing twin
+PASS twin
+Testing editor
+PASS editor
+
+Production build, separate temporary output directory
+vite v6.4.6 building for production...
+✓ 2437 modules transformed.
+../tmp/qa-release-build/assets/pdf-AVAxhmeW.js                                       501.34 kB │ gzip: 150.11 kB
+../tmp/qa-release-build/assets/react-three-fiber.esm-ywCj8kWF.js                     899.84 kB │ gzip: 244.61 kB
+(!) Some chunks are larger than 500 kB after minification. Consider:
+✓ built in 35.04s

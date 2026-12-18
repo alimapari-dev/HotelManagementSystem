@@ -105,6 +105,7 @@ export default function Login() {
     event.preventDefault();
     const data = Object.fromEntries(new FormData(event.currentTarget));
     if (data.accessCode) data.accessCode = data.accessCode.trim().toUpperCase();
+    if (data.accessCode && !data.roomNumber?.trim()) delete data.roomNumber;
     signIn(data, guest);
   }
 
@@ -165,8 +166,11 @@ export default function Login() {
                   </div>
                 </>
               ) : useCode ? (
+                <>
+                <Field icon={BedDouble} label="Room number (optional)" name="roomNumber" required={false} maxLength={100} />
                 <Field icon={KeyRound} label="Stay access code" name="accessCode" autoComplete="one-time-code"
                   autoCapitalize="characters" spellCheck={false} maxLength={10} />
+                </>
               ) : (
                 <>
                   <Field icon={UserRound} label="Login ID" name="loginId" autoComplete="username" maxLength={100} />

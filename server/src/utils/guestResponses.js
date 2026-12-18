@@ -1,4 +1,4 @@
-import { issueLocation } from "./issueOperations.js";
+import { issueLocation, issueTiming } from "./issueOperations.js";
 
 const roomFields = "name floor points walls wallHeight amenities status kind roomType";
 export const guestRoomFields = roomFields;
@@ -10,8 +10,11 @@ export function guestIssue(issue) {
   } = issue;
   const history = [];
   for (const event of issue.history || []) {
-    if (history.at(-1)?.status !== event.status) {
-      history.push({ status: event.status, timestamp: event.timestamp });
+    if (event.note === "Accepted for assignment" && event.action === "accepted") continue;
+    const stage = event.status === "assigned" && ["accepted", "assignment_accepted"].includes(event.action)
+      ? "accepted" : event.status;
+    if (history.at(-1)?.status !== stage) {
+      history.push({ status: stage, timestamp: event.timestamp });
     }
   }
   return {
@@ -19,7 +22,8 @@ export function guestIssue(issue) {
     room: issue.room?._id || issue.room || null, stay: issue.stay, location: issueLocation(issue),
     assignedToName: issue.assignedTo?.name || issue.assignedToName,
     resolutionNotes: status === "resolved" ? guestResolution || "" : "",
-    createdAt, startedAt, acceptedAt, assignedAt, resolvedAt, resolutionDurationMs, history,
+    createdAt, ...issueTiming(issue, 30), assignedAt, resolvedAt, resolutionDurationMs, history,
+    acceptedAt: assignedAt ? issue.assignmentAcceptedAt : acceptedAt,
   };
 }
 
@@ -29,8 +33,8 @@ export function guestMenu(menu) {
   return {
     _id, date, service, serviceStartTime, serviceEndTime, preorderCutoffTime,
     availableSlots, orderingStartTime, orderingWindows, allowCustom, publishedAt,
-    dishes: dishes.map(({ _id: id, name, dietary, description, allergens, imageUrl, available, dietaryTags }) => ({
-      _id: id, name, dietary, description, allergens, imageUrl, available, dietaryTags,
+    dishes: dishes.map(({ _id: id, name, dietary, preparationMinutes = 10, description, allergens, imageUrl, available, dietaryTags }) => ({
+      _id: id, name, dietary, preparationMinutes, description, allergens, imageUrl, available, dietaryTags,
     })),
   };
 }
@@ -39,9 +43,9 @@ export function guestOrder(order) {
   const { _id, stay, date, service, requestType, dishName, dishDietary, dishAllergens, servings,
     dietaryNotes, allergyInfo, allergyConfirmed, requestedTime, suggestedTime, confirmedTime,
     status, declineReason, requestedAt, suggestedAt, confirmedAt, preparingAt, readyAt, servedAt,
-    declinedAt } = order;
+    declinedAt, parentOrder, preparationMinutes, estimatedStartAt, estimatedReadyAt } = order;
   return { _id, stay, date, service, requestType, dishName, dishDietary, dishAllergens, servings,
     dietaryNotes, allergyInfo, allergyConfirmed, requestedTime, suggestedTime, confirmedTime,
     status, declineReason, requestedAt, suggestedAt, confirmedAt, preparingAt, readyAt, servedAt,
-    declinedAt };
+    declinedAt, parentOrder, preparationMinutes, estimatedStartAt, estimatedReadyAt };
 }

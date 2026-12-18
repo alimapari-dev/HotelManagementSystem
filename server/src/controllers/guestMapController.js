@@ -100,6 +100,9 @@ async function parseContent(body) {
       if (placeIds.has(id)) throw new Error("Facility IDs must be unique within a floor.");
       placeIds.add(id);
     }
+    const { yaw = 0, pitch = 0, links = [] } = place;
+    if (!Number.isFinite(yaw) || Math.abs(yaw) > 180 || !Number.isFinite(pitch) || Math.abs(pitch) > 80 ||
+        !Array.isArray(links) || links.length > 99 || !links.every(isId)) throw new Error("Check panorama direction and links.");
     const gallery = [...new Set(place.gallery)];
     gallery.forEach((id) => add(id, "gallery"));
     if (place.panorama) add(place.panorama, "panorama");
@@ -107,9 +110,13 @@ async function parseContent(body) {
     return {
       ...(isId(place._id) ? { _id: place._id } : {}), name: text(place.name, 120),
       x: place.x, y: place.y, description: text(place.description, 2000), location: text(place.location, 200),
+      yaw, pitch, links: [...new Set(links.map(id => id.toLowerCase()))],
       hours: text(place.hours, 200), gallery, panorama: place.panorama || undefined,
     };
   });
+  if (cleanPlaces.some(place => place.links.some(id => !placeIds.has(id) || id === place._id?.toLowerCase()))) {
+    throw new Error("Choose another facility on this floor for each link.");
+  }
   const media = await GuestMedia.find({ _id: { $in: [...references.keys()] } }).select("kind aspectRatio").lean();
   if (media.length !== references.size || media.some(({ _id, kind }) => references.get(String(_id)) !== kind)) {
     throw new Error("One or more uploaded assets are missing or have the wrong media type.");
@@ -137,6 +144,15 @@ export async function saveMapDraft(req, res) {
     if ((existing && req.body.version !== existing.__v) || (!existing && req.body.version != null)) {
       return res.status(409).json({ error: "This floor changed. Reload it before saving." });
     }
+    if (req.user.role !== "super_admin") {
+      const original = existing?.draft;
+      const polygons = points => points.map(poly => poly.map(({ x, y }) => [x, y]));
+      if (!original || draft.label !== original.label || draft.aspectRatio !== original.aspectRatio ||
+          String(original.diagram || "") !== String(draft.diagram || "") ||
+          JSON.stringify(polygons(draft.geometry)) !== JSON.stringify(polygons(original.geometry))) {
+        return res.status(403).json({ error: "Only the owner can create or change a floor structure." });
+      }
+    }
     const map = existing || new GuestMap({ floor });
     map.draft = draft;
     await map.save();
@@ -162,6 +178,7 @@ export async function publishMap(req, res) {
     map.publicMap = published ? map.draft.toObject() : undefined;
     map.publishedAt = published ? new Date() : undefined;
     await map.save();
+    req.app.get("io")?.to("operations-map").emit("issue:map_changed");
     req.app.get("io")?.to("active-guests").emit("guest:map_changed");
     return res.json(map);
   } catch (error) {

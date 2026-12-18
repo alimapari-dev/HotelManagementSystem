@@ -30,7 +30,7 @@ function GuestCredentials({ stay, onCreated }) {
   return expanded ? (
     <form onSubmit={provision}>
       <label className="form-field">Guest login ID
-        <input name="loginId" required minLength={3} maxLength={100} pattern="[a-zA-Z0-9._-]+" autoComplete="off" />
+        <input name="loginId" required minLength={3} maxLength={100} pattern="[a-zA-Z0-9._\-]+" autoComplete="off" />
       </label>
       <label className="form-field">Guest password
         <input name="password" type="password" required minLength={8} autoComplete="new-password" />

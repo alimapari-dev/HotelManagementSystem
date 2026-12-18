@@ -108,6 +108,7 @@ export default function RoomEditor() {
   const [selectedWallIndex, setSelectedWallIndex] = useState(null);
   const [selectedAmenityIndex, setSelectedAmenityIndex] = useState(null);
   const [unit, setUnit] = useState("m");
+  const [dimensions, setDimensions] = useState(null);
   const [snapToGrid, setSnapToGrid] = useState(0);
   const [editingWallIndex, setEditingWallIndex] = useState(null);
   const [draftLength, setDraftLength] = useState("");
@@ -674,6 +675,10 @@ export default function RoomEditor() {
       setInputError("Move " + outside.type + " inside the room before saving.");
       return;
     }
+    if (amenities.some((item, index) => isOverlappingAmenity(item, amenities, index))) {
+      setInputError("Keep amenities at least 0.5 m apart.");
+      return;
+    }
     const trimmedName = roomName.trim();
     if (!trimmedName) {
       const msg = "Room name is required.";
@@ -1002,6 +1007,8 @@ export default function RoomEditor() {
               Clear image
             </button>
           )}
+          <label><input type="checkbox" checked={dimensions ?? points.length < 14}
+            onChange={e => setDimensions(e.target.checked)} /> Wall lengths</label>
           <SnapControl value={snapToGrid} onChange={setSnapToGrid}/>
 
           <button
@@ -1485,6 +1492,7 @@ export default function RoomEditor() {
 
       <div className="wall-labels-layer" aria-label="Wall controls">
         {walls.map((wall) => {
+          if (!(dimensions ?? points.length < 14) && editingWallIndex !== wall.index) return null;
           if (
             (editingWall && editingWall.index === wall.index) ||
             (selectedWall && selectedWall.index === wall.index)

@@ -5,6 +5,8 @@ import { useAuth } from "./auth.jsx";
 
 export function useRoomSocket({
   onStatusChanged,
+  onComplaintChanged,
+  onDueSoon,
   onIssueCreated,
   onIssueUpdated,
   onIssueEscalated,
@@ -35,6 +37,8 @@ export function useRoomSocket({
   handlersRef.current = {
     refreshIdentity,
     onStatusChanged,
+    onComplaintChanged,
+    onDueSoon,
     onIssueCreated,
     onIssueUpdated,
     onIssueEscalated,
@@ -114,6 +118,9 @@ export function useRoomSocket({
     socket.on("room:status_changed", (payload) => {
       handlersRef.current.onStatusChanged?.(payload);
     });
+
+    socket.on("complaint:changed", () => handlersRef.current.onComplaintChanged?.());
+    socket.on("issue:due_soon", ticket => handlersRef.current.onDueSoon?.(ticket));
 
     socket.on("issue:created", (payload) => {
       handlersRef.current.onIssueCreated?.(payload);

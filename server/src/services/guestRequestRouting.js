@@ -1,6 +1,16 @@
 import IssueCatalog from "../models/IssueCatalog.js";
 
 const routes = [
+  { category: "Power", issue: "no electricity", responsibleTeam: "electrician",
+    terms: /\b(?:no electricity|power outage|no power|blackout|power cut)\b/ },
+  { category: "Power", issue: "socket not working", responsibleTeam: "electrician",
+    terms: /\b(?:socket|outlet|plug point)\b/ },
+  { category: "Power", issue: "light fused", responsibleTeam: "electrician",
+    terms: /\b(?:light|lights|lamp|bulb)\b/ },
+  { category: "Wardrobe", issue: "damaged", responsibleTeam: "maintenance",
+    terms: /\b(?:wardrobe|closet|cupboard)\b/ },
+  { category: "Water", issue: "leakage", responsibleTeam: "plumber",
+    terms: /\b(?:leak|leaking|leaks|leakage|dripping|overflowing)\b/ },
   { category: "Room service", issue: "Room service request", responsibleTeam: "frontdesk",
     terms: /\b(?:room service|in room dining|meal delivery|food delivery)\b/ },
   { category: "Wi-Fi", issue: "no signal", responsibleTeam: "it",

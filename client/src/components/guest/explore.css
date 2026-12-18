@@ -77,3 +77,7 @@
   .lr-cinema .lr-head .lr-access span { display: none; }
   .lr-cinema .lr-head .lr-row { gap: 0.38rem; }
 }
+
+.tour-viewport { position:relative; isolation:isolate; height:clamp(270px,42vh,480px); border-radius:16px; overflow:hidden; background:#ecf3f3; }
+.tour-viewport button.tour-pin { position:absolute; transform:translate(-50%, -50%); z-index:2; display:grid; place-items:center; background:#183e49; color:white; width:32px; height:32px; padding:0; border:2px solid white; border-radius:50%; font-weight:bold; box-shadow:0 2px 5px #16252d44; }
+.tour-viewport button.tour-pin[aria-pressed=true] { background:#ac5b16; }

@@ -41,6 +41,7 @@ export function useStay() {
       if (section === "home") {
         setHome({
           guestName: data.stay.guestName, checkIn: data.stay.checkIn,
+          complaints: data.complaints || [], clockOffset: Date.parse(data.serverTime) - Date.now() || 0,
           tickets: ownTickets(data, user), room: data.room, catalog: data.catalog,
           hotelName: data.hotelName || "Your hotel",
         });
@@ -108,6 +109,7 @@ export function useStay() {
       refresh("inbox");
     },
     onGuestMapChanged: () => setMapRevision((version) => version + 1),
+    onComplaintChanged: () => { refresh("home"); refresh("inbox"); },
     onIssueCreated: (ticket) => changed("home", ticket),
     onIssueUpdated: (ticket) => changed("home", ticket),
     onPreorderCreated: (order) => changed("food", order),

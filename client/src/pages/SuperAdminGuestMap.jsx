@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
+import { useAuth } from "../utils/auth.jsx";
 import PortalLayout from "../components/PortalLayout.jsx";
 import { HotelImage, MapDiagram, PlaceDetails } from "../components/guest/MapView.jsx";
 import { api, getApiErrorMessage } from "../utils/api.js";
@@ -8,6 +9,7 @@ const empty = (floor) => ({ label: "Floor " + floor, geometry: [], places: [], a
 const accepts = "image/jpeg,image/png,image/webp";
 
 export default function SuperAdminGuestMap() {
+  const { isSuperAdmin } = useAuth();
   const [maps, setMaps] = useState([]);
   const [floor, setFloor] = useState("");
   const [draft, setDraft] = useState(null);
@@ -101,14 +103,14 @@ export default function SuperAdminGuestMap() {
 
   const place = draft?.places[selected];
   return (
-    <PortalLayout panel="super_admin" title="Guest hotel map" subtitle="Manage the structural maps and public facilities shown in Explore Hotel">
+    <PortalLayout panel={isSuperAdmin ? "super_admin" : "admin"} title="Guest hotel map" subtitle="Manage the structural maps and public facilities shown in Explore Hotel">
       <section className="glass-card hotel-map-editor-fields">
         <form className="row-actions" onSubmit={(event) => {
           event.preventDefault();
           open(event.currentTarget.elements.floor.value);
         }}>
-          <label>Floor number <input name="floor" type="number" min="-999" max="999" step="1" required disabled={busy || dirty} /></label>
-          <button className="btn-primary-sm" disabled={busy || dirty}>Open floor</button>
+          {isSuperAdmin && <><label>Floor number <input name="floor" type="number" min="-999" max="999" step="1" required disabled={busy || dirty} /></label>
+          <button className="btn-primary-sm" disabled={busy || dirty}>Open floor</button></>}
           <button className="btn-ghost-sm" type="button" disabled={busy} onClick={() => action(async () => {
             const list = await reload();
             if (floor !== "") open(floor, list);
@@ -132,7 +134,7 @@ export default function SuperAdminGuestMap() {
               onClick={() => action(() => publication(true), "Floor published.")}>Publish saved draft</button>
             {published && <button className="btn-ghost-sm" type="button" disabled={busy || dirty}
               onClick={() => action(() => publication(false), "Floor unpublished.")}>Unpublish</button>}
-            {!published && version !== null && <button className="btn-danger-sm" type="button" disabled={busy || dirty}
+            {isSuperAdmin && !published && version !== null && <button className="btn-danger-sm" type="button" disabled={busy || dirty}
               onClick={() => {
                 if (!window.confirm("Remove this saved floor and all its facility entries?")) return;
                 action(async () => {
@@ -145,7 +147,7 @@ export default function SuperAdminGuestMap() {
             <button className="btn-ghost-sm" type="button" aria-pressed={preview}
               onClick={() => setPreview(!preview)}>{preview ? "Back to editing" : "Preview draft"}</button>
           </div>
-          <fieldset disabled={busy || preview} hidden={preview} className="hotel-map-editor-fields">
+          <fieldset disabled={busy || preview || !isSuperAdmin} hidden={preview || !isSuperAdmin} style={preview || !isSuperAdmin ? {display:"none"} : undefined} className="hotel-map-editor-fields">
             <legend>Floor structure</legend>
             <label>Floor label <input value={draft.label} maxLength={120} onChange={(event) => update({ label: event.target.value })} /></label>
             <label>Upload or replace structural image
@@ -171,7 +173,7 @@ export default function SuperAdminGuestMap() {
             {!preview && <button className="btn-primary-sm" type="button" disabled={busy || draft.places.length >= 100}
               onClick={() => {
                 setSelected(draft.places.length);
-                update({ places: [...draft.places, { name: "", x: 0.5, y: 0.5, gallery: [] }] });
+                update({ places: [...draft.places, { _id: Array.from(crypto.getRandomValues(new Uint8Array(12)), b => b.toString(16).padStart(2,"0")).join(""), name: "", x: 0.5, y: 0.5, gallery: [] }] });
               }}>Add facility</button>}
           </div>
           {preview && place && <PlaceDetails place={place} owner />}
@@ -213,13 +215,27 @@ export default function SuperAdminGuestMap() {
                 </div>
               </section>)}
             </div>
+            {place.panorama && <div className="row-actions">
+              <label>Starting direction · {place.yaw || 0}°
+                <input type="range" min="-180" max="180" value={place.yaw || 0} onChange={e => changePlace({ yaw: Number(e.target.value) })} />
+              </label>
+              <label>Starting tilt · {place.pitch || 0}°
+                <input type="range" min="-80" max="80" value={place.pitch || 0} onChange={e => changePlace({ pitch: Number(e.target.value) })} />
+              </label>
+            </div>}
+            {draft.places.length > 1 && <fieldset><legend>Link to nearby viewpoints</legend>
+              {draft.places.filter(item => item._id && item !== place).map(item =>
+                <label key={item._id}><input type="checkbox" checked={place.links?.includes(item._id) || false}
+                  onChange={e => changePlace({ links: e.target.checked ? [...(place.links || []), item._id]
+                    : place.links.filter(id => id !== item._id) })}/>{item.name}</label>)}
+            </fieldset>}
             <label>{place.panorama ? "Replace" : "Upload"} 2:1 equirectangular panorama
               <input type="file" accept={accepts} onChange={(event) => upload(event, "panorama", (item) => changePlace({ panorama: item.id }))} />
             </label>
             <div className="row-actions">
               {place.panorama && <button type="button" className="btn-ghost-sm" onClick={() => changePlace({ panorama: null })}>Remove panorama</button>}
               <button type="button" className="btn-danger-sm" onClick={() => {
-                update({ places: draft.places.filter((_, index) => selected !== index) });
+                update({ places: draft.places.filter((_, index) => selected !== index).map(item => ({ ...item, links: item.links?.filter(id => id !== place._id) })) });
                 setSelected(-1);
               }}>Remove facility</button>
             </div>

@@ -1,0 +1,18 @@
+﻿Target 1 start 2026-12-18T15:57:49.143Z created 2026-12-18T15:57:49.150Z due 2026-12-18T15:58:49.143Z guest sees deadline false
+Live counts owner admin guest IT chef [
+  { created: 1, ready: 0, alert: 0, delay: 37 },
+  { created: 1, ready: 0, alert: 0, delay: 37 },
+  { created: 1, ready: 0, alert: 0, delay: 39 },
+  { created: 1, ready: 0, alert: 0, delay: 38 },
+  { created: 0, ready: 0, alert: 0, delay: 0 }
+]
+Same start and target after restart. Elapsed 9204
+alert 0 65450
+alert 1 65453
+After 2 minutes [
+  { created: 1, ready: 1, alert: 1, delay: 37 },
+  { created: 1, ready: 1, alert: 1, delay: 37 },
+  { created: 1, ready: 1, alert: 0, delay: 39 },
+  { created: 1, ready: 1, alert: 0, delay: 38 },
+  { created: 0, ready: 1, alert: 0, delay: 0 }
+] true true [ 'reported', 'escalated' ]

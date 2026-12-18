@@ -41,7 +41,7 @@ function menuFields(menu) {
 function comparable(menu) {
   const fields = menuFields(menu);
   fields.dishes = fields.dishes.map((dish) => ({
-    name: dish.name, dietary: dish.dietary, description: dish.description || "",
+    preparationMinutes: dish.preparationMinutes ?? 10, name: dish.name, dietary: dish.dietary, description: dish.description || "",
     allergens: dish.allergens || "", imageUrl: dish.imageUrl || "", available: dish.available !== false,
     dietaryTags: Array.from(dish.dietaryTags || []),
   }));
@@ -104,9 +104,12 @@ function normalizeMenu(body, hotelNow) {
       imageUrl.length > 2048 || !safeDishImage(imageUrl)) {
       return { error: "Check dish names, descriptions, allergen information, and HTTPS image links." };
     }
+    const preparationMinutes = Number(item.preparationMinutes ?? 10);
+    if (!validMinutes(preparationMinutes)) return { error: "Preparation must be 1 to 480 whole minutes." };
     const id = mongoose.isValidObjectId(item._id) && !seen.has(String(item._id)) ? item._id : null;
     if (id) seen.add(String(id));
     dishes.push({
+      preparationMinutes,
       ...(id ? { _id: id } : {}), name, imageUrl, description, allergens,
       dietary: DISH_DIETARY_LABELS.includes(item.dietary) ? item.dietary : "veg",
       available: item.available !== false,
@@ -257,7 +260,7 @@ export async function listKitchenPreorders(req, res) {
     if (!isValidDateYYYYMMDD(date)) return res.status(400).json({ error: "Invalid menu date." });
     const filter = { date };
     if (DINING_SERVICES.includes(req.query.service)) filter.service = req.query.service;
-    const preorders = await MealPreorder.find(filter).sort({ requestedTime: 1, createdAt: 1 }).lean();
+    const preorders = await MealPreorder.find(filter).sort({ createdAt: 1, _id: 1 }).lean();
     return res.json({ hotelNow, date, preorders: preorders.map((order) => kitchenOrder(order, hotelNow.timezoneOffsetMinutes)) });
   } catch (error) {
     return conflict(res, error);
@@ -358,7 +361,16 @@ export async function createPreorder(req, res) {
       return res.status(400).json({ error: "This dish is no longer available. Choose another dish." });
     }
 
+    let parentOrder;
+    if (body.parentOrder != null) {
+      const parent = mongoose.isObjectIdOrHexString(body.parentOrder) &&
+        await MealPreorder.findOne({ _id: body.parentOrder, stay, date, service, parentOrder: null,
+          status: { $nin: ["served", "declined"] } }).select("_id").lean();
+      if (!parent) return res.status(400).json({ error: "Choose an active original order for this stay and service." });
+      parentOrder = parent._id;
+    }
     const created = await MealPreorder.create({
+      parentOrder, preparationMinutes: dish?.preparationMinutes ?? 10,
       menu: menu._id, stay, room: room._id, date, service, roomName: room.name, guestName: req.user.name,
       requestType, dishId: dish ? String(dish._id) : "", dishName: dish?.name || customRequestText,
       dishDietary: dish?.dietary || "custom", dishDescription: dish?.description, dishAllergens: dish?.allergens,
@@ -376,6 +388,42 @@ export async function createPreorder(req, res) {
   }
 }
 
+const validMinutes = value => Number.isInteger(value) && value > 0 && value <= 480;
+
+// One preparation queue per service day. Serialize recalculations locally and
+// guard each write with the chef's version so stale estimates cannot undo a transition.
+const scheduling = new Map();
+function schedule(req, changed, offset) {
+  const key = changed.date + "/" + changed.service;
+  const previous = scheduling.get(key) || Promise.resolve();
+  const next = previous.catch(() => {}).then(async () => {
+    const orders = await MealPreorder.find({ date: changed.date, service: changed.service,
+      status: { $in: ["confirmed", "preparing"] } }).sort({ createdAt: 1, _id: 1 }).lean();
+    let available = 0;
+    const now = Date.now();
+    for (const order of orders) {
+      const original = +order.estimatedStartAt;
+      const earliest = +order.earliestStartAt || +order.confirmedAt || now;
+      const start = order.preparingAt ? +order.preparingAt :
+        Math.max(available, earliest, original <= now ? original : now);
+      const ready = start + (order.preparationMinutes ?? 10) * 60000;
+      available = Math.max(available, ready);
+      const estimates = { estimatedStartAt: new Date(start), estimatedReadyAt: new Date(ready) };
+      if (String(order._id) === changed.id) Object.assign(changed, estimates);
+      if (original === start && +order.estimatedReadyAt === ready) continue;
+      const result = await MealPreorder.updateOne({ _id: order._id, __v: order.__v, status: order.status },
+        { $set: estimates });
+      if (!result.modifiedCount || String(order._id) === changed.id) continue;
+      Object.assign(order, estimates);
+      const io = req.app.get("io");
+      io?.to("kitchen").emit("dining:preorder_updated", kitchenOrder(order, offset));
+      emitStayEvent(io, order.stay, "dining:preorder_updated", guestOrder(order));
+    }
+  });
+  scheduling.set(key, next);
+  return next.finally(() => { if (scheduling.get(key) === next) scheduling.delete(key); });
+}
+
 const progression = { confirmed: "preparing", preparing: "ready", ready: "served" };
 
 async function saveProgress(req, order, status, { time, reason, response } = {}) {
@@ -388,6 +436,7 @@ async function saveProgress(req, order, status, { time, reason, response } = {})
   order.guestEvents.push({ status, timestamp, time, reason, response, actorRole: req.user.role });
   await order.save();
   const { hotelNow } = await getHotelDiningContext();
+  await schedule(req, order, hotelNow.timezoneOffsetMinutes);
   const [view] = await Promise.all([
     emitOrder(req, order, hotelNow.timezoneOffsetMinutes),
     recordAudit({ req, actionType: "DINING_" + status.toUpperCase(), resourceType: "MealPreorder", resourceId: order._id,
@@ -412,7 +461,27 @@ export async function chefActionOnPreorder(req, res) {
       return res.status(409).json({ error: "This order has changed. Refresh the queue." });
     }
     let view;
-    if (body.action === "advance" && progression[order.status]) {
+    if (["estimate", "confirm", "suggest"].includes(body.action)) {
+      if (body.preparationMinutes !== undefined) {
+        if (!validMinutes(Number(body.preparationMinutes))) return res.status(400).json({ error: "Enter 1 to 480 whole minutes." });
+        order.preparationMinutes = Number(body.preparationMinutes);
+      }
+      if (body.earliestStart !== undefined && order.status !== "preparing") {
+        if (body.earliestStart && !isValidTimeHHMM(body.earliestStart)) return res.status(400).json({ error: "Invalid kitchen start time." });
+        const { hotelNow } = await getHotelDiningContext();
+        order.earliestStartAt = body.earliestStart
+          ? new Date(Date.parse(order.date + "T" + body.earliestStart + ":00Z") - hotelNow.timezoneOffsetMinutes * 60000)
+          : null;
+      }
+    }
+    if (body.action === "estimate" && ["confirmed", "preparing"].includes(order.status)) {
+      const { hotelNow } = await getHotelDiningContext();
+      await order.save();
+      await schedule(req, order, hotelNow.timezoneOffsetMinutes);
+      view = await emitOrder(req, order, hotelNow.timezoneOffsetMinutes);
+      await recordAudit({ req, actionType: "DINING_ESTIMATE", resourceType: "MealPreorder", resourceId: order._id,
+        summary: orderReference(order) + " · updated preparation estimate" });
+    } else if (body.action === "advance" && progression[order.status]) {
       view = await saveProgress(req, order, progression[order.status]);
     } else if (body.action === "decline" && !["served", "declined"].includes(order.status)) {
       const reason = trimmed(body.reason);

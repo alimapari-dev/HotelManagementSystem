@@ -171,7 +171,7 @@ dd { margin: 0; color: #a7f3d0; }
   border: 1px solid var(--line-strong);
   border-radius: 999px;
   background: rgba(29, 23, 34, 0.94);
-  color: var(--text);
+  color: #fff;
   font-size: 0.78rem;
   font-weight: 700;
   line-height: 1.2;
@@ -3001,3 +3001,21 @@ textarea {
 .workspace-content .room-editor .editor-toolbar {
   max-width: calc(100% - 32px);
 }
+
+.hotel-map .facility-alerts {
+  position: absolute;
+  z-index: 16;
+  top: 100%;
+  right: 0;
+  width: min(360px, 90vw);
+  padding: 1rem;
+  background: #fff;
+  color: #172632;
+  border-radius: 14px;
+  box-shadow: 0 10px 40px #11253b36;
+  max-height: 60vh;
+  overflow-y: auto;
+}
+.hotel-map .facility-alerts svg { display: block; background: #f3f6f7; }
+.hotel-map .facility-alerts a { color: #a41636; }
+.hotel-map .map-head { position: relative; z-index: 10; }

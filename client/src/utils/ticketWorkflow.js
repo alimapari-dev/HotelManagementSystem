@@ -11,7 +11,7 @@ export function ticketAction(ticket, user, isAdmin) {
   const team = servesTicketTeam(user, ticket.assignedTeam);
   if (team && !assigned && ticket.status !== "resolved") return ["assigned", "Assign to me"];
   if ((isAdmin || (team && mine)) &&
-    (ticket.status === "open" || (ticket.status === "assigned" && !ticket.acceptedAt && assigned))) {
+    (ticket.status === "open" || (ticket.status === "assigned" && !ticket.acceptedAt && mine))) {
     return ["accepted", "Accept"];
   }
   if (mine && team) {

@@ -119,7 +119,7 @@ test("guest workflows across the real API, MongoDB and Socket.IO", { timeout: 60
   let output = "";
   processHandle.stdout.on("data", (chunk) => { output += chunk; });
   processHandle.stderr.on("data", (chunk) => { output += chunk; });
-  for (let attempt = 0; attempt < 100 && !output.includes("API listening"); attempt += 1) {
+  for (let attempt = 0; attempt < 300 && !output.includes("API listening"); attempt += 1) {
     if (processHandle.exitCode !== null) break;
     await delay(50);
   }

@@ -1,5 +1,5 @@
 import { useRef, useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import { ArrowUpRight, Check } from "lucide-react";
 import { useToast } from "../ToastProvider.jsx";
 
@@ -10,8 +10,10 @@ const serviceLabels = { breakfast: "Breakfast", lunch: "Lunch", dinner: "Dinner"
 
 export function Dining(props) {
   const { food, errors } = props;
+  const parentId = useLocation().state?.parentOrder;
+  const parent = food?.orders.find(o => o._id === parentId);
   const [service, setService] = useState("");
-  const current = service || (food && defaultDiningService(food.menus, food.now.time));
+  const current = parent?.service || service || (food && defaultDiningService(food.menus, food.now.time));
   const menu = food?.menus.find((m) => m.service === current);
   return (
     <>
@@ -30,13 +32,13 @@ export function Dining(props) {
         <>
           <div className="lr-chips lr-tabs">
             {Object.keys(serviceLabels).map((s) => (
-              <button key={s} onClick={() => setService(s)} aria-pressed={current === s}>
+              <button key={s} disabled={Boolean(parent) && s !== current} onClick={() => setService(s)} aria-pressed={current === s}>
                 {serviceLabels[s]}
               </button>
             ))}
           </div>
           {menu ? (
-            <Menu key={menu._id} {...props} menu={menu} />
+            <Menu key={menu._id + (parentId || "")} {...props} menu={menu} parent={parent} />
           ) : (
             <p>The kitchen hasn’t published a {serviceLabels[current].toLowerCase()} menu for today.</p>
           )}
@@ -46,7 +48,7 @@ export function Dining(props) {
   );
 }
 
-function Menu({ food, menu, post, offline }) {
+function Menu({ food, menu, post, offline, parent }) {
   const [diet, filter] = useState("all");
   const [selected, pick] = useState("");
   const [review, setReview] = useState(null);
@@ -78,6 +80,7 @@ function Menu({ food, menu, post, offline }) {
           servings: Number(inputs.servings),
           date: menu.date,
           service: menu.service,
+          parentOrder: parent?._id,
           requestType: custom ? "custom" : "dish",
           dishId: dish?._id || "",
         }),
@@ -138,6 +141,7 @@ function Menu({ food, menu, post, offline }) {
                 {d.name}
                 {d.available === false && " · Unavailable"}
               </strong>
+              <small>{d.preparationMinutes ?? 10} min preparation</small>
               {d.description}
               {d.allergens && <small>Allergens · {d.allergens}</small>}
             </span>
@@ -146,7 +150,8 @@ function Menu({ food, menu, post, offline }) {
         ))}
       </div>
       <form className="lr-record" onSubmit={submit} onChange={() => setReview(null)}>
-        <h2>Preorder a meal</h2>
+        <h2>{parent ? "Add to " + parent.dishName : "Preorder a meal"}</h2>
+        {parent && <p>This batch joins the end of the queue. Your first order keeps its place.</p>}
         <p>
           {windows.length ? "Order during " + windows.map(({ start, end }) => start + "–" + end).join(", ") :
             (menu.orderingStartTime ? "Order from " + menu.orderingStartTime + " to " : "Order by ") + menu.preorderCutoffTime}
@@ -212,6 +217,23 @@ function Menu({ food, menu, post, offline }) {
   );
 }
 
+function BatchTimes({ order, food }) {
+  const root = order.parentOrder || order._id;
+  const original = food.orders.find(item => item._id === root);
+  const batches = food.orders.filter(item => (item.parentOrder || item._id) === root && item.status !== "declined");
+  const local = value => new Date(new Date(value).getTime() + food.now.timezoneOffsetMinutes * 60000).toISOString().slice(11,16);
+  const complete = batches.every(item => item.readyAt || item.estimatedReadyAt);
+  const last = complete && batches.length ? Math.max(...batches.map(item => Date.parse(item.readyAt || item.estimatedReadyAt))) : null;
+  return <>
+    {order.parentOrder && <p>Added to {original?.dishName} · {root.slice(-6)}</p>}
+    {order.readyAt ? <p>Ready at {local(order.readyAt)} · hotel time</p> :
+      order.estimatedReadyAt && order.status !== "declined" && <p>Kitchen start {local(order.estimatedStartAt)} · Estimated ready {local(order.estimatedReadyAt)} · hotel time</p>}
+    {batches.length > 1 && <p>All {batches.length} batches · {last ? (batches.every(b => b.readyAt) ? "ready at " : "expected by ") + local(last) : "awaiting confirmation"}</p>}
+    {original && original.date === food.now.date && !["served","declined"].includes(original.status) &&
+      <Link className="lr-link" to="/guest/dining" state={{ parentOrder: root }}>Add to this order</Link>}
+  </>;
+}
+
 export function Orders({ food, errors, post, offline }) {
   const [busy, setBusy] = useState(false);
   const { showSuccess, showError } = useToast();
@@ -263,7 +285,7 @@ export function Orders({ food, errors, post, offline }) {
             </p>
           )}
           {o.declineReason && <p>{o.declineReason}</p>}
-          {o.readyAt && <p>Ready at {new Date(o.readyAt).toLocaleTimeString()}</p>}
+          <BatchTimes order={o} food={food} />
           <Link className="lr-link" to="/guest/dining">Order another item separately</Link>
           {o.status === "suggested" && (
             <div className="lr-row">

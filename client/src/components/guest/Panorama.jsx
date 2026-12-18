@@ -38,9 +38,9 @@ function View({ url, aim, fail }) {
   );
 }
 
-export default function Panorama({ url, zoomable }) {
+export default function Panorama({ url, zoomable, yaw = 0, pitch = 0 }) {
   const [failed, setFailed] = useState(false);
-  const [aim, setAim] = useState({ yaw: 0, pitch: 0, fov: 70 });
+  const [aim, setAim] = useState({ yaw: yaw * Math.PI / 180, pitch: pitch * Math.PI / 180, fov: 70 });
   const drag = useRef(null);
   function rotate(x, y) {
     setAim((prev) => ({

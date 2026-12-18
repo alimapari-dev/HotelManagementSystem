@@ -6,22 +6,14 @@ import {
   provisionGuestLogin,
 } from "../controllers/stayController.js";
 import { requireAuth, requireRole } from "../middleware/authMiddleware.js";
+import { requireOperationsPermission } from "../utils/permissions.js";
 
 const router = Router();
+router.use(requireAuth, requireRole("admin", "frontdesk"), requireOperationsPermission("ops.guests.checkin_out"));
 
-router.get("/", requireAuth, requireRole("admin", "frontdesk"), listStays);
-router.post("/:id/guest-login", requireAuth, requireRole("admin", "frontdesk"), provisionGuestLogin);
-router.post(
-  "/checkin",
-  requireAuth,
-  requireRole("admin", "frontdesk"),
-  checkInGuest,
-);
-router.post(
-  "/:id/checkout",
-  requireAuth,
-  requireRole("admin", "frontdesk"),
-  checkOutGuest,
-);
+router.get("/", listStays);
+router.post("/:id/guest-login", provisionGuestLogin);
+router.post("/checkin", checkInGuest);
+router.post("/:id/checkout", checkOutGuest);
 
 export default router;

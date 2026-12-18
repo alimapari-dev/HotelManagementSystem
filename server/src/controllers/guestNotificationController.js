@@ -1,3 +1,4 @@
+import OwnerComplaint from "../models/OwnerComplaint.js";
 import BuffetMenu from "../models/BuffetMenu.js";
 import GuestNotificationRead from "../models/GuestNotificationRead.js";
 import Issue from "../models/Issue.js";
@@ -13,7 +14,7 @@ const orderLabels = {
 
 async function notificationsForStay(stay) {
   const { hotelNow } = await getHotelDiningContext();
-  const [menus, issues, orders, reads] = await Promise.all([
+  const [menus, issues, orders, reads, complaints] = await Promise.all([
     BuffetMenu.find({ date: { $lte: hotelNow.date }, $or: [
       { date: hotelNow.date, published: true }, { "publications.timestamp": { $gte: stay.checkIn } },
     ] }).select("date service published publishedAt publications updatedAt").lean(),
@@ -21,9 +22,20 @@ async function notificationsForStay(stay) {
       .select("issue ticketCode history.status history.timestamp history.guestEventId history.action").lean(),
     MealPreorder.find({ stay: stay._id, "guestEvents.0": { $exists: true } }).select("dishName guestEvents").lean(),
     GuestNotificationRead.find({ stay: stay._id }).select("notificationId readAt").lean(),
+    OwnerComplaint.find({ stay: stay._id }).select("acknowledgedAt answeredAt").lean(),
   ]);
   const readTimes = new Map(reads.map(({ notificationId, readAt }) => [notificationId, readAt]));
   const notices = [];
+  for (const item of complaints) {
+    if (item.acknowledgedAt) notices.push({
+      id: "seen:" + item._id, type: "issue", createdAt: item.acknowledgedAt,
+      title: "The owner acknowledged your complaint", detail: "Follow the conversation in My requests.",
+    });
+    if (item.answeredAt) notices.push({
+      id: "reply:" + item._id, type: "issue", createdAt: item.answeredAt,
+      title: "Private reply from the owner", detail: "Read the reply in My requests.",
+    });
+  }
   for (const menu of menus) {
     const latest = menu.publications?.at(-1);
     const events = (menu.publications || []).filter((event) => event.timestamp >= stay.checkIn);
@@ -45,7 +57,7 @@ async function notificationsForStay(stay) {
       if (!event.guestEventId) continue;
       notices.push({
         id: "issue:" + event.guestEventId, type: "issue", createdAt: event.timestamp,
-        title: event.action === "reopened" ? "Request reopened" : issueStatusLabels[event.status], detail: [issue.ticketCode, issue.issue].filter(Boolean).join(" · "),
+        title: event.action === "reopened" ? "Request reopened" : ["accepted", "assignment_accepted"].includes(event.action) ? "Accepted" : issueStatusLabels[event.status], detail: [issue.ticketCode, issue.issue].filter(Boolean).join(" · "),
       });
     }
   }

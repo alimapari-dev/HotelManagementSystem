@@ -1,0 +1,30 @@
+﻿✔ p4 · One simultaneous check-in wins and checkout ends the session (11356.399ms)
+✔ p4 · Room number alone is insufficient (7.0275ms)
+✖ pitch p3 · Matching room and stay code work together (18.3585ms)
+✖ pp4,6 · Report examples reach the intended teams from the guest text form (750.1126ms)
+✔ p10 · Concurrent retries of the same submission keep a single timer (69.085ms)
+✖ pp4,11 · Guest sees the original service target or due time (176.0289ms)
+✖ pp6,10 · The guest timeline does not say accepted before the technician acts (161.1631ms)
+✔ p10 · Last open warning clears, base occupancy persists and simultaneous resolutions save once (1215.4118ms)
+✖ p8 · A room with an active stay cannot be marked ready for another guest (91.8772ms)
+✔ pp9,12 · Only the owner writes geometry and the six-corner suite persists (212.5718ms)
+✔ p12 · Room editor API rejects self-intersection (4.0056ms)
+✖ p12 · Room editor API rejects zero area (20.0568ms)
+✖ p12 · Room editor API rejects outside router (14.6368ms)
+✖ p12 · Room editor API rejects overlapping fixtures (15.5122ms)
+✖ pp12,19 · Floor publication rejects a self-intersecting room (15.3945ms)
+✖ pp12,19 · Failed floor publication leaves no partial edits (34.1976ms)
+✖ pp7,14 · Chef has no access to hotel-wide room geometry (14.49ms)
+✖ pp8,14,15 · Revoking operations permissions blocks the corresponding changes (266.8478ms)
+✔ p7 · Accepted dish snapshots survive a menu change and new orders reject sold-out items (177.7412ms)
+✖ pp17–18 · A guest can see the preparation estimate the chef published (96.3874ms)
+✔ p18 · Three separate orders from 201, 202, 201 retain order at the same slot (738.2873ms)
+✖ pp17–18 · Accepted orders preserve submission order across dining slots (459.7165ms)
+ℹ tests 22
+ℹ suites 0
+ℹ pass 8
+ℹ fail 14
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 19152.7219

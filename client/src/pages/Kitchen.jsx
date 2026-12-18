@@ -37,6 +37,8 @@ function formatTime12h(hhmm) {
   return `${h12}:${String(m).padStart(2, "0")} ${suffix}`;
 }
 
+const kitchenTime = (value, offset) => value ? new Date(Date.parse(value) + offset * 60000).toISOString().slice(11,16) : "";
+
 function OrderTimeline({ order, hotelOffset }) {
   const hotelTimestamp = (value) => new Date(Date.parse(value) + hotelOffset * 60000)
     .toLocaleString(undefined, { timeZone: "UTC" });
@@ -82,6 +84,7 @@ export default function Kitchen() {
   const [oversight, setOversight] = useState(null);
   const [oversightError, setOversightError] = useState("");
   const [menus, setMenus] = useState([]);
+  const [estimates, setEstimates] = useState({});
   const [preorders, setPreorders] = useState([]);
   const [loading, setLoading] = useState(true);
   const [savingMenu, setSavingMenu] = useState(false);
@@ -231,7 +234,7 @@ export default function Kitchen() {
       dishes: [
         ...prev.dishes,
         {
-          name: trimmed,
+          name: trimmed, preparationMinutes: Number(newDish.preparationMinutes ?? 10),
           dietary: newDish.dietary,
           description: newDish.description.trim(),
           allergens: newDish.allergens.trim(),
@@ -318,12 +321,14 @@ export default function Kitchen() {
       setBusyOrderId(orderId);
       const order = preorders.find((item) => item._id === orderId);
       const { data } = await api.patch(`/api/dining/preorders/${orderId}`, {
+        ...(["estimate", "confirm", "suggest"].includes(payload.action) ? estimates[orderId] : {}),
         ...payload, expectedStatus: order.status, version: order.__v,
         allergyConfirmed: Boolean(allergyReviewed[orderId]),
       });
       setPreorders((prev) =>
         prev.map((o) => (o._id === orderId ? data : o)),
       );
+      setEstimates(prev => ({ ...prev, [orderId]: undefined }));
       setOpenSuggestId(null);
       setOpenDeclineId(null);
       showSuccess(`Order updated (${data.status}).`);
@@ -343,9 +348,7 @@ export default function Kitchen() {
     }
     for (const svc of SERVICES) {
       grouped[svc].sort((a, b) =>
-        (a.confirmedTime || a.requestedTime).localeCompare(
-          b.confirmedTime || b.requestedTime,
-        ),
+        Date.parse(a.createdAt || a.requestedAt) - Date.parse(b.createdAt || b.requestedAt) || a._id.localeCompare(b._id),
       );
     }
     return grouped;
@@ -556,6 +559,11 @@ export default function Kitchen() {
                 </select>
               </label>
               <label className="form-field">
+                <span>Prep minutes per batch</span>
+                <input type="number" min="1" max="480" value={newDish.preparationMinutes ?? 10}
+                  onChange={e => setNewDish({ ...newDish, preparationMinutes: e.target.value })} />
+              </label>
+              <label className="form-field">
                 <span>Description (optional)</span>
                 <input
                   type="text"
@@ -612,6 +620,9 @@ export default function Kitchen() {
                     <div className="form-fields-row">
                       <label className="perm-check"><input type="checkbox" checked={d.available !== false} onChange={(event) =>
                         changeMenu({ ...menuForm, dishes: menuForm.dishes.map((dish, i) => i === idx ? { ...dish, available: event.target.checked } : dish) })} /> Available to order</label>
+                      <label className="form-field">Prep minutes<input type="number" min="1" max="480" value={d.preparationMinutes ?? 10}
+                        onChange={e => changeMenu({ ...menuForm, dishes: menuForm.dishes.map((dish, i) =>
+                          i === idx ? { ...dish, preparationMinutes: e.target.value } : dish) })}/></label>
                       <label className="form-field">Image URL<input type="url" value={d.imageUrl || ""} placeholder="https://"
                         onChange={(event) => changeMenu({ ...menuForm, dishes: menuForm.dishes.map((dish, i) => i === idx ? { ...dish, imageUrl: event.target.value } : dish) })} /></label>
                     </div>
@@ -666,6 +677,7 @@ export default function Kitchen() {
               {currentMenu.updatedAt && <p className="room-card-meta">Last updated: {new Date(currentMenu.updatedAt).toLocaleString()}</p>}
               <ul className="kitchen-dish-list">{(currentMenu.dishes || []).map((dish, index) => <li key={dish._id || index} className="kitchen-dish-row">
                 <div><strong>{dish.name}</strong> | {dish.dietary === "veg" ? "Vegetarian" : "Non-Vegetarian"}
+                  · {dish.preparationMinutes ?? 10} min prep
                   {dish.description && <p className="room-card-meta">{dish.description}</p>}
                   {dish.allergens && <p className="room-card-meta">Allergens: {dish.allergens}</p>}
                 </div><span>{dish.available === false ? "Unavailable" : "Available"}</span>
@@ -727,6 +739,7 @@ export default function Kitchen() {
                                   </div>
                                 </td>
                                 <td>
+                                  {order.parentOrder && <small className="block-muted">Added to ORD-{order.parentOrder.slice(-12).toUpperCase()}</small>}
                                   <strong>{order.dishName}</strong>{" "}
                                   {order.requestType === "custom" && (
                                     <span className="sev-pill sev-medium">
@@ -771,7 +784,26 @@ export default function Kitchen() {
                                     </div>
                                   )}
                                 </td>
-                                <td><OrderTimeline order={order} hotelOffset={hotelOffset} /></td>
+                                <td>
+                                  {order.estimatedReadyAt && ["confirmed","preparing"].includes(order.status) &&
+                                    <p>Kitchen · {kitchenTime(order.estimatedStartAt, hotelOffset)} → {kitchenTime(order.estimatedReadyAt, hotelOffset)}</p>}
+                                  {canManageKitchen && ["pending","suggested","confirmed","preparing"].includes(order.status) &&
+                                    <details>
+                                      <summary>{order.preparationMinutes ?? 10} min prep</summary>
+                                      <label className="form-field">Batch minutes
+                                        <input type="number" min="1" max="480" value={estimates[order._id]?.preparationMinutes ?? order.preparationMinutes ?? 10}
+                                          onChange={e => setEstimates({ ...estimates, [order._id]: { ...estimates[order._id], preparationMinutes: e.target.value } })}/>
+                                      </label>
+                                      {order.status !== "preparing" && <label className="form-field">Earliest start (hotel time)
+                                        <input type="time" value={estimates[order._id]?.earliestStart ?? kitchenTime(order.earliestStartAt, hotelOffset)}
+                                          onChange={e => setEstimates({ ...estimates, [order._id]: { ...estimates[order._id], earliestStart: e.target.value } })}/>
+                                      </label>}
+                                      {["confirmed","preparing"].includes(order.status) ?
+                                        <button className="btn-ghost-sm" disabled={busyOrderId === order._id}
+                                          onClick={() => handleOrderAction(order._id, { action: "estimate" })}>Update estimate</button> :
+                                        <small>Applied when you confirm or propose a time.</small>}
+                                    </details>}
+                                  <OrderTimeline order={order} hotelOffset={hotelOffset} /></td>
                                 {canManageKitchen && <td>
                                   <div className="table-actions">
                                     {(order.status === "pending" ||

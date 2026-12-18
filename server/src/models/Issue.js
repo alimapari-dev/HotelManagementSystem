@@ -78,6 +78,7 @@ const issueSchema = new mongoose.Schema(
       enum: ISSUE_SEVERITIES,
       default: "medium",
     },
+    remindedAt: Date,
     escalated: {
       type: Boolean,
       default: false,

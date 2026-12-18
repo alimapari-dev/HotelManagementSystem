@@ -1,14 +1,13 @@
 import { useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link } from "react-router-dom";
 import { ArrowRight, KeyRound } from "lucide-react";
 import { useAuth } from "../../../utils/auth.jsx";
 import { getApiErrorMessage } from "../../../utils/api.js";
-export default function DoorLogin({ number, onSignedIn }) {
+export default function DoorLogin({ number }) {
   const { guestLogin, isAuthenticated, logout, homeRoute } = useAuth();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [mode, setMode] = useState("credentials");
-  const navigate = useNavigate();
 
   async function enter(e) {
     e.preventDefault();
@@ -17,9 +16,9 @@ export default function DoorLogin({ number, onSignedIn }) {
     try {
       const fields = Object.fromEntries(new FormData(e.currentTarget));
       if (fields.accessCode) fields.accessCode = fields.accessCode.trim().toUpperCase();
+      if (fields.accessCode && !fields.roomNumber?.trim()) delete fields.roomNumber;
       await guestLogin(fields);
-      onSignedIn?.();
-      navigate("/guest", { replace: true, state: { startArrival: true } });
+      // Stay at the door. The authenticated room extends the current scroll path.
     } catch (err) {
       setError(getApiErrorMessage(err, "Could not verify your stay code."));
     } finally {
@@ -88,6 +87,8 @@ export default function DoorLogin({ number, onSignedIn }) {
               </>
             ) : (
               <>
+                <label htmlFor="ga-code-room">Room number (optional)</label>
+                <input id="ga-code-room" name="roomNumber" defaultValue={number} maxLength={100} />
                 <label htmlFor="ga-code">Stay code</label>
                 <input
                   id="ga-code"

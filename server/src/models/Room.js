@@ -129,6 +129,7 @@ const roomSchema = new mongoose.Schema(
       default: "standard",
       trim: true,
     },
+    checkInPending: { type: Boolean, select: false },
     archived: {
       type: Boolean,
       default: false,

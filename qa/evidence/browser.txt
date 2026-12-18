@@ -1,0 +1,76 @@
+﻿Chrome route check. Each READ row lists role, requested page, final path, horizontal overflow in pixels, text length, time to sample in ms, visible headings and any error match. Timing includes a deliberate wait.
+
+Repeated console messages grouped here (59 occurrences)
+Console Attempted to synchronously unmount a root while React was already rendering. React cannot finish unmounting the root until the current 
+
+Chrome 159.0.8154.108
+READ owner tools /super-admin/tools 0 2156 1713 Owner tools/Property setup 
+READ owner digital-twin /super-admin/digital-twin 0 1738 3991 Hotel digital twin 
+READ owner hotel-builder /super-admin/hotel-builder 0 741 1506 Hotel Builder/Structure Inspector 
+READ owner hotel-builder?tab=buildings /super-admin/hotel-builder 0 816 1153 Hotel Builder/Buildings 
+READ owner hotel-builder?tab=room /super-admin/hotel-builder 0 599 1131 Hotel Builder 
+READ owner ai-floorplan /super-admin/ai-floorplan 0 321 1107 AI Floor Plan Generator/1. Upload Floor Plans & Assign Floors 
+READ owner floors /super-admin/floors 0 507 1044 Floor Management 
+READ owner room-configuration /super-admin/room-configuration 0 5509 1054 Room setup 
+READ owner ticket-log /super-admin/ticket-log 0 4136 1118 Ticket Command Center/Filters 
+READ owner analytics /super-admin/analytics 0 718 1009 Performance reports/Resolution time by issue 
+READ owner admins /super-admin/admins 0 2281 1055 Managers and staff 
+READ owner permissions /super-admin/permissions 0 3300 1138 Roles & Permissions/Super Admin (Hotel Owner) 
+READ owner audit-logs /super-admin/audit-logs 0 7433 1088 Activity log 
+READ owner settings /super-admin/settings 0 370 1056 Hotel settings 
+READ owner guest-map /super-admin/guest-map 0 272 1040 Guest hotel map 
+READ owner dashboard /super-admin/dashboard 0 5853 2198 Hotel overview
+Live/Buildings 
+READ owner map /super-admin/map 0 331 1601 Live hotel map
+Live/Buildings 
+READ owner tickets /super-admin/tickets 0 4408 1046 Live tickets 
+READ owner dining /super-admin/dining 0 2967 1042 Dining/Chef work overview 
+READ owner staff /super-admin/staff 0 5269 1036 Live tasks/Directory 25 
+READ owner guests /super-admin/guests 0 1587 1080 Live guests/Check in 
+READ owner rooms /super-admin/rooms 0 9063 1001 Live rooms/Room 101 
+READ owner catalog /super-admin/catalog 0 2054 1100 Issue catalog/New issue 
+READ admin dashboard /admin/dashboard 0 5584 1530 Hotel overview
+Live/Buildings 
+READ admin map /admin/map 0 292 1548 Live hotel map
+Live/Buildings 
+READ admin tickets /admin/tickets 0 5317 1047 Live tickets 
+READ admin staff /admin/staff 0 4817 1058 Live tasks/Directory 22 
+READ admin guests /admin/guests 0 1565 1029 Live guests/Check in 
+READ admin rooms /admin/rooms 0 7732 1143 Live rooms/Room 101 
+READ admin dining /admin/dining 0 1914 1033 Dining/Service menu 
+READ admin catalog /admin/catalog 0 2032 1060 Issue catalog/New issue 
+ROLE GUARD admin http://127.0.0.1:14571/admin/dashboard 0
+READ it staff /admin/staff 0 668 1008 Live tasks
+Live/Buildings 
+READ it tickets /admin/tickets 0 1081 1523 Live tickets
+Live/Buildings 
+READ it map /admin/map 0 231 1508 Live hotel map
+Live/Buildings 
+READ it rooms /admin/rooms 0 7870 1564 Live rooms
+Live/Buildings 
+ROLE GUARD it http://127.0.0.1:14571/admin/staff 0
+READ frontdesk guests /admin/guests 0 1916 1032 Live guests
+Live/Buildings 
+READ frontdesk dashboard /admin/dashboard 0 5042 1589 Hotel overview
+Live/Buildings 
+READ frontdesk tickets /admin/tickets 0 3719 1540 Live tickets
+Live/Buildings 
+READ frontdesk staff /admin/staff 0 2765 1054 Live tasks
+Live/Buildings 
+READ frontdesk map /admin/map 0 277 1528 Live hotel map
+Live/Buildings 
+READ frontdesk rooms /admin/rooms 0 7916 1502 Live rooms
+Live/Buildings 
+ROLE GUARD frontdesk http://127.0.0.1:14571/admin/guests 0
+READ chef dining /admin/dining 0 1025 1023 Dining/Service menu 
+READ chef dining?view=orders /admin/dining 0 1340 1001 Dining/Preorder queue 
+ROLE GUARD chef http://127.0.0.1:14571/admin/dining 0
+READ guest room /guest/room 0 403 9472 Your suite 
+READ guest tickets /guest/tickets 0 3115 1250 Your suite/My requests 
+READ guest report-issue /guest/report-issue 0 509 4293 Your suite/Request service 
+READ guest dining /guest/dining 0 843 4711 Your suite/Today’s buffet 
+READ guest orders /guest/orders 0 1057 3605 Your suite/Meal orders 
+READ guest explore /guest/explore 0 466 4014 Your suite/Explore hotel 
+READ guest notifications /guest/notifications 0 4410 4281 Your suite/Notifications 39 Unread 
+READ guest account /guest/account 0 470 6242 Your suite/My stay 
+ROLE GUARD guest http://127.0.0.1:14571/guest 0

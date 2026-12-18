@@ -12,6 +12,7 @@ function formatMs(ms) {
 }
 
 export default function SuperAdminAnalytics() {
+  const [range, setRange] = useState({});
   const [data, setData] = useState(null);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(true);
@@ -19,13 +20,14 @@ export default function SuperAdminAnalytics() {
   const loadAnalytics = useCallback(async () => {
     try {
       setLoading(true);
+      setData(null);
       setError("");
-      const res = await api.get("/api/super-admin/analytics");
+      const res = await api.get("/api/super-admin/analytics", { params: range });
       setData(res.data);
     } catch (err) {
       setError(getApiErrorMessage(err, "Could not load reports."));
     } finally { setLoading(false); }
-  }, []);
+  }, [range]);
 
   useEffect(() => {
     loadAnalytics();
@@ -37,6 +39,16 @@ export default function SuperAdminAnalytics() {
       title="Performance reports"
       subtitle="Ticket response times, service deadlines and team performance"
     >
+      <form className="row-actions glass-card" onSubmit={e => {
+        e.preventDefault();
+        setRange(Object.fromEntries(new FormData(e.currentTarget)));
+      }} onReset={() => setRange({})}>
+        <label>From <input type="date" name="from" /></label>
+        <label>Through <input type="date" name="to" /></label>
+        <button disabled={loading} className="btn-primary-sm">Apply dates</button>
+        <button disabled={loading} className="btn-ghost-sm" type="reset">All dates</button>
+        <small>Hotel dates use ticket creation and meal service days.</small>
+      </form>
       {error && <div role="alert" className="editor-error-banner">{error} <button type="button" onClick={loadAnalytics}>Retry</button></div>}
       {loading && !data ? (
         <div className="skeleton-card">Loading analytics…</div>
@@ -79,6 +91,20 @@ export default function SuperAdminAnalytics() {
             </div>
           </div>
 
+          <section className="glass-card" style={{overflowX: "auto"}}>
+            <h3>Waiting and work time</h3>
+            <p>Average time waiting · {formatMs(data.avgWaitingMs)} &nbsp; Average time in progress · {formatMs(data.avgWorkMs)}</p>
+            <small>Based on {data.measured} resolved tickets with recorded work. Waiting includes all time outside the in-progress stage.</small>
+            <h3>Dining by service</h3>
+            <table className="data-table">
+              <thead><tr><th>Meal</th><th>Orders</th><th>Servings*</th><th>Served</th><th>Declined</th><th>Average time to ready</th></tr></thead>
+              <tbody>{data.diningStats.byService.map(row => <tr key={row.service}>
+                <td>{row.service}</td><td>{row.orders}</td><td>{row.servings}</td><td>{row.served}</td>
+                <td>{row.declined}</td><td>{formatMs(row.avgReadyMs)}</td>
+              </tr>)}</tbody>
+            </table>
+            <small>* Servings exclude declined orders.</small>
+          </section>
           <div className="two-col-grid">
             <section className="glass-card">
               <h3>Resolution time by issue</h3>

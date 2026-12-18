@@ -92,6 +92,7 @@ export default function RoomMesh({
   selected = false,
   openIssues = [],
   ownerColors = false,
+  labels,
   onToggleSelect,
   onSelectIssue,
 }) {
@@ -108,13 +109,27 @@ export default function RoomMesh({
       : statusMeta.color;
   const isPulsing = !hasActiveIssues && room.status === "cleaning_requested";
 
-  const highestSeverity = getHighestSeverity(openIssues);
-  const ringColor = highestSeverity ? SEVERITY_COLORS[highestSeverity] : null;
+  const tip = useMemo(() => new THREE.Vector3(), []);
 
   const floorMaterialRef = useRef(null);
   const wallMaterialRefs = useRef([]);
 
   useFrame((state) => {
+    const label = labels?.current.get(room._id);
+    if (label) {
+      const { camera, size } = state;
+      tip.set(position[0], position[1] + wallHeight + .85, position[2]);
+      const distance = camera.position.distanceTo(tip);
+      tip.project(camera);
+      label.hidden = Math.abs(tip.z) > 1 || Math.abs(tip.x) > 1.1 || Math.abs(tip.y) > 1.1;
+      if (!label.hidden) {
+        const scale = Math.max(12, span * 1.6) / (2 * Math.tan(camera.fov * Math.PI / 360) * distance);
+        label.style.left = ((1 + tip.x) * size.width / 2) + "px";
+        label.style.top = ((1 - tip.y) * size.height / 2) + "px";
+        label.style.transform = "translate(-50%, -50%) scale(" + Math.min(scale, 1.6) + ")";
+        label.style.zIndex = Math.max(1, Math.round(10000 - distance));
+      }
+    }
     if (isPulsing) state.invalidate();
     const pulse = isPulsing
       ? 0.45 + 0.35 * Math.sin(state.clock.elapsedTime * 3.5)
@@ -324,54 +339,59 @@ export default function RoomMesh({
         );
       })}
 
-      <Html
-        position={[0, wallHeight + 0.85, 0]}
-        center
-        distanceFactor={Math.max(12, span * 1.6)}
-      >
-        <div className="room-3d-overlay-stack">
-          {openIssues.length > 0 && (
-            <div
-              className={`issue-warning-ring ${highestSeverity === "critical" ? "is-critical" : ""}`}
-              style={{ borderColor: ringColor }}
-              title={`Highest severity: ${highestSeverity}`}
-            >
-              {openIssues.map((issueItem) => (
-                <button
-                  key={issueItem._id}
-                  type="button"
-                  className="issue-symbol-btn"
-                  title={`${issueItem.issue} (${issueItem.severity})`}
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    onSelectIssue?.(issueItem);
-                  }}
-                >
-                  <IssueSymbolIcon kind={getIssueIconKind(issueItem)} size={15} />
-                </button>
-              ))}
-            </div>
-          )}
-
-          <div
-            className={`room-3d-label ${selected ? "is-selected" : ""}`}
-            onClick={(e) => {
-              e.stopPropagation();
-              onToggleSelect?.(room);
-            }}
-          >
-            <span
-              className="room-3d-status-icon"
-              style={{ backgroundColor: statusMeta.color }}
-              title={statusMeta.label}
-            >
-              <statusMeta.Icon size={11} strokeWidth={2.6} aria-hidden="true" />
-            </span>
-            <span>{room.name}</span>
-            {selected && <span className="room-3d-selected-tag">Selected</span>}
-          </div>
-        </div>
-      </Html>
+      {!labels && <Html position={[0, wallHeight + 0.85, 0]} center distanceFactor={Math.max(12, span * 1.6)}>
+        <RoomLabel {...{room, selected, openIssues, onSelectIssue, onToggleSelect}} />
+      </Html>}
     </group>
+  );
+}
+
+export function RoomLabel({ room, selected, openIssues, onSelectIssue, onToggleSelect }) {
+  const statusMeta = getRoomStatusMeta(room.status);
+  const highestSeverity = getHighestSeverity(openIssues);
+  const ringColor = highestSeverity ? SEVERITY_COLORS[highestSeverity] : null;
+  return (
+    <div className="room-3d-overlay-stack">
+      {openIssues.length > 0 && (
+        <div
+          className={`issue-warning-ring ${highestSeverity === "critical" ? "is-critical" : ""}`}
+          style={{ borderColor: ringColor }}
+          title={`Highest severity: ${highestSeverity}`}
+        >
+          {openIssues.map((issueItem) => (
+            <button
+              key={issueItem._id}
+              type="button"
+              className="issue-symbol-btn"
+              title={`${issueItem.issue} (${issueItem.severity})`}
+              onClick={(e) => {
+                e.stopPropagation();
+                onSelectIssue?.(issueItem);
+              }}
+            >
+              <IssueSymbolIcon kind={getIssueIconKind(issueItem)} size={15} />
+            </button>
+          ))}
+        </div>
+      )}
+
+      <div
+        className={`room-3d-label ${selected ? "is-selected" : ""}`}
+        onClick={(e) => {
+          e.stopPropagation();
+          onToggleSelect?.(room);
+        }}
+      >
+        <span
+          className="room-3d-status-icon"
+          style={{ backgroundColor: statusMeta.color }}
+          title={statusMeta.label}
+        >
+          <statusMeta.Icon size={11} strokeWidth={2.6} aria-hidden="true" />
+        </span>
+        <span>{room.name}</span>
+        {selected && <span className="room-3d-selected-tag">Selected</span>}
+      </div>
+    </div>
   );
 }

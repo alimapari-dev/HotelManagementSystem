@@ -1,0 +1,370 @@
+﻿---- stays ----
+staff login + check-in Suite b905 true
+Console Pattern attribute value [a-zA-Z0-9._-]+ is not a valid regular expression: Uncaught SyntaxError: Invalid regular expression: /[a-zA-Z0-
+credential provision 201
+new sign-in initial k mode
+My room
+GRAND HYATT
+MUMBAI
+WELCOME TO THE GUESTS OF
+ROOM Nº SUITE B905
+Skip to door
+SCROLL TO ENTER
+Welcome to Suite b905, Test guest c9a874.
+×
+guest markers 1
+name in own stay
+checked out 200
+revoked http://127.0.0.1:14571/guest/account true
+after cleaning_requested
+
+---- tickets2 ----
+Report visible on guest, staff, management pages TKT-55F893E113CC TKT-55F893E113CC
+18 Dec, 21:31
+	Room 201
+Floor 2
+	Wi-Fi not working 0a6d7
+Wi-Fi
+	
+low
+medium
+high
+critical
+	
+IT
+Assign…
+IT 1 · 0 active
+IT 2 · 0 active
+IT 3 · 0 active
+	Reported	0m 0s
+19m 59s left
+	
+Inspect
+guest before IT accepts TKT-55F893E113CC · Room 201 · Wi-Fi
+Wi-Fi not working 0a6d7
+Staff Assigned · 00:00:01
+
+Interview at ten fifteen
+
+Assigned staff · IT 1
+
+Reported
+18/12/2026, 21:31:38
+Accepted
+18/12/2026, 21:31:39
+Staff Assigned
+18/12/2026, 21:31:39
+On the Way
+In Progress
+Resolved
+Request an update mobile task Room 201 · Wi-Fi not working 0a6d7
+TKT-55F893E113CC · Staff Assigned · IT · IT 1
+
+Interview at ten fifteen
+
+Accept assignment
+mobile action /Accept/ assigned
+mobile action On the way on_the_way
+Console Failed to load resource: net::ERR_INTERNET_DISCONNECTED
+mobile action Start work in_progress
+Console Failed to load resource: net::ERR_INTERNET_DISCONNECTED
+guest recovered after offline In Progress · 00:00:04
+mobile action Resolve resolved
+resolved guest TKT-55F893E113CC · Room 201 · Wi-Fi
+Wi-Fi not working 0a6d7
+Resolved · 00:00:05
+
+Interview at ten fifteen
+
+Assigned staff · IT 1
+
+Reported
+18/12/2026, 21:31:38
+Accepted
+18/12/2026, 21:31:39
+Staff Assigned
+18/12/2026, 21:31:39
+On the Way
+18/12/2026, 21:31:41
+In Progress
+18/12/2026, 21:31:42
+Resolved
+18/12/2026, 21:31:43
+
+Resolution · Network restored.
+
+Report an unresolved problem
+follow-up default title Follow-up on TKT-55F893E113CC
+followup TKT-55F893E1155D frontdesk open Follow-up on TKT-55F893E113CC true manager sees followup true
+
+---- operations ----
+account creation, sign in and deactivate. Old session response 401
+Audit [ 'USER_UPDATED', 'USER_CREATED' ]
+created floor North Wing QA false
+Chef room data 59 chef room fields [
+  '_id',               'buildingId',
+  'name',              'floor',
+  'points',            'walls',
+  'wallHeight',        'amenities',
+  'status',            'kind',
+  'roomType',          'archived',
+  'published',         'uncertain',
+  'uncertaintyReason', 'createdAt',
+  'updatedAt',         '__v'
+]
+Removed grant /dashboard/summary 403 
+Removed grant /rooms/buildings 403 
+Removed grant /rooms 200 
+Removed grant /stays 200 
+Removed grant /catalog/6b2557a20e895ad2e0acd85e 200 46
+Removed grant /rooms/6b2558f32fc755f893e1167b/status 200 maintenance
+Analytics calculated vs shown 23 23 4 4 0 0 100 100
+dining { total: 7, pending: 0, preparingOrReady: 6, served: 1, declined: 0 } date filter 23
+late resolution 372544 1 80 372544 1.3
+active guest status before occupied
+active stay change to ready 200 ready stay active 200
+
+---- tour ----
+pan changes visible pixels true zoom changes true
+WC {
+  kind: 'facility',
+  facilityId: '6b25586b2fc755f893e111f9',
+  floor: 2,
+  name: 'Dining washroom',
+  details: 'Level 2'
+} housekeeping null
+
+---- dining ----
+/guest/dining Preparing the 3D view… 2D 3D Full suite Bedroom Washroom ROOM 201 · FLOOR 2 Your suite Illustrative layout · Drag to rotate Step inside Hide markers Room amenities bed · working AC · working TV · working WiFi router · working socket · working washroom unit · working Report an issue Grand Hyatt MUMBAI ROOM 201 My room Report an issue Requests Dining My orders Hotel map Notifications My stay Dark mode Replay arrival Sign out Dining · 2026-12-18 Today’s buffet My meal orders Breakfast Lunch Dinner Outside Service 09:00 to 11:00 All Dishes Vegetarian Non-Vegetarian Vegetarian Vegetable sandwich Allergens · Wheat Non-vegetarian Poached egg Vegetarian Juice Preorder a meal Order by 10:00 · Hotel time 08:02 Buffet Dish Custom Request Select a dish from the menu. Servings Arrival time 09:00 09:05 09:30 10:00 Dietary preferences Food allergies Review preorder
+stage Review preorder
+/guest/dining 2D 3D Full suite Bedroom Washroom ROOM 201 · FLOOR 2 Your suite Illustrative layout · Drag to rotate Step inside Hide markers Room amenities bed · working AC · working TV · working WiFi router · working socket · working washroom unit · working Report an issue Grand Hyatt MUMBAI ROOM 201 My room Report an issue Requests Dining My orders Hotel map Notifications My stay Dark mode Replay arrival Sign out Dining · 2026-12-18 Today’s buffet My meal orders Breakfast Lunch Dinner Outside Service 09:00 to 11:00 All Dishes Vegetarian Non-Vegetarian Vegetarian Vegetable sandwich Allergens · Wheat Non-vegetarian Poached egg Vegetarian Juice Preorder a meal Order by 10:00 · Hotel time 08:02 Buffet Dish Custom Request Dish and instructions. The kitchen will confirm availability and time. Servings Arriva
+order Room 201
+ORD-55F893E1168B
+Room 201 Guest
+	Vegetable sandwich QA 89426 Custom	1	No cheese	9:00 AM	PENDING	
+Order history · hotel time
+	
+Confirm
+Suggest Time
+Decline
+/^Confirm$/i confirmed
+guest Meal orders
+Browse menu
+Breakfast · 2026-12-18 · 1 ×
+Vegetable sandwich QA 89426
+Confirmed
+
+Requested 09:00 · Confirmed 09:00
+
+No cheese
+
+Order another item separately
+Breakfast · 2026-12-18 · 1 ×
+Juice
+Confirmed
+
+Requested 09:00 · Confirmed 09:00
+
+Order another item separately
+B
+/prepar/i preparing
+guest Meal orders
+Browse menu
+Breakfast · 2026-12-18 · 1 ×
+Vegetable sandwich QA 89426
+Preparing
+
+Requested 09:00 · Confirmed 09:00
+
+No cheese
+
+Order another item separately
+Breakfast · 2026-12-18 · 1 ×
+Juice
+Confirmed
+
+Requested 09:00 · Confirmed 09:00
+
+Order another item separately
+B
+/ready/i ready
+guest Meal orders
+Browse menu
+Breakfast · 2026-12-18 · 1 ×
+Vegetable sandwich QA 89426
+Ready
+
+Requested 09:00 · Confirmed 09:00
+
+No cheese
+
+Ready at 21:31:59
+
+Order another item separately
+Breakfast · 2026-12-18 · 1 ×
+Juice
+Confirmed
+
+Requested 09:00 · Confirmed 09:00
+
+Order another it
+/served/i served
+guest Meal orders
+Browse menu
+Breakfast · 2026-12-18 · 1 ×
+Vegetable sandwich QA 89426
+Served
+
+Requested 09:00 · Confirmed 09:00
+
+No cheese
+
+Ready at 21:31:59
+
+Order another item separately
+Breakfast · 2026-12-18 · 1 ×
+Juice
+Confirmed
+
+Requested 09:00 · Confirmed 09:00
+
+Order another i
+
+---- layout ----
+L suite persisted suite 3.2 [
+  { type: 'WiFi router', x: 1, y: 1, rotation: 45, status: 'working' }
+]
+Denied layout operations 12/12
+Room cross 400 Walls must not cross each other (self-intersecting shape).
+Room duplicate 400 Duplicate points are not allowed.
+Room tooFew 400 Polygon must have at least 3 points.
+Room collinear 201 saved
+Room overlap 201 saved
+Room outside 201 saved
+Room missingWalls 201 saved
+Floor publish self-crossing 201
+Invalid batch 400 first room exists? true
+50-room publish and retrieve ms 569 rooms 50 vertices 30
+Sample 10 local-cv+ocr regions 6 uncertain 1 labels [
+  'Room 101',
+  'Room 102',
+  'Room 103',
+  'Corridor',
+  'Unlabeled 1 (F10)',
+  'Room 104'
+]
+Sample 11 local-cv+ocr regions 5 uncertain 0 labels [ 'Room 201', 'Room 202', 'Room 203', 'Corridor', 'Room 204' ]
+
+---- editor-room ----
+surface { x: 34.546875, y: 422.390625, width: 1144, height: 493 }
+walls [ '4.00 m', '2.00 m', '2.00 m', '2.00 m', '2.00 m' ] Area: 12.00 m² Perimeter: 12.00 m
+walls [ '4.00 m', '2.00 m', '2.00 m', '2.00 m' ] Area: 8.00 m² Perimeter: 10.00 m
+walls [ '4.00 m', '2.00 m', '2.00 m', '2.00 m', '2.00 m', '4.00 m' ] Area: 12.00 m² Perimeter: 16.00 m
+walls [ '13.12 ft', '6.56 ft', '6.56 ft', '6.56 ft', '6.56 ft', '13.12 ft' ] Area: 129.17 ft² Perimeter: 52.49 ft
+save Suite b905 [
+  { x: 6, y: 2 },
+  { x: 10, y: 2 },
+  { x: 10, y: 4 },
+  { x: 8, y: 4 },
+  { x: 8, y: 6 },
+  { x: 6, y: 6 }
+] [
+  { fromIndex: 0, toIndex: 1, length: 4, type: 'door' },
+  { fromIndex: 1, toIndex: 2, length: 2, type: 'plain' },
+  { fromIndex: 2, toIndex: 3, length: 2, type: 'plain' },
+  { fromIndex: 3, toIndex: 4, length: 2, type: 'plain' },
+  { fromIndex: 4, toIndex: 5, length: 2, type: 'plain' },
+  { fromIndex: 5, toIndex: 0, length: 4, type: 'plain' }
+] [
+  { type: 'WiFi router', x: 7, y: 3, rotation: 45, status: 'working' }
+]
+walls [ '4.00 m', '2.00 m', '2.00 m', '2.00 m', '2.00 m', '4.00 m' ] Area: 12.00 m² Perimeter: 16.00 m
+/admin/map?roomId=6b25592f2fc755f893e11716 Hotel overview Dashboard Live map Tickets Staff Guests Rooms Dining Catalog HO Live hotel map Live 1 room · Floor 7 Main building All buildings Main building Floor stack Floor 1 Floor 2 Floor 7 Floor 8 Floor 9 All rooms 3D Glass 2D Plan Suite b905 Suite b905 Floor 7 · 1 amenity Enter room Status Ready Occupied Cleaning requested Cleaning in progress Maintenance Do not disturb Floor area 12.00 m² Open tickets 0 Details Raise ticket
+
+---- editor-map ----
+50 room view loaded ms 3615 choices 50
+/admin/map?building=main&floor=2 Hotel overview Dashboard Live map Tickets Staff Guests Rooms Dining Catalog S1 Live hotel map Live 3 rooms · Floor 2 · 13 open tickets · Schematic layout Main building All buildings Main building Floor stack Floor 1 Floor 2 Floor 7 Floor 8 Floor 9 All rooms 3D Glass 2D Plan Room 201 5 Room 202 8 Room 203 Room 201 Room 202 Room 203 Floor 2 · 6 amenities Enter room Enlarge Status Ready Occupied Cleaning requested Cleaning in progress Maintenance Do not disturb Floor area 22.00 m² Open tickets 5 Follow-up on TKT-55F893E113CC ↗ Unassigned open · 01:23 Other issue · medium · frontdesk Wi-Fi not working adeb1 ↗ Unassigned open · 02:02 Wi-Fi · high · it SLA restart 184d56 ↗ Unassigned open · 05:19 Test SLA · high · it · Escalated towels needed ↗ Housekeeping 2 assigned · 06:49 Cleaning · low · housekeeping Room service request ↗ Unassigned open · 06:49 Room service · medium · frontdesk Details
+ticket inspector TKT-55F893E112A4
+Wi-Fi not working adeb1
+Close
+Location
+Room 201 · Floor 2
+Reported
+18/12/2026, 21:31:06
+Priority
+high
+Status
+Reported
+Team
+IT
+Assignee
+Unassigned
+Elapsed
+2m 3s
+SLA target
+20 min · 17m 56s left
+
+Interview at ten fifteen
+
+Team
+Front desk
+Housekeeping
+Maintenance
+IT
+Electrical
+Plumbing
+Assignee
+Assign…
+IT
+
+---- render ----
+initial Area: 74.85 m² { x: 34.546875, y: 321, width: 1144, height: 579 }
+drag Area: 74.85 m² frames 99 p95 ms 17 max 116.60000000000036
+map tickets 0 status occupied
+manager rendered ms 126
+map tickets 1 status occupied
+manager rendered ms 187
+map tickets 2 status occupied
+map tickets 1 status occupied
+map tickets 0 status occupied
+
+---- drag2 ----
+Hit targets [
+  'BUTTON', 'BUTTON', 'BUTTON',
+  'BUTTON', 'BUTTON', 'BUTTON',
+  'BUTTON', 'BUTTON', 'BUTTON',
+  'BUTTON', 'BUTTON', 'BUTTON',
+  'BUTTON', 'BUTTON', 'BUTTON',
+  'BUTTON', 'BUTTON', 'BUTTON',
+  'BUTTON', 'BUTTON', 'BUTTON',
+  'BUTTON', 'BUTTON', 'BUTTON',
+  'BUTTON', 'BUTTON', 'BUTTON',
+  'BUTTON', 'BUTTON', 'BUTTON'
+]
+controls 30
+initial Area: 74.85 m² { x: 34.546875, y: 321, width: 1144, height: 579 }
+drag Area: 74.85 m² frames 60 p95 ms 16.799999999999727 max 17.199999999999818
+
+---- room-test ----
+Orbit at 1920 × 1080 {
+  frames: 300,
+  changed: 300,
+  bufferWidth: 1066,
+  fps: 58.29482755259207
+}
+
+---- skip-201 ----
+Door login result 201 0
+After skip 201 0.837679 0
+PASS 201 wheel
+
+---- skip-202 ----
+Door login result 202 0
+After skip 202 0.837897 0
+PASS 202 wheel and emulated touch
+
+---- skip-203 ----
+Door login result 203 0
+After skip 203 0.841365 0
+PASS 203 wheel
+

@@ -145,7 +145,7 @@ export function useJourney(privateReady, restored, prepared, freshArrival = fals
       track();
     }
     controls.current = { go, reduced, resume: track };
-    go(freshArrival ? 0 : privateReady ? (restored || reduced ? 1 : DOOR) : reduced ? DOOR : 0, 0);
+    go(freshArrival && !reduced ? 0 : privateReady ? (restored || reduced ? 1 : DOOR) : reduced ? DOOR : 0, 0);
     window.addEventListener("scroll", track, { passive: true });
     const interruptions = ["wheel", "touchstart", "keydown", "pointerdown"];
     for (const type of interruptions) window.addEventListener(type, stop, { passive: true, capture: true });

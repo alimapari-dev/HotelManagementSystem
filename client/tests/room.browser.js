@@ -12,14 +12,15 @@ try {
   const errors = [];
   page.on("pageerror", error => errors.push(error.message));
   page.setDefaultTimeout(60000);
-  const login = await page.request.post("http://127.0.0.1:5000/api/auth/guest-login", {
+  const login = await page.request.post((process.env.QA_SERVER || "http://127.0.0.1:5000") + "/api/auth/guest-login", {
     data: { accessCode: process.env.GUEST_DEMO_CODE || "201VIP" },
   });
   assert.ok(login.ok(), "A local guest demo stay is required");
-  await page.addInitScript(auth => {
-    if (location.origin === "http://localhost:3000") localStorage.setItem("hotel3d.auth", JSON.stringify(auth));
-  }, await login.json());
-  await page.goto("http://localhost:3000/guest/room");
+  const origin = process.env.QA_CLIENT || "http://localhost:3000";
+  await page.addInitScript(({ auth, origin }) => {
+    if (location.origin === origin) localStorage.setItem("hotel3d.auth", JSON.stringify(auth));
+  }, { auth: await login.json(), origin });
+  await page.goto(origin + "/guest/room");
   await page.locator('canvas[data-progress="1.000000"]').waitFor();
   await markers.first().waitFor();
   await page.waitForTimeout(900);

@@ -1,0 +1,362 @@
+﻿✔ two wings and a rear block enclose the water garden behind the bowed entrance (8.1889ms)
+✔ the full roof and water garden fit inside the cloud opening on desktop and phone (3.8065ms)
+✔ the cloud opening frames a small hotel below centre before the approach levels out (22.0737ms)
+✔ the drone loses height and the projected facade grows as the rail slides in (20.9552ms)
+✔ scrolling follows the page on a continuous reversible path at different refresh rates (4.5654ms)
+✔ the camera stays on axis from the cloud deck through both doors (16.5833ms)
+✔ the approach clears the entrance, side displays and planters in either direction (10.2482ms)
+✔ all three demo plans have the advertised area, hinge clearance and centred entrance (2.582ms)
+✔ compact staging keeps the source plan and the identity and status of all six amenities (2.8218ms)
+✔ custom placements and wall changes override the compact furnishings (1.3217ms)
+✔ the enlarged illustration and its two detail views share a wall and the same inventory (0.9187ms)
+✔ washroom camera reaches the vanity through the doorway without crossing the desk chair (8.1688ms)
+✔ compact entry clears the jambs and the desk before turning towards the bed (2.7611ms)
+✔ door stays closed at login and the camera passes between the jambs without reversing into the lintel (60.0902ms)
+✔ complete room remains visible through full rotation on portrait and landscape displays (42.3142ms)
+✔ crown clusters are anchored to the trees and batched once per garden (12.7518ms)
+✔ both exterior texture sets stay within the previous transfer size (21.7866ms)
+✔ the chandelier clears the aisle and uses a lighter silhouette only in the mirror (60.4296ms)
+✔ instance culling restores the original fittings on reversal without uploading stationary rows (4.776ms)
+✔ the lobby artwork clears the screen, lighting and pedestrian opening (19.366ms)
+✔ interior maps have a smaller mobile variant and replace the previous artwork (89.2529ms)
+✔ room motion limits fill rate without reducing the final still image (3.6092ms)
+✔ plan and orbit keep overlapping targets distinct and clear of the navigation (1.1756ms)
+✔ a wheel step settles consistently from 30 to 540 Hz and a reversal brakes immediately (3.59ms)
+✔ a high refresh rate can still trigger pressure control below 4 ms per sample (0.6589ms)
+✔ only sustained frame pressure can reuse a nearby floor reflection (0.6121ms)
+✔ an on-time 30, 60 or 120 Hz stream keeps full motion resolution (2.9732ms)
+✔ the backing buffer respects pixel and GPU size limits (0.8939ms)
+✔ the door and crane remain reversible with more samples than the open lobby (1.308ms)
+✔ all room corners stay framed at both ends of a vertical drag (74.5596ms)
+✔ the lift clears the soffit in each furnished demo (10.11ms)
+✔ door travel faces inward regardless of plan winding (6.8198ms)
+✔ a blocked doorway shifts away from the wardrobe and turns toward the bed (1.0822ms)
+✔ no entry is offered when furniture blocks every path (0.5687ms)
+✔ unmarked concave rooms start inside and stay in the floor outline (1.093ms)
+✔ shared walls and nested concave outlines retain architectural coordinates (3.7573ms)
+✔ overlapping room templates get a temporary layout without altering saved geometry (5.2159ms)
+✔ dashboard spacing moves rooms and fixtures together while leaving the plan intact (1.0806ms)
+✔ exact dimensions scale the amenity position and keep its rotation and status (0.7382ms)
+✔ only an active matching room or dining response is accepted (2.4124ms)
+✔ discard prior stay, unowned or other-room issues, staff details and history notes (2.3327ms)
+✔ styling follows explicit categories and never maps a number to a property room (2.7163ms)
+✔ the local Meshopt assets contain the nodes used in the scene (7.1558ms)
+✔ guest dining opens the next bookable service regardless of menu order (36.9427ms)
+✔ wide schematic floors fill the map without clipping rooms or changing saved points (6.7246ms)
+✔ storeys align vertically, remain separated and preserve the flat overview (6.2753ms)
+✔ orbit holds scale, stacked floor hits select the right room and zoom is pointer anchored (3.8625ms)
+✔ the GPU buffer contains complete finite triangles at both heights (50.9679ms)
+✔ matching room names and floor numbers stay in their own building, even for legacy data (3.8268ms)
+✔ live markers aggregate up the correct floor and tower, and clear after resolution (0.3951ms)
+✔ 3D tower and floor roofs can be picked and generate finite geometry (28.0201ms)
+✔ staff can claim unassigned work in their team, including a new ticket (3.0127ms)
+✔ dispatch is separate from the assignee's progress actions (0.4361ms)
+✔ p4 · One simultaneous check-in wins and checkout ends the session (11005.1437ms)
+✔ p4 · Room number alone is insufficient (16.2033ms)
+✖ pitch p3 · Matching room and stay code work together (14.4726ms)
+✖ pp4,6 · Report examples reach the intended teams from the guest text form (628.141ms)
+✔ p10 · Concurrent retries of the same submission keep a single timer (49.4706ms)
+✖ pp4,11 · Guest sees the original service target or due time (72.9111ms)
+✖ pp6,10 · The guest timeline does not say accepted before the technician acts (452.2773ms)
+✔ p10 · Last open warning clears, base occupancy persists and simultaneous resolutions save once (805.691ms)
+✖ p8 · A room with an active stay cannot be marked ready for another guest (98.186ms)
+✔ pp9,12 · Only the owner writes geometry and the six-corner suite persists (273.5477ms)
+✔ p12 · Room editor API rejects self-intersection (13.864ms)
+✖ p12 · Room editor API rejects zero area (25.4927ms)
+✖ p12 · Room editor API rejects outside router (28.3304ms)
+✖ p12 · Room editor API rejects overlapping fixtures (27.5ms)
+✖ pp12,19 · Floor publication rejects a self-intersecting room (24.2216ms)
+✖ pp12,19 · Failed floor publication leaves no partial edits (50.519ms)
+✖ pp7,14 · Chef has no access to hotel-wide room geometry (30.4575ms)
+✖ pp8,14,15 · Revoking operations permissions blocks the corresponding changes (413.562ms)
+✔ p7 · Accepted dish snapshots survive a menu change and new orders reject sold-out items (204.9158ms)
+✖ pp17–18 · A guest can see the preparation estimate the chef published (69.6249ms)
+✔ p18 · Three separate orders from 201, 202, 201 retain order at the same slot (413.1798ms)
+✖ pp17–18 · Accepted orders preserve submission order across dining slots (657.8946ms)
+▶ guest workflows across the real API, MongoDB and Socket.IO
+  ✔ only the owner can move a room with its furniture while preserving live status (62.0325ms)
+  ✔ credentials, room ownership and provisioned guest accounts (4973.4477ms)
+  ✔ every catalog category routes to its team and completes the ticket lifecycle (1805.731ms)
+  ✔ a replacement frontend can create written requests without catalog or room fields (392.1123ms)
+  ✔ configured facilities stay separate from rooms across reports, staff queues and the map (721.892ms)
+  ✔ eligibility, stale writes, reassignment, persisted SLA and reopening (1056.34ms)
+  ✔ publishing, draft privacy, persistent notices, and kitchen ordering rules (1411.0979ms)
+  ✔ guest map publishes only public structure and referenced images (348.7855ms)
+  ✔ direct dispatch, limited front desk access and concurrent self-assignment (537.3464ms)
+  ✔ owner separates buildings, legacy rooms and same-numbered floors without replacing room IDs (188.4557ms)
+  ✔ permission revocation disconnects existing staff and protects operations endpoints (79.1061ms)
+  ✔ token expiry and checkout revoke subscriptions and sequential stays remain isolated (3923.5281ms)
+✔ guest workflows across the real API, MongoDB and Socket.IO (25198.6851ms)
+✔ managers can inspect and assign tickets but cannot create or progress them (2.8893ms)
+✔ managers and owners observe dining while only chefs control menus and orders (0.6789ms)
+✔ staff can claim team tickets and advance assigned work; managers only monitor (2.5048ms)
+✔ demo setup creates usable staff, published services and routed tickets without resetting work (12174.4648ms)
+ℹ tests 92
+ℹ suites 0
+ℹ pass 78
+ℹ fail 14
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 64473.2501
+
+✖ failing tests:
+
+test at qa\pdf-acceptance.mjs:107:1
+✖ pitch p3 · Matching room and stay code work together (14.4726ms)
+  AssertionError [ERR_ASSERTION]: POST /auth/guest-login returned 400 Enter your login ID, password, and room number.
+      at api (file:///C:/Users/Admin/Desktop/hotel-3d-setup/qa/pdf-acceptance.mjs:35:10)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (file:///C:/Users/Admin/Desktop/hotel-3d-setup/qa/pdf-acceptance.mjs:108:19)
+      at async Test.run (node:internal/test_runner/test:1389:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:960:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: false,
+    expected: true,
+    operator: '==',
+    diff: 'simple'
+  }
+
+test at qa\pdf-acceptance.mjs:113:1
+✖ pp4,6 · Report examples reach the intended teams from the guest text form (628.141ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+  
+    {
+      'AC not cooling': 'maintenance',
+      'Dirty washroom': 'housekeeping',
+  +   'No electricity': 'frontdesk',
+  -   'No electricity': 'electrician',
+      'No hot water': 'plumber',
+  +   'Socket not working': 'frontdesk',
+  +   'Wardrobe broken': 'frontdesk',
+  +   'Water leakage': 'frontdesk',
+  -   'Socket not working': 'electrician',
+  -   'Wardrobe broken': 'maintenance',
+  -   'Water leakage': 'plumber',
+      'Wi-Fi not working': 'it'
+    }
+  
+      at TestContext.<anonymous> (file:///C:/Users/Admin/Desktop/hotel-3d-setup/qa/pdf-acceptance.mjs:124:10)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1389:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:960:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: { 'Wi-Fi not working': 'it', 'Dirty washroom': 'housekeeping', 'No electricity': 'frontdesk', 'Water leakage': 'frontdesk', 'Wardrobe broken': 'frontdesk', 'Socket not working': 'frontdesk', 'AC not cooling': 'maintenance', 'No hot water': 'plumber' },
+    expected: { 'Wi-Fi not working': 'it', 'Dirty washroom': 'housekeeping', 'No electricity': 'electrician', 'Water leakage': 'plumber', 'Wardrobe broken': 'maintenance', 'Socket not working': 'electrician', 'AC not cooling': 'maintenance', 'No hot water': 'plumber' },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at qa\pdf-acceptance.mjs:135:1
+✖ pp4,11 · Guest sees the original service target or due time (72.9111ms)
+  AssertionError [ERR_ASSERTION]: The guest ticket lacks the target and deadline
+      at TestContext.<anonymous> (file:///C:/Users/Admin/Desktop/hotel-3d-setup/qa/pdf-acceptance.mjs:139:10)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1389:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:960:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: false,
+    expected: true,
+    operator: '==',
+    diff: 'simple'
+  }
+
+test at qa\pdf-acceptance.mjs:142:1
+✖ pp6,10 · The guest timeline does not say accepted before the technician acts (452.2773ms)
+  AssertionError [ERR_ASSERTION]: The manager's dispatch is shown as acceptance
+      at TestContext.<anonymous> (file:///C:/Users/Admin/Desktop/hotel-3d-setup/qa/pdf-acceptance.mjs:147:10)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1389:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:960:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: false,
+    expected: true,
+    operator: '==',
+    diff: 'simple'
+  }
+
+test at qa\pdf-acceptance.mjs:175:1
+✖ p8 · A room with an active stay cannot be marked ready for another guest (98.186ms)
+  AssertionError [ERR_ASSERTION]: The expression evaluated to a falsy value:
+  
+    assert.ok([400, 409, 422].includes(await target(manager, "/rooms/" + r._id + "/status", "PATCH", { status: "ready" })))
+  
+      at TestContext.<anonymous> (file:///C:/Users/Admin/Desktop/hotel-3d-setup/qa/pdf-acceptance.mjs:178:10)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1389:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:960:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: false,
+    expected: true,
+    operator: '==',
+    diff: 'simple'
+  }
+
+test at qa\pdf-acceptance.mjs:199:3
+✖ p12 · Room editor API rejects zero area (25.4927ms)
+  AssertionError [ERR_ASSERTION]: Save returned HTTP 201
+      at TestContext.<anonymous> (file:///C:/Users/Admin/Desktop/hotel-3d-setup/qa/pdf-acceptance.mjs:201:12)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1389:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:960:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: false,
+    expected: true,
+    operator: '==',
+    diff: 'simple'
+  }
+
+test at qa\pdf-acceptance.mjs:199:3
+✖ p12 · Room editor API rejects outside router (28.3304ms)
+  AssertionError [ERR_ASSERTION]: Save returned HTTP 201
+      at TestContext.<anonymous> (file:///C:/Users/Admin/Desktop/hotel-3d-setup/qa/pdf-acceptance.mjs:201:12)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1389:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:960:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: false,
+    expected: true,
+    operator: '==',
+    diff: 'simple'
+  }
+
+test at qa\pdf-acceptance.mjs:199:3
+✖ p12 · Room editor API rejects overlapping fixtures (27.5ms)
+  AssertionError [ERR_ASSERTION]: Save returned HTTP 201
+      at TestContext.<anonymous> (file:///C:/Users/Admin/Desktop/hotel-3d-setup/qa/pdf-acceptance.mjs:201:12)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1389:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:960:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: false,
+    expected: true,
+    operator: '==',
+    diff: 'simple'
+  }
+
+test at qa\pdf-acceptance.mjs:205:1
+✖ pp12,19 · Floor publication rejects a self-intersecting room (24.2216ms)
+  AssertionError [ERR_ASSERTION]: Publish returned HTTP 201
+      at TestContext.<anonymous> (file:///C:/Users/Admin/Desktop/hotel-3d-setup/qa/pdf-acceptance.mjs:207:10)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1389:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:960:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: false,
+    expected: true,
+    operator: '==',
+    diff: 'simple'
+  }
+
+test at qa\pdf-acceptance.mjs:210:1
+✖ pp12,19 · Failed floor publication leaves no partial edits (50.519ms)
+  AssertionError [ERR_ASSERTION]: The first room persisted despite the error
+  
+  true !== false
+  
+      at TestContext.<anonymous> (file:///C:/Users/Admin/Desktop/hotel-3d-setup/qa/pdf-acceptance.mjs:214:10)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1389:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:960:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: true,
+    expected: false,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at qa\pdf-acceptance.mjs:217:1
+✖ pp7,14 · Chef has no access to hotel-wide room geometry (30.4575ms)
+  AssertionError [ERR_ASSERTION]: The kitchen account received room geometry
+      at TestContext.<anonymous> (file:///C:/Users/Admin/Desktop/hotel-3d-setup/qa/pdf-acceptance.mjs:219:10)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1389:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:960:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: false,
+    expected: true,
+    operator: '==',
+    diff: 'simple'
+  }
+
+test at qa\pdf-acceptance.mjs:222:1
+✖ pp8,14,15 · Revoking operations permissions blocks the corresponding changes (413.562ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+  
+    {
+  +   catalog: 200,
+  +   checkIn: 201,
+  -   catalog: 403,
+  -   checkIn: 403,
+      dashboard: 403,
+  +   status: 200
+  -   status: 403
+    }
+  
+      at TestContext.<anonymous> (file:///C:/Users/Admin/Desktop/hotel-3d-setup/qa/pdf-acceptance.mjs:237:12)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1389:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:960:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: { dashboard: 403, catalog: 200, status: 200, checkIn: 201 },
+    expected: { dashboard: 403, catalog: 403, status: 403, checkIn: 403 },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at qa\pdf-acceptance.mjs:273:1
+✖ pp17–18 · A guest can see the preparation estimate the chef published (69.6249ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  undefined !== 10
+  
+      at TestContext.<anonymous> (file:///C:/Users/Admin/Desktop/hotel-3d-setup/qa/pdf-acceptance.mjs:277:10)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1389:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:960:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: undefined,
+    expected: 10,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at qa\pdf-acceptance.mjs:305:1
+✖ pp17–18 · Accepted orders preserve submission order across dining slots (657.8946ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+  
+    [
+  +   'Juice',
+  +   'Fruit',
+      'Sandwich',
+  -   'Fruit',
+  -   'Juice'
+    ]
+  
+      at TestContext.<anonymous> (file:///C:/Users/Admin/Desktop/hotel-3d-setup/qa/pdf-acceptance.mjs:306:10)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1389:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:960:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: [ 'Juice', 'Fruit', 'Sandwich' ],
+    expected: [ 'Sandwich', 'Fruit', 'Juice' ],
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }

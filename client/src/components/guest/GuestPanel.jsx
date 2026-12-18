@@ -61,7 +61,7 @@ function Service({ page, data, initial }) {
     case "report-issue":
       return <IssueForm {...data} initial={initial || {}} />;
     case "tickets":
-      return <Tickets home={home} />;
+      return <Tickets {...data} />;
     case "dining":
       return <Dining {...data} />;
     case "orders":
@@ -281,7 +281,7 @@ function Arrival({ page }) {
               </Link>
             </div>
           )}
-          {door && !busy && <DoorLogin number={hint} onSignedIn={() => setFreshArrival(true)} />}
+          {door && !busy && <DoorLogin number={hint} />}
           {busy && (
             <div className="mh-busy" role="status">
               {data?.errors?.home || "Verifying your stay…"}

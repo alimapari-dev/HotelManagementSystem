@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
+import { slaText } from "../../utils/operationsTime.js";
 import { Check, Plus } from "lucide-react";
 import { useToast } from "../ToastProvider.jsx";
 import { ticketLabels, submissionFor } from "./serviceAdapter.js";
@@ -12,7 +13,8 @@ export const topics = {
 export function IssueForm({ home, initial, post, offline }) {
   const { room, catalog } = home;
   const facility = initial.facility;
-  const entry = catalog.find((item) => item._id === initial.entry);
+  const [selected, setSelected] = useState(initial.entry || "");
+  const entry = catalog.find(item => item._id === selected);
   const suggestedTitle = entry?.issue ||
     initial.category || topics[initial.amenity] || "";
   const [note, setNote] = useState("");
@@ -73,8 +75,19 @@ export function IssueForm({ home, initial, post, offline }) {
       </div>
       <h2>{review ? "Review your request" : "Request service"}</h2>
       <form onSubmit={prepare} hidden={Boolean(review)}>
+        <label>Request type
+          <select value={selected} onChange={e => {
+            const id = e.target.value;
+            setSelected(id);
+            setTitle(catalog.find(item => item._id === id)?.issue || "");
+          }}>
+            <option value="">Describe a different problem</option>
+            {catalog.filter(item => !item.allowsCustomTitle).map(item =>
+              <option key={item._id} value={item._id}>{item.category} · {item.issue}</option>)}
+          </select>
+        </label>
         <label>
-          Title <input required maxLength={120} placeholder="e.g. Wi-Fi isn’t working"
+          Title <input readOnly={Boolean(entry && !entry.allowsCustomTitle)} required maxLength={120} placeholder="e.g. Wi-Fi isn’t working"
             value={title} onChange={(event) => setTitle(event.target.value)} />
         </label>
         <label>
@@ -125,8 +138,46 @@ function duration(ms) {
     .join(":");
 }
 
-export function Tickets({ home }) {
-  const [now, setNow] = useState(Date.now);
+function PrivateComplaint({ ticket, items, post, offline }) {
+  const [message, setMessage] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const attempt = useRef(null);
+  async function submit(event) {
+    event.preventDefault();
+    setBusy(true);
+    setError("");
+    try {
+      await post("/api/issues/" + ticket._id + "/complaints", submissionFor(attempt, { message }), "home");
+      attempt.current = null;
+      setMessage("");
+    } catch (err) { setError(err.message); }
+    finally { setBusy(false); }
+  }
+  return <>
+    {items.map(item => <section key={item._id}>
+      <strong>Private complaint · {item.status}</strong>
+      <p>{item.message}</p>
+      {item.acknowledgedAt && <small>Seen by owner · {new Date(item.acknowledgedAt).toLocaleString()}</small>}
+      {item.response && <p>Owner’s reply · {item.response}</p>}
+    </section>)}
+    {!items.some(item => item.status !== "answered") && <details>
+      <summary>Escalate privately to the owner</summary>
+      <form onSubmit={submit}>
+        <label>What still needs attention?
+          <textarea rows={3} required maxLength={2000} value={message} onChange={e => setMessage(e.target.value)} />
+        </label>
+        <small>Only you and the owner can read this message. The original request stays on file.</small>
+        <button className="lr-primary" disabled={busy || offline || !message.trim()}>Send to owner</button>
+        {error && <p role="alert">{error}</p>}
+      </form>
+    </details>}
+  </>;
+}
+
+export function Tickets({ home, post, offline }) {
+  const [localTime, setNow] = useState(Date.now);
+  const now = localTime + home.clockOffset;
   const active = home.tickets.some((t) => t.status !== "resolved");
   useEffect(() => {
     if (!active) return;
@@ -158,6 +209,7 @@ export function Tickets({ home }) {
         for (const [index, event] of cycle.entries()) {
           if (index < dispatch && ["on_the_way", "in_progress"].includes(event.status)) continue;
           if (event.status === "assigned" && !t.assignedAt && t.status === "accepted") continue;
+          if (event.status === "accepted" && t.assignedAt) continue;
           times[event.status] ||= event.timestamp;
         }
         const total =
@@ -174,15 +226,16 @@ export function Tickets({ home }) {
                 {ticketLabels[t.status]} · {duration(total)}
               </span>
             </div>
+            <p>{t.slaTargetMinutes} min target · Due {new Date(t.slaDueAt).toLocaleTimeString()} · {slaText(t, now)}</p>
             {t.note && <p>{t.note}</p>}
             {t.assignedToName && <p>Assigned staff · {t.assignedToName}</p>}
             <ol>
-              {Object.entries(ticketLabels)
+              {["open", "assigned", "accepted", "on_the_way", "in_progress", "resolved"].map(k => [k, ticketLabels[k]])
                 .map(([k, v]) => (
                   <li
                     key={k}
                     className={times[k] ? "lr-done" : ""}
-                    aria-current={k === t.status ? "step" : undefined}
+                    aria-current={k === (t.status === "assigned" && t.acceptedAt ? "accepted" : t.status) ? "step" : undefined}
                   >
                     {times[k] && <Check size={15} />}
                     {v}
@@ -191,11 +244,8 @@ export function Tickets({ home }) {
                 ))}
             </ol>
             {t.status === "resolved" && t.resolutionNotes && <p>Resolution · {t.resolutionNotes}</p>}
-            <Link className="lr-link" to="/guest/report-issue"
-              state={{category:"Follow-up on "+(t.ticketCode || t._id.slice(-6)),amenity:t.amenity,
-                facility:t.location?.kind==="facility"?{id:t.location.facilityId,name:t.location.name,floor:t.location.floor}:undefined}}>
-              {t.status==="resolved"?"Report an unresolved problem":"Request an update"}
-            </Link>
+            <PrivateComplaint ticket={t} items={home.complaints.filter(item => item.issue === t._id)}
+              post={post} offline={offline} />
           </article>
         );
       })}

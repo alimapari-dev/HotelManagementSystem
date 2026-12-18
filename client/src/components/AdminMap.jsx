@@ -123,7 +123,32 @@ function PropertyPanel({ building, list, alerts, inspect, canBuildStructure, man
   </aside>;
 }
 
-export default function AdminMap({ overviewTitle, dashboard, buildings, rooms, alerts, connected, error, loading, reload, activeId, select,
+function FacilityAlerts({ floors, base }) {
+  const [open, setOpen] = useState(false);
+  const count = floors.reduce((n, f) => n + f.markers.length, 0);
+  if (!count) return null;
+  return <>
+    <button type="button" className="map-alert-total" aria-expanded={open}
+      onClick={() => setOpen(!open)}>Public facilities · {count}</button>
+    {open && <aside className="facility-alerts" aria-label="Public facility alerts">
+      <button type="button" className="btn-ghost-sm" onClick={() => setOpen(false)}>Close</button>
+      {floors.map(f => <section key={f.floor}>
+        <h3>Floor {f.floor}</h3>
+        {f.markers.some(m => m.x != null) && <svg viewBox="0 0 320 190" width="100%" aria-label="Facility positions">
+          {f.geometry?.map((poly, i) => <polygon key={i} fill="#dee7e8" stroke="#78939b"
+            points={poly.map(p => [10 + p.x * 300, 10 + p.y * 170].join(",")).join(" ")} />)}
+          {f.markers.map((m,i) => m.x != null && <g key={i} transform={"translate(" + (10 + 300*m.x) + " " + (10 + 170*m.y) + ")"}>
+            <circle r="10" fill="#ba203b"/><text textAnchor="middle" fill="white" y="4" fontSize="12">{i+1}</text>
+          </g>)}
+        </svg>}
+        {f.markers.map((m,i) => <p key={i}>{i+1}. {m.name} {m._id &&
+          <Link to={base + "/tickets?ticket=" + m._id}>{m.ticketCode} · {m.issue}</Link>}</p>)}
+      </section>)}
+    </aside>}
+  </>;
+}
+
+export default function AdminMap({ facilityAlerts = [], overviewTitle, dashboard, buildings, rooms, alerts, connected, error, loading, reload, activeId, select,
   changeStatus, updating, report, resolve, resolving, elapsed, reportForm }) {
   const { role, canUpdateStatus, isAdmin, isStrictAdmin, canBuildStructure } = useAuth();
   const base = useOperationsBase();
@@ -244,6 +269,7 @@ export default function AdminMap({ overviewTitle, dashboard, buildings, rooms, a
   const toolbar = <div className="map-head">
       {summary}
       <div className="map-filters property-filters">
+        <FacilityAlerts floors={facilityAlerts} base={base} />
         {building && <button type="button" className="property-back" aria-label={overview ? "Back to buildings" : "Back to floors"}
           title={overview ? "Back to buildings" : "Back to floors"} onClick={()=>navigateMap(overview ? null : building._id)}>
           <ChevronLeft size={17}/>

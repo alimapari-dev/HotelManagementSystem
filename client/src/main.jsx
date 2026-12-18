@@ -182,6 +182,9 @@ createRoot(document.getElementById("root")).render(
               }
             />
 
+            <Route path="/admin/guest-map" element={
+              <ProtectedRoute allowedRoles={["admin"]}><SuperAdminGuestMap /></ProtectedRoute>
+            } />
             <Route path="/super-admin/guest-map" element={
               <ProtectedRoute allowedRoles={["super_admin"]}>
                 <Suspense fallback={<p role="status">Loading map editor…</p>}><SuperAdminGuestMap /></Suspense>

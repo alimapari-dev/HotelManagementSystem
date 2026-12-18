@@ -29,7 +29,7 @@ async function visit(number, touch) {
     );
   };
   const button = (name) => page.getByRole("button", { name, exact: true }).first();
-  await page.goto("http://127.0.0.1:4307/guest?room=" + number);
+  await page.goto((process.env.QA_CLIENT || "http://127.0.0.1:4307") + "/guest?room=" + number);
   await scene.waitFor();
   const travel = Math.round(
     (await page.evaluate(() => document.scrollingElement.scrollHeight - innerHeight)) / DOOR,

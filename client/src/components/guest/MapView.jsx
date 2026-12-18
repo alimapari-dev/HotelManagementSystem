@@ -74,14 +74,14 @@ export function MapDiagram({ map, owner = false, selected, select, position }) {
   );
 }
 
-function PlacePanorama({ id, owner }) {
+function PlacePanorama({ id, owner, yaw, pitch }) {
   const asset = useHotelMedia(id, owner);
   if (!id) return <p>A 360° view has not been uploaded for this place.</p>;
   if (!asset) return <p role="status">Loading panorama…</p>;
   if (asset.error) return <p>The panorama is unavailable. The gallery is still available below.</p>;
   return (
     <Suspense fallback={<p role="status">Opening the 360° view…</p>}>
-      <Panorama url={asset.url} zoomable={!owner} />
+      <Panorama key={[id,yaw,pitch].join("-")} yaw={yaw} pitch={pitch} url={asset.url} zoomable={!owner} />
     </Suspense>
   );
 }
@@ -93,7 +93,7 @@ export function PlaceDetails({ place, owner }) {
       {place.description && <p>{place.description}</p>}
       {place.location && <p>{place.location}</p>}
       {place.hours && <p>Opening hours · {place.hours}</p>}
-      <PlacePanorama id={place.panorama} owner={owner} />
+      <PlacePanorama yaw={place.yaw} pitch={place.pitch} id={place.panorama} owner={owner} />
       <div className="hotel-map-gallery">
         {place.gallery.map((id, index) => (
           <HotelImage id={id} key={id} owner={owner} alt={place.name + " photo " + (index + 1)} />

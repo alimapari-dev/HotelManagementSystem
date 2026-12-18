@@ -207,9 +207,10 @@ export default function Dashboard() {
         </div>
 
         <div className="ops-breakdowns ops-breakdowns-wide">
-          <section className="panel-card">
-            <div className="card-header-row"><h2>Staff workload</h2><Link to={staffRoute}>Team tasks</Link></div>
-            {data.staffWorkload.length ? <div className="table-wrap"><table className="data-table">
+          <section className="panel-card ops-workload">
+            <div className="card-header-row"><h2 id="staff-workload-heading">Staff workload</h2><Link to={staffRoute}>Team tasks</Link></div>
+            {data.staffWorkload.length ? <div className="table-wrap ops-workload-table" role="region"
+              tabIndex={0} aria-labelledby="staff-workload-heading"><table className="data-table">
               <thead><tr><th>Staff</th><th>Availability</th><th>Active</th><th>Overdue</th></tr></thead>
               <tbody>{data.staffWorkload.map((person) => <tr key={person.id}>
                 <td>{person.name}<small className="block-muted">{person.team}</small></td>

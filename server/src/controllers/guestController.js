@@ -1,3 +1,4 @@
+import OwnerComplaint from "../models/OwnerComplaint.js";
 import Issue from "../models/Issue.js";
 import IssueCatalog from "../models/IssueCatalog.js";
 import HotelSetting from "../models/HotelSetting.js";
@@ -18,12 +19,13 @@ export async function getMyRoom(req, res) {
       });
     }
 
-    const [room, issues, catalog, settings] = await Promise.all([
+    const [room, issues, catalog, settings, complaints] = await Promise.all([
       Room.findById(stay.room).select(guestRoomFields).lean(),
       Issue.find({ stay: stay._id }).select("-imageUrl -internalNotes -resolutionNotes")
         .populate("assignedTo", "name").sort({ createdAt: -1 }).lean(),
       IssueCatalog.find({ active: true }).select("category issue active allowsCustomTitle").sort({ category: 1, issue: 1 }).lean(),
       HotelSetting.findOne({ key: "default" }, "hotelName").lean(),
+      OwnerComplaint.find({ stay: stay._id }).select("-submissionKey -stay -__v").sort({ createdAt: -1 }).lean(),
     ]);
 
     if (!room) {
@@ -32,7 +34,7 @@ export async function getMyRoom(req, res) {
 
     if (stay.demoGuest) room.arrival = arrivalFor(room);
     delete stay.demoGuest;
-    return res.json({ stay, room, issues: issues.map(guestIssue), catalog, hotelName: settings?.hotelName || "" });
+    return res.json({ stay, room, complaints, serverTime: new Date(), issues: issues.map(guestIssue), catalog, hotelName: settings?.hotelName || "" });
   } catch (error) {
     return res.status(500).json({ error: error.message || "Failed to load guest room." });
   }

@@ -1,0 +1,55 @@
+﻿Vite build into a separate temporary directory
+✓ 2446 modules transformed.
+../tmp/hotel-check/dist/assets/pdf-AVAxhmeW.js                                       501.34 kB │ gzip: 150.11 kB
+../tmp/hotel-check/dist/assets/index-CCKiHPcH.js                                     566.38 kB │ gzip: 172.92 kB
+../tmp/hotel-check/dist/assets/react-three-fiber.esm-BaIRQspn.js                   1,023.15 kB │ gzip: 280.30 kB
+(!) Some chunks are larger than 500 kB after minification. Consider:
+✓ built in 43.82s
+Isolated database cleaned.
+
+Arrival browser test, original assertions with isolated ports
+locator.waitFor: Timeout 35000ms exceeded.
+  - waiting for locator('.mh-unlocked') to be visible
+  name: 'TimeoutError'
+Diagnostic login requests
+at door 201 201 http://127.0.0.1:14307/guest?room=201
+HTTP 200 http://127.0.0.1:15307/api/auth/guest-login
+HTTP 200 http://127.0.0.1:15307/api/guest/my-room
+HTTP 200 http://127.0.0.1:15307/api/dining/today
+HTTP 200 http://127.0.0.1:15307/api/guest/notifications
+HTTP 200 http://127.0.0.1:15307/api/guest/my-room
+HTTP 200 http://127.0.0.1:15307/api/dining/today
+HTTP 200 http://127.0.0.1:15307/api/guest/notifications
+
+Separate runs using the Skip to door shortcut after authentication
+Door login result 201 0
+After skip 201 0.837679 0
+PASS 201 wheel
+Door login result 202 0
+After skip 202 0.837897 0
+PASS 202 wheel and emulated touch
+Door login result 203 0
+After skip 203 0.841365 0
+PASS 203 wheel
+
+Room browser test
+Orbit at 1920 × 1080 {
+  frames: 300,
+  changed: 300,
+  bufferWidth: 1066,
+  fps: 58.29482755259207
+}
+
+Concurrent combined test, before serial rerun
+✖ guest workflows across the real API, MongoDB and Socket.IO (16091.1213ms)
+ℹ tests 80
+ℹ suites 0
+ℹ pass 65
+ℹ fail 15
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 31318.8061
+✖ guest workflows across the real API, MongoDB and Socket.IO (16091.1213ms)
+  AssertionError [ERR_ASSERTION]: The input did not match the regular expression /API listening/. Input:
+    expected: /API listening/,

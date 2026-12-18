@@ -14,6 +14,9 @@ const placeSchema = new mongoose.Schema({
   ...position,
   gallery: [asset],
   panorama: asset,
+  yaw: { type: Number, min: -180, max: 180, default: 0 },
+  pitch: { type: Number, min: -80, max: 80, default: 0 },
+  links: [asset],
 });
 const mapContent = new mongoose.Schema({
   label: { type: String, required: true, maxlength: 120 },

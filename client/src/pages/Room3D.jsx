@@ -118,6 +118,7 @@ function Room3D({ adminView = false, onSummaryChange, overviewTitle }) {
 
   const [buildings, setBuildings] = useState([]);
   const [rooms, setRooms] = useState([]);
+  const [facilityAlerts, setFacilityAlerts] = useState([]);
   const [issues, setIssues] = useState([]);
   const [catalog, setCatalog] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -154,7 +155,7 @@ function Room3D({ adminView = false, onSummaryChange, overviewTitle }) {
         if (!silent) setLoading(true);
         setError("");
 
-        const [roomsRes, issuesRes, catalogRes, simRes, buildingsRes] = await Promise.all([
+        const [roomsRes, issuesRes, catalogRes, simRes, buildingsRes, facilitiesRes] = await Promise.all([
           api.get("/api/rooms"),
           role === "chef" ? { data: [] } : api.get("/api/issues", { params: { view: "map", activeOnly: true } }),
           api.get("/api/catalog", { params: { view: "map", activeOnly: true } }),
@@ -162,6 +163,7 @@ function Room3D({ adminView = false, onSummaryChange, overviewTitle }) {
             data: { running: false },
           })),
           adminView && role !== "chef" ? api.get("/api/rooms/buildings") : null,
+          adminView ? api.get("/api/issues?view=facilities") : null,
         ]);
 
         const roomList = Array.isArray(roomsRes.data) ? roomsRes.data : [];
@@ -171,6 +173,7 @@ function Room3D({ adminView = false, onSummaryChange, overviewTitle }) {
         setRooms(roomList);
         if (buildingsRes) setBuildings(buildingsRes.data);
         setIssues(issueList);
+        if (facilitiesRes) setFacilityAlerts(facilitiesRes.data);
         setCatalog(catalogList);
         setSimulationRunning(Boolean(simRes?.data?.running));
 
@@ -217,8 +220,12 @@ function Room3D({ adminView = false, onSummaryChange, overviewTitle }) {
     alertRequest.current = request;
     try {
       if (role === "chef") return;
-      const { data } = await api.get("/api/issues", { signal: request.signal, params: { view: "map" } });
+      const [{ data }, facilities] = await Promise.all([
+        api.get("/api/issues", { signal: request.signal, params: { view: "map" } }),
+        adminView ? api.get("/api/issues?view=facilities", { signal: request.signal }) : null,
+      ]);
       if (request.signal.aborted) return;
+      if (facilities) setFacilityAlerts(facilities.data);
       setIssues(data);
       setSelectedIssue((previous) => previous ? data.find((item) => item._id === previous._id) || null : null);
     } catch (error) {
@@ -276,6 +283,7 @@ function Room3D({ adminView = false, onSummaryChange, overviewTitle }) {
           : prev,
       );
     },
+    onDueSoon: ticket => showError(ticket.location?.name + " · " + ticket.issue + " is due soon"),
     onIssueEscalated: ({ message }) => {
       showError(message || "An issue was escalated!");
     },
@@ -507,7 +515,7 @@ function Room3D({ adminView = false, onSummaryChange, overviewTitle }) {
         </form>
       );
 
-  if (adminView) return <AdminMap overviewTitle={overviewTitle} dashboard={Boolean(onSummaryChange)}
+  if (adminView) return <AdminMap facilityAlerts={facilityAlerts} overviewTitle={overviewTitle} dashboard={Boolean(onSummaryChange)}
     buildings={buildings} rooms={rooms} alerts={openIssuesByRoom} connected={isConnected}
     loading={loading} error={error} reload={() => loadData()}
     activeId={selectedRoomId} select={setSelectedRoomId}

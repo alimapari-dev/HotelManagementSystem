@@ -9,6 +9,7 @@ export const ALL_PERMISSIONS = [
   "guest.dining.order",
   "ops.dashboard.read",
   "ops.map.read",
+  "ops.tour.publish",
   "ops.tickets.read",
   "ops.tickets.assign",
   "ops.tickets.update",

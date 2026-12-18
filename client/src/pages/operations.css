@@ -7,6 +7,17 @@
 .ops-dashboard .table-wrap:focus-visible { outline-offset: 3px; }
 .ops-breakdowns { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 1rem; }
 .ops-breakdowns-wide { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.ops-workload { display: flex; flex-direction: column; }
+.ops-dashboard .ops-workload-table { overflow: auto; }
+.ops-workload-table thead { position: sticky; inset-block-start: 0; z-index: 1; background: var(--surface); }
+
+/* Let the Kitchen card size the shared row. Only the staff table scrolls. */
+@media (width > 680px) {
+  .ops-workload-table { contain: size; flex: 1; min-height: 0; }
+}
+@media (max-width: 680px) {
+  .ops-workload-table { max-height: min(24rem, 55svh); }
+}
 .ops-counts { list-style: none; padding: 0; margin: 0; }
 .ops-counts li { display: flex; justify-content: space-between; gap: 0.75rem; padding: .55rem 0; border-bottom: 1px solid rgb(148 163 184 / 20%); overflow-wrap: anywhere; }
 .ops-counts li span:first-child { text-transform: capitalize; }

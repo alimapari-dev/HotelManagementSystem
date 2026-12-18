@@ -1,10 +1,13 @@
-import { useEffect, useState } from "react";
+import { lazy, Suspense, useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { api, getApiErrorMessage } from "../../utils/api.js";
 import { MapDiagram, PlaceDetails } from "./MapView.jsx";
 
+const OrbitMap = lazy(() => import("./OrbitMap.jsx"));
+
 export default function Explore({ mapRevision }) {
   const [floors, setFloors] = useState(null);
+  const [orbit, setOrbit] = useState(false);
   const [floor, setFloor] = useState("");
   const [chosen, setChosen] = useState(null);
   const [error, setError] = useState("");
@@ -36,7 +39,14 @@ export default function Explore({ mapRevision }) {
               {floors.map((item) => <option key={item.floor} value={item.floor}>{item.label}</option>)}
             </select>
           </label>
-          <MapDiagram map={map} selected={selected} select={(index) => setChosen(map.places[index]._id)} />
+          <div className="lr-chips">
+            <button type="button" aria-pressed={!orbit} onClick={() => setOrbit(false)}>Floor plan</button>
+            <button type="button" aria-pressed={orbit} onClick={() => setOrbit(true)}>3D map</button>
+            <Link className="lr-link" to="/guest/room">My room</Link>
+          </div>
+          {orbit ? <Suspense fallback={<p>Loading 3D map…</p>}><OrbitMap key={map.floor} map={map} selected={selected}
+            select={index => setChosen(map.places[index]._id)} /></Suspense> :
+            <MapDiagram map={map} selected={selected} select={index => setChosen(map.places[index]._id)} />}
           <div className="lr-split">
             <div>
               <h2>Facilities</h2>
@@ -44,12 +54,16 @@ export default function Explore({ mapRevision }) {
               {map.places.map((place, index) => (
                 <button type="button" className="lr-item" key={place._id} aria-pressed={index === selected}
                   onClick={() => setChosen(place._id)}>
-                  {place.name} {place.location && <small>{place.location}</small>}
+                  {index + 1}. {place.name} {place.location && <small>{place.location}</small>}
                 </button>
               ))}
             </div>
             {selected >= 0 && <div>
               <PlaceDetails key={chosen} place={map.places[selected]} />
+              {map.places.filter(p => map.places[selected].links?.includes(p._id)).map(next =>
+                <button type="button" key={next._id} className="lr-item" onClick={() => setChosen(next._id)}>
+                  Visit {next.name} →
+                </button>)}
               <Link className="lr-primary" to="/guest/report-issue" state={{ from: "/guest/explore", facility: {
                 id: chosen, floor: map.floor, name: map.places[selected].name,
               } }}>Report an issue here</Link>

@@ -36,6 +36,7 @@ const ADMIN_NAV = [
   { to: "/admin/guests", Icon: ConciergeBell, label: "Guest Management", roles: ["admin", "frontdesk"] },
   { to: "/admin/rooms", Icon: DoorOpen, label: "Room Management", roles: ["admin", "frontdesk", "housekeeping", "maintenance"] },
   { to: "/admin/dining", Icon: Utensils, label: "Dining Management", roles: ["admin", "chef"] },
+  { to: "/admin/guest-map", Icon: Map, label: "Guest tour", roles: ["admin"] },
   { to: "/admin/catalog", Icon: BookOpen, label: "Issue Catalog", roles: ["admin"] },
 ];
 
@@ -113,7 +114,7 @@ export default function PortalLayout({
   }
 
   const navItems = ADMIN_NAV
-    .filter(item => isSuperAdmin || item.roles.includes(role))
+    .filter(item => item.to === "/admin/guest-map" ? user?.canPublishTour : isSuperAdmin || item.roles.includes(role))
     .map(item => ({ ...item, to: item.to.replace("/admin", base) }));
 
   return <PortalContext.Provider value={true}>

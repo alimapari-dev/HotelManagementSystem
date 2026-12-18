@@ -4,6 +4,7 @@ export const DINING_SERVICES = ["breakfast", "lunch", "dinner", "outside"];
 export const DISH_DIETARY_LABELS = ["veg", "non_veg"];
 
 const dishSchema = new mongoose.Schema({
+  preparationMinutes: { type: Number, min: 1, max: 480, default: 10 },
   name: {
     type: String,
     required: true,

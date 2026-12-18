@@ -7,7 +7,7 @@ import { hotelPalette, ThemeToggle, useHotelTheme } from "./HotelTheme.jsx";
 
 const labels = {
   dashboard: "Dashboard", map: "Live map", tickets: "Tickets", staff: "Staff",
-  guests: "Guests", rooms: "Rooms", dining: "Dining", catalog: "Catalog",
+  guests: "Guests", rooms: "Rooms", dining: "Dining", catalog: "Catalog", "guest-map": "Guest tour",
 };
 const ownerThemeKey = "hotel3d.ownerTheme";
 

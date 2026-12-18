@@ -28,12 +28,16 @@ router.post(
   "/simulation/start",
   requireAuth,
   requireRole("admin"),
+  requireOperationsPermission("ops.rooms.status"),
+  requireOperationsPermission("ops.tickets.update"),
   startSimulation,
 );
 router.post(
   "/simulation/stop",
   requireAuth,
   requireRole("admin"),
+  requireOperationsPermission("ops.rooms.status"),
+  requireOperationsPermission("ops.tickets.update"),
   stopSimulation,
 );
 

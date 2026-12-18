@@ -1,3 +1,4 @@
+import { operationsPermissions } from "../utils/permissions.js";
 import bcrypt from "bcrypt";
 import jwt from "jsonwebtoken";
 import { getJwtSecret } from "../middleware/authMiddleware.js";
@@ -50,6 +51,7 @@ export async function login(req, res) {
         email: user.email,
         role: user.role,
         department: user.department || "management",
+        canPublishTour: user.role === "admin" && (await operationsPermissions(user)).has("ops.tour.publish"),
         availability: user.availability || "available",
       },
     });
@@ -76,7 +78,7 @@ function guestSession(res, stay) {
 }
 
 export async function guestLogin(req, res) {
-  if (req.body?.loginId !== undefined || req.body?.password !== undefined || req.body?.roomNumber !== undefined) {
+  if (req.body?.loginId !== undefined || req.body?.password !== undefined || (req.body?.roomNumber !== undefined && req.body?.accessCode === undefined)) {
     const { loginId, password, roomNumber } = req.body;
     if (![loginId, password, roomNumber].every((value) => typeof value === "string" && value.trim()) ||
       loginId.length > 100 || Buffer.byteLength(password) > 72 || roomNumber.length > 100) {
@@ -109,7 +111,10 @@ export async function guestLogin(req, res) {
 
   try {
     const stay = await Stay.findOne({ accessCode, active: true }).populate("room");
-    if (!stay || !stay.room || (stay.demoGuest && !demoGuestEnabled())) {
+    const supplied = req.body.roomNumber;
+    if (!stay || !stay.room || (supplied !== undefined &&
+        (typeof supplied !== "string" || !supplied.trim() || normalizeRoomNumber(supplied) !== normalizeRoomNumber(stay.room.name))) ||
+        (stay.demoGuest && !demoGuestEnabled())) {
       return res
         .status(401)
         .json({ error: "Invalid or expired access code." });
@@ -121,6 +126,7 @@ export async function guestLogin(req, res) {
   }
 }
 
-export function getMe(req, res) {
-  return res.json({ user: req.user });
+export async function getMe(req, res) {
+  const canPublishTour = req.user.role === "admin" && (await operationsPermissions(req.user)).has("ops.tour.publish");
+  return res.json({ user: { ...req.user, canPublishTour } });
 }

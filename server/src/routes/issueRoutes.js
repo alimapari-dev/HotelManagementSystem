@@ -13,14 +13,17 @@ import {
 import { requireOperationsPermission } from "../utils/permissions.js";
 import { listAssignees } from "../controllers/staffController.js";
 
+import { submitComplaint } from "../controllers/complaintController.js";
+
 const router = Router();
+router.post("/:id/complaints", requireAuth, requireRole("guest_stay"), submitComplaint);
 
 router.get("/assignees", requireAuth, requireRole("admin", "frontdesk"),
   requireOperationsPermission("ops.tickets.read"), requireOperationsPermission("ops.tickets.assign"), listAssignees);
 
 router.get("/", requireAuth, requireRole("admin", "frontdesk", "housekeeping", "maintenance", "guest_stay"),
   (req, res, next) => req.user.role === "guest_stay" ? next() :
-    requireOperationsPermission(req.query.view === "map" ? "ops.map.read" : "ops.tickets.read")(req, res, next), listIssues);
+    requireOperationsPermission(["map", "facilities"].includes(req.query.view) ? "ops.map.read" : "ops.tickets.read")(req, res, next), listIssues);
 router.post(
   "/",
   requireAuth,

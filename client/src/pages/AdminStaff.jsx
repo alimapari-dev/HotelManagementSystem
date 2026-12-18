@@ -6,6 +6,7 @@ import PortalLayout from "../components/PortalLayout.jsx";
 import { useToast } from "../components/ToastProvider.jsx";
 import { api, getApiErrorMessage } from "../utils/api.js";
 import { useAuth } from "../utils/auth.jsx";
+import { slaText } from "../utils/operationsTime.js";
 import { servesTicketTeam, ticketAction } from "../utils/ticketWorkflow.js";
 import { ticketLabels } from "../components/guest/serviceAdapter.js";
 import { useRoomSocket } from "../utils/useRoomSocket.js";
@@ -32,6 +33,14 @@ export default function AdminStaff({ portal = "admin" }) {
   const [staff, setStaff] = useState([]);
   const [tasks, setTasks] = useState([]);
   const [deptFilter, setDeptFilter] = useState("all");
+  const [progress, setProgress] = useState({});
+  const [now, setNow] = useState(Date.now);
+  useEffect(() => {
+    const timer = setInterval(() => setNow(Date.now()), 1000);
+    return () => clearInterval(timer);
+  }, []);
+  const alertText = ticket => [ticket.location?.name, ticket.issue, ticket.priority || ticket.severity,
+    slaText(ticket, Date.now())].join(" · ");
   const [resolution, setResolution] = useState({});
   const [busy, setBusy] = useState("");
   const [queue, setQueue] = useState("all");
@@ -58,7 +67,15 @@ export default function AdminStaff({ portal = "admin" }) {
 
   const { isReconnecting } = useRoomSocket({
     onIssueCreated: loadStaffAndTasks,
-    onIssueUpdated: loadStaffAndTasks,
+    onDueSoon: ticket => showError("Due soon · " + alertText(ticket)),
+    onIssueUpdated: ticket => {
+      if (ticket.status === "assigned" && !ticket.assignmentAcceptedAt &&
+          (ticket.assignedTo?._id || ticket.assignedTo) === user.id &&
+          !tasks.some(t => t._id === ticket._id && t.assignedAt === ticket.assignedAt)) {
+        showSuccess("Assigned to you · " + alertText(ticket));
+      }
+      loadStaffAndTasks();
+    },
     onIssueQueueChanged: loadStaffAndTasks,
     onStaffChanged: loadStaffAndTasks,
     onReconnect: loadStaffAndTasks,
@@ -88,9 +105,10 @@ export default function AdminStaff({ portal = "admin" }) {
     try {
       setBusy(ticket._id);
       await api.patch("/api/issues/" + ticket._id + "/status", {
-        status, expectedStatus: ticket.status, version: ticket.__v,
+        status, note: progress[ticket._id]?.trim() || undefined, expectedStatus: ticket.status, version: ticket.__v,
         ...(status === "resolved" && (ticket.stay || ticket.isGuestReport) ? { guestResolution: resolution[ticket._id] || "" } : {}),
       });
+      setProgress(prev => ({ ...prev, [ticket._id]: "" }));
       showSuccess(status === "accepted" ? "Task accepted." : "Task updated.");
       loadStaffAndTasks();
     } catch (err) {
@@ -178,6 +196,7 @@ export default function AdminStaff({ portal = "admin" }) {
                     <small className="block-muted">
                       {ticket.ticketCode} · {ticketLabels[ticket.status]} · {departmentLabel(ticket.assignedTeam)} · {ticket.assignedTo?.name || ticket.assignedToName || "Unassigned"}
                     </small>
+                    <small className="block-muted">{ticket.priority || ticket.severity} · {ticket.slaTargetMinutes} min target · {slaText(ticket, now)}</small>
                     {ticket.note && <p>{ticket.note}</p>}
                     {ticket.imageUrl && /^data:image\/(webp|jpeg|png);base64,/.test(ticket.imageUrl) &&
                       <a href={ticket.imageUrl} download="ticket-photo">Download photo</a>}
@@ -186,6 +205,10 @@ export default function AdminStaff({ portal = "admin" }) {
                     {portal === "admin" && (isAdmin || user.role === "frontdesk") && <Link className="btn-ghost-sm"
                       to={base + "/tickets?ticket=" + ticket._id}>{ticket.assignedTo ? "Assignment" : "Assign staff"}</Link>}
                     {next && <>
+                    <label>Internal progress note
+                      <textarea rows={2} maxLength={500} value={progress[ticket._id] || ""}
+                        onChange={e => setProgress(prev => ({ ...prev, [ticket._id]: e.target.value }))} />
+                    </label>
                     {next[0] === "resolved" && (ticket.stay || ticket.isGuestReport) && <label>
                       Guest-visible resolution
                       <textarea maxLength={2000} value={resolution[ticket._id] || ""} onChange={(event) =>

@@ -19,7 +19,7 @@ const groups = [
   {
     title: "Oversight",
     tools: [
-      ["ticket-log", "Ticket command center", "Review SLA timers, history and owner overrides.", ClipboardList],
+      ["ticket-log", "Ticket command center", "Review private complaints, timers and history.", ClipboardList],
       ["analytics", "Analytics", "Track occupancy, service levels and team performance.", ChartNoAxesCombined],
       ["audit-logs", "Activity log", "Review recorded account and system activity.", History],
     ],

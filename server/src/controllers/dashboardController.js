@@ -1,6 +1,7 @@
 import Issue from "../models/Issue.js";
 import IssueCatalog from "../models/IssueCatalog.js";
 import MealPreorder from "../models/MealPreorder.js";
+import Stay from "../models/Stay.js";
 import Room, { ROOM_STATUSES } from "../models/Room.js";
 import User from "../models/User.js";
 import { getRecentActivities, recordActivity } from "../utils/activityFeed.js";
@@ -83,8 +84,11 @@ async function runSimulationStep(io) {
     const nextStatus =
       candidates[Math.floor(Math.random() * candidates.length)];
 
+    if (await Stay.exists({ room: randomRoom._id, active: true })) return;
+    const result = await Room.updateOne({ _id: randomRoom._id, updatedAt: randomRoom.updatedAt,
+      checkInPending: { $ne: true } }, { $set: { status: nextStatus } });
+    if (!result.matchedCount) return;
     randomRoom.status = nextStatus;
-    await randomRoom.save();
 
     if (io) {
       io.to("management").emit("room:status_changed", {

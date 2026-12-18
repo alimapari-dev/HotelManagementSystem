@@ -8,7 +8,8 @@ import MealPreorder from "../models/MealPreorder.js";
 import RolePermission from "../models/RolePermission.js";
 import Room from "../models/Room.js";
 import User, { STAFF_DEPARTMENTS, USER_ROLES } from "../models/User.js";
-import { issueLocation, issueTiming, issueSLAPolicy } from "../utils/issueOperations.js";
+import { getHotelDiningContext, isValidDateYYYYMMDD } from "../utils/hotelTime.js";
+import { workBreakdown, issueLocation, issueTiming, issueSLAPolicy } from "../utils/issueOperations.js";
 import {
   ALL_PERMISSIONS,
   DEFAULT_ROLE_PERMISSIONS,
@@ -17,11 +18,21 @@ import {
   refreshOperationsSockets,
 } from "../utils/permissions.js";
 
-export async function getOwnerAnalytics(_req, res) {
+export async function getOwnerAnalytics(req, res) {
   try {
+    const { from, to } = req.query;
+    if ((from && !isValidDateYYYYMMDD(from)) || (to && !isValidDateYYYYMMDD(to)) || (from && to && from > to)) {
+      return res.status(400).json({ error: "Choose a valid date range." });
+    }
+    const { hotelNow } = await getHotelDiningContext();
+    const midnight = date => Date.parse(date + "T00:00:00Z") - hotelNow.timezoneOffsetMinutes * 60000;
+    const dates = from || to ? { createdAt: {
+      ...(from && { $gte: new Date(midnight(from)) }), ...(to && { $lt: new Date(midnight(to) + 86400000) }),
+    } } : {};
+    const services = from || to ? { date: { ...(from && { $gte: from }), ...(to && { $lte: to }) } } : {};
     const [rooms, issues, staff, preorders, policy] = await Promise.all([
       Room.find({ archived: { $ne: true }, kind: { $ne: "corridor" } }).lean(),
-      Issue.find()
+      Issue.find(dates).select("-imageUrl")
         .populate("room", "name floor status")
         .populate("catalogEntry", "timeLimitMinutes")
         .populate("assignedTo", "name department")
@@ -32,7 +43,7 @@ export async function getOwnerAnalytics(_req, res) {
       })
         .select("name role department availability")
         .lean(),
-      MealPreorder.find().select("status service date").lean(),
+      MealPreorder.find(services).select("status service date servings requestedAt readyAt").lean(),
       issueSLAPolicy(),
     ]);
 
@@ -45,6 +56,7 @@ export async function getOwnerAnalytics(_req, res) {
     const resolvedTickets = issues.filter((i) => i.status === "resolved");
 
     let totalResolutionMs = 0;
+    let measured = 0, waiting = 0, working = 0;
     let totalAssignmentMs = 0;
     let assignedWithTime = 0;
     let slaCompliantCount = 0;
@@ -63,14 +75,15 @@ export async function getOwnerAnalytics(_req, res) {
       roomIssueCounts.set(roomName, (roomIssueCounts.get(roomName) || 0) + 1);
       topicCounts.set(t.issue, (topicCounts.get(t.issue) || 0) + 1);
 
-      if (t.assignedAt && (t.startedAt || t.createdAt)) {
-        const assignMs = Math.max(
-          0,
-          new Date(t.assignedAt).getTime() -
-            new Date(t.startedAt || t.createdAt).getTime(),
-        );
-        totalAssignmentMs += assignMs;
-        assignedWithTime += 1;
+      const breakdown = workBreakdown(t);
+      if (breakdown.firstAssignmentMs !== null) {
+        totalAssignmentMs += breakdown.firstAssignmentMs;
+        assignedWithTime++;
+      }
+      if (t.status === "resolved" && breakdown.workMs !== null) {
+        measured++;
+        working += breakdown.workMs;
+        waiting += breakdown.waitingMs;
       }
 
       if (issueTiming(t, policy.defaultMinutes).overdue) {
@@ -184,7 +197,18 @@ export async function getOwnerAnalytics(_req, res) {
       .sort((a, b) => b.count - a.count)
       .slice(0, 6);
 
+    const byService = ["breakfast", "lunch", "dinner", "outside"].map(service => {
+      const orders = preorders.filter(p => p.service === service);
+      const timed = orders.filter(p => p.readyAt && p.requestedAt);
+      return {
+        service, orders: orders.length, served: orders.filter(p => p.status === "served").length,
+        servings: orders.reduce((n, p) => n + (p.status === "declined" ? 0 : p.servings || 0), 0),
+        declined: orders.filter(p => p.status === "declined").length,
+        avgReadyMs: timed.length ? timed.reduce((n, p) => n + Math.max(0, p.readyAt - p.requestedAt), 0) / timed.length : null,
+      };
+    });
     const diningStats = {
+      byService,
       total: preorders.length,
       pending: preorders.filter((p) => ["pending", "suggested"].includes(p.status)).length,
       preparingOrReady: preorders.filter((p) => ["confirmed", "preparing", "ready"].includes(p.status)).length,
@@ -201,6 +225,7 @@ export async function getOwnerAnalytics(_req, res) {
       resolvedTickets: resolvedTickets.length,
       avgResolutionMinutes,
       avgAssignmentMinutes,
+      measured, avgWaitingMs: measured ? waiting / measured : null, avgWorkMs: measured ? working / measured : null,
       overdueCount,
       overduePercentage,
       slaComplianceRate,
@@ -368,7 +393,7 @@ export async function updateRolePermissions(req, res) {
 
   const incoming = Array.isArray(req.body?.permissions) ? req.body.permissions : [];
   const filtered = incoming.filter(
-    (p) => ALL_PERMISSIONS.includes(p) && !p.startsWith("owner."),
+    (p) => ALL_PERMISSIONS.includes(p) && !p.startsWith("owner.") && (p !== "ops.tour.publish" || role === "admin"),
   );
 
   try {

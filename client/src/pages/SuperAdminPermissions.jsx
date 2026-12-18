@@ -66,7 +66,7 @@ export default function SuperAdminPermissions() {
             </div>
             <div className="perm-grid">
               {allPerms
-                .filter((p) => r.role === "super_admin" || !p.startsWith("owner."))
+                .filter((p) => r.role === "super_admin" || (!p.startsWith("owner.") && (p !== "ops.tour.publish" || r.role === "admin")))
                 .map((perm) => {
                   const checked = r.permissions.includes(perm);
                   return (

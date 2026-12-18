@@ -32,6 +32,32 @@ export function issueTiming(issue, defaultMinutes, now = Date.now()) {
   };
 }
 
+// Include every interval of active work, even across reassignment or reopening.
+export function workBreakdown(issue, now = Date.now()) {
+  const start = +new Date(issue.startedAt || issue.createdAt);
+  const end = issue.resolvedAt ? +new Date(issue.resolvedAt) : now;
+  let workStart = null, workMs = 0, first = null, observed = false;
+  for (const event of issue.history || []) {
+    const at = +new Date(event.timestamp);
+    if (!Number.isFinite(at) || at < start || at > end) continue;
+    if (event.status === "assigned") first ??= at;
+    if (event.status === "in_progress") {
+      observed = true;
+      workStart ??= at;
+    } else if (workStart !== null) {
+      workMs += Math.max(0, at - workStart);
+      workStart = null;
+    }
+  }
+  if (workStart !== null) workMs += Math.max(0, end - workStart);
+  if (first === null && issue.assignedAt) first = +new Date(issue.assignedAt);
+  return {
+    firstAssignmentMs: first === null ? null : Math.max(0, first - start),
+    waitingMs: observed ? Math.max(0, end - start - workMs) : null,
+    workMs: observed ? workMs : null,
+  };
+}
+
 export function issueLocation(issue) {
   if (issue.location?.kind === "facility") {
     const { facilityId, floor, name, details } = issue.location;

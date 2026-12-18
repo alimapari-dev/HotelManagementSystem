@@ -85,6 +85,9 @@ function TicketInspector({ ticket, close, busy, isAdmin, staff, now, patch, move
       <div><dt>Team</dt><dd>{teamNames[ticket.assignedTeam] || ticket.assignedTeam}</dd></div>
       <div><dt>Assignee</dt><dd>{ticket.assignedTo?.name || ticket.assignedToName || "Unassigned"}</dd></div>
       <div><dt>{ticket.status === "resolved" ? "Resolution duration" : "Elapsed"}</dt><dd>{formatDuration(elapsedFor(ticket, now))}</dd></div>
+      {ticket.firstAssignmentMs != null && <div><dt>First assignment</dt><dd>{formatDuration(ticket.firstAssignmentMs)}</dd></div>}
+      {ticket.workMs != null && ticket.status === "resolved" && <div><dt>Waiting / working</dt>
+        <dd>{formatDuration(ticket.waitingMs)} / {formatDuration(ticket.workMs)}</dd></div>}
       <div><dt>SLA target</dt><dd>{ticket.slaTargetMinutes} min · {slaText(ticket, now)}</dd></div>
     </dl>
     {ticket.note && <p className="ticket-note">{ticket.note}</p>}
@@ -225,6 +228,7 @@ export default function AdminTickets({ portal = "admin" }) {
   }, [loadData]);
 
   const { isReconnecting } = useRoomSocket({
+    onDueSoon: ticket => showError(ticket.location?.name + " · " + ticket.issue + " is due soon"),
     onIssueCreated: refresh, onIssueUpdated: refresh, onIssueQueueChanged: refresh,
     onFloorplanUpdated: () => { reloadNames(); refresh(); },
     onReconnect: refresh, onSessionReady: refresh, onStaffChanged: refresh,
@@ -252,6 +256,7 @@ export default function AdminTickets({ portal = "admin" }) {
     if (params.has("team") && ticket.assignedTeam !== params.get("team")) return false;
     if (params.has("status") && ticket.status !== params.get("status")) return false;
     if (params.has("priority") && (ticket.priority || ticket.severity) !== params.get("priority")) return false;
+    if (params.get("employee") && assigneeId(ticket) !== params.get("employee")) return false;
     if (params.has("unassigned") && assigneeId(ticket)) return false;
     if (params.has("mine") && assigneeId(ticket) !== user.id) return false;
     if ((params.has("active") || params.has("overdue")) && ticket.status === "resolved") return false;
@@ -287,6 +292,12 @@ export default function AdminTickets({ portal = "admin" }) {
       <div className="ticket-search" style={portal !== "admin" ? { display: "contents" } : undefined}>
         <input aria-label="Filter by location" placeholder={managerView ? "Room or public facility" : "Search location"} value={params.get("location") || ""}
           onChange={(event) => setFilter("location", event.target.value)} />
+        {isAdmin && <select aria-label="Employee" value={params.get("employee") || ""}
+          onChange={e => setFilter("employee", e.target.value)}>
+          <option value="">All employees</option>
+          {[...new Map([...tickets.filter(assigneeId).map(t => [assigneeId(t), t.assignedToName || t.assignedTo?.name]),
+            ...(staff || []).map(s => [s._id, s.name])])].map(([id, name]) => <option key={id} value={id}>{name}</option>)}
+        </select>}
         {[
           ["floor", "All floors", floors], ["category", "All categories", categories],
           ["priority", "All priorities", priorities], ["team", "All teams", teams], ["status", "All statuses", Object.keys(ticketLabels)],

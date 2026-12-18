@@ -17,7 +17,7 @@ export function kitchenOrder(order, offset) {
     _id, __v, room, roomName, guestName, date, service, requestType, dishName, customRequestText, servings,
     dishDietary, dishAllergens, dietaryNotes, allergyInfo, allergyConfirmed, status, declineReason,
     requestedTime, suggestedTime, confirmedTime, requestedAt, suggestedAt, confirmedAt, preparingAt, readyAt,
-    servedAt, declinedAt, guestEvents,
+    servedAt, declinedAt, guestEvents, parentOrder, preparationMinutes, earliestStartAt, estimatedStartAt, estimatedReadyAt, createdAt,
   } = order;
   const responses = (guestEvents || []).map((event, index, events) => {
     const previous = events[index - 1];
@@ -29,6 +29,7 @@ export function kitchenOrder(order, offset) {
     _id, __v, reference: orderReference(order), room, roomName, guestName, date, service, requestType, dishName,
     customRequestText, servings, dishDietary, dishAllergens, dietaryNotes, allergyInfo, allergyConfirmed,
     status, declineReason, requestedTime, suggestedTime, confirmedTime, requestedAt, suggestedAt, confirmedAt,
+    parentOrder, preparationMinutes, earliestStartAt, estimatedStartAt, estimatedReadyAt, createdAt,
     preparingAt, readyAt, servedAt, declinedAt, timeline: responses, ...diningTiming(order, offset),
   };
 }
