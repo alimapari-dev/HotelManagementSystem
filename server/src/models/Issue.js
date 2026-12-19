@@ -12,6 +12,8 @@ const ticketHistorySchema = new mongoose.Schema(
     note: { type: String, default: "", trim: true },
     timestamp: { type: Date, default: Date.now },
     action: String,
+    assignee: String,
+    team: String,
     durationMs: Number,
   },
   { _id: false },
@@ -79,6 +81,8 @@ const issueSchema = new mongoose.Schema(
       default: "medium",
     },
     remindedAt: Date,
+    dispatchReminderAt: Date,
+    autoOfferedAt: Date,
     escalated: {
       type: Boolean,
       default: false,

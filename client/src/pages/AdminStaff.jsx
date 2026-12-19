@@ -66,7 +66,12 @@ export default function AdminStaff({ portal = "admin" }) {
   }, [loadStaffAndTasks]);
 
   const { isReconnecting } = useRoomSocket({
-    onIssueCreated: loadStaffAndTasks,
+    onIssueCreated: ticket => {
+      if ((ticket.assignedTo?._id || ticket.assignedTo) === user.id) showSuccess("Assigned to you · " + alertText(ticket));
+      loadStaffAndTasks();
+    },
+    onIssueEscalated: ({message}) => showError(message),
+    onUnassigned: ({message}) => showError(message),
     onDueSoon: ticket => showError("Due soon · " + alertText(ticket)),
     onIssueUpdated: ticket => {
       if (ticket.status === "assigned" && !ticket.assignmentAcceptedAt &&
@@ -194,7 +199,7 @@ export default function AdminStaff({ portal = "admin" }) {
                   <div>
                     <strong>{ticket.location?.name || ticket.room?.name || "Room"} · {ticket.issue}</strong>
                     <small className="block-muted">
-                      {ticket.ticketCode} · {ticketLabels[ticket.status]} · {departmentLabel(ticket.assignedTeam)} · {ticket.assignedTo?.name || ticket.assignedToName || "Unassigned"}
+                      {ticket.ticketCode} · {ticket.status === "assigned" && ticket.assignmentAcceptedAt ? "Accepted" : ticketLabels[ticket.status]} · {departmentLabel(ticket.assignedTeam)} · {ticket.assignedTo?.name || ticket.assignedToName || "Unassigned"}
                     </small>
                     <small className="block-muted">{ticket.priority || ticket.severity} · {ticket.slaTargetMinutes} min target · {slaText(ticket, now)}</small>
                     {ticket.note && <p>{ticket.note}</p>}

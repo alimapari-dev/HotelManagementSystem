@@ -36,7 +36,12 @@ export async function submitComplaint(req, res, next) {
 
 export async function listComplaints(req, res, next) {
   try {
-    const complaints = await OwnerComplaint.find().select("-submissionKey")
+    const filter = {};
+    if (req.query.room) {
+      if (!mongoose.isObjectIdOrHexString(req.query.room)) return res.status(400).json({ error: "Invalid room." });
+      filter.issue = { $in: await Issue.distinct("_id", { room: req.query.room }) };
+    }
+    const complaints = await OwnerComplaint.find(filter).select("-submissionKey")
       .populate("issue", "ticketCode issue location status startedAt assignedAt slaTargetMinutes resolvedAt")
       .populate("stay", "guestName active").sort({ createdAt: -1 }).lean();
     res.json(complaints);

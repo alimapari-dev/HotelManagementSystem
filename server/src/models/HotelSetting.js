@@ -17,6 +17,7 @@ const hotelSettingSchema = new mongoose.Schema(
       type: Number,
       default: 330,
     },
+    assistedDispatch: { type: Boolean, default: false },
     escalationEnabled: {
       type: Boolean,
       default: true,
@@ -33,7 +34,7 @@ const hotelSettingSchema = new mongoose.Schema(
     },
     aiFloorplanEnabled: {
       type: Boolean,
-      default: Boolean(process.env.GEMINI_API_KEY),
+      default: false,
     },
     allowGuestCustomDining: {
       type: Boolean,

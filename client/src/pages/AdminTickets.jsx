@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { useSearchParams } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import { ticketLabels as baseTicketLabels } from "../components/guest/serviceAdapter.js";
 import { servesTicketTeam, ticketAction } from "../utils/ticketWorkflow.js";
 import { elapsedFor, formatDuration, slaText } from "../utils/operationsTime.js";
@@ -81,7 +81,7 @@ function TicketInspector({ ticket, close, busy, isAdmin, staff, now, patch, move
       {ticket.amenity && <div><dt>Amenity</dt><dd>{ticket.amenity}</dd></div>}
       <div><dt>Reported</dt><dd>{new Date(ticket.createdAt).toLocaleString()}</dd></div>
       <div><dt>Priority</dt><dd>{ticket.priority || ticket.severity}</dd></div>
-      <div><dt>Status</dt><dd>{ticketLabels[ticket.status]}</dd></div>
+      <div><dt>Status</dt><dd>{ticket.status === "assigned" && ticket.assignmentAcceptedAt ? "Accepted by staff" : ticketLabels[ticket.status]}</dd></div>
       <div><dt>Team</dt><dd>{teamNames[ticket.assignedTeam] || ticket.assignedTeam}</dd></div>
       <div><dt>Assignee</dt><dd>{ticket.assignedTo?.name || ticket.assignedToName || "Unassigned"}</dd></div>
       <div><dt>{ticket.status === "resolved" ? "Resolution duration" : "Elapsed"}</dt><dd>{formatDuration(elapsedFor(ticket, now))}</dd></div>
@@ -144,6 +144,7 @@ function TicketInspector({ ticket, close, busy, isAdmin, staff, now, patch, move
         <button className="btn-primary-sm" disabled={busy}>Reopen ticket</button>
       </form>}
     </>}
+    {user.role === "super_admin" && ticket.room?._id && <Link to={"/super-admin/map?roomId=" + ticket.room._id + "&history=1&focus=" + ticket._id}>Room history and private feedback</Link>}
     <details className="history-section">
       <summary>History</summary>
       {ticket.history?.length ? <ol className="clean-list">{ticket.history.map((event, index) => (
@@ -228,6 +229,8 @@ export default function AdminTickets({ portal = "admin" }) {
   }, [loadData]);
 
   const { isReconnecting } = useRoomSocket({
+    onIssueEscalated: ({message}) => showError(message),
+    onUnassigned: ({message}) => showError(message),
     onDueSoon: ticket => showError(ticket.location?.name + " · " + ticket.issue + " is due soon"),
     onIssueCreated: refresh, onIssueUpdated: refresh, onIssueQueueChanged: refresh,
     onFloorplanUpdated: () => { reloadNames(); refresh(); },
@@ -239,8 +242,8 @@ export default function AdminTickets({ portal = "admin" }) {
       const next = new URLSearchParams(previous);
       if (value) next.set(field, value);
       else next.delete(field);
-      if (value && field === "mine") next.delete("unassigned");
-      if (value && field === "unassigned") next.delete("mine");
+      if (value && field === "mine") { next.delete("unassigned"); next.delete("waiting"); }
+      if (value && ["unassigned","waiting"].includes(field)) next.delete("mine");
       return next;
     }, { replace: true });
   }
@@ -250,7 +253,10 @@ export default function AdminTickets({ portal = "admin" }) {
   const floors = useMemo(() => [...new Set(tickets.map(floorOf).filter((floor) => floor != null))].sort((a, b) => a - b), [tickets]);
   const filtered = tickets.filter((ticket) => {
     const location = params.get("location");
-    if (location && !nameOf(ticket).toLowerCase().includes(location.toLowerCase())) return false;
+    if (location && !(nameOf(ticket)+" "+(ticket.location?.details || "")).toLowerCase().includes(location.toLowerCase())) return false;
+    if (params.get("month") && (ticket.reportDay || ticket.createdAt).slice(0,7) !== params.get("month")) return false;
+    if (params.has("missed") && !((ticket.resolvedAt ? Date.parse(ticket.resolvedAt) : now) > Date.parse(ticket.slaDueAt))) return false;
+    if (params.has("waiting") && (ticket.status==="resolved" || assigneeId(ticket) || elapsedFor(ticket,now)<300000)) return false;
     if (params.has("floor") && String(floorOf(ticket)) !== params.get("floor")) return false;
     if (params.has("category") && ticket.category !== params.get("category")) return false;
     if (params.has("team") && ticket.assignedTeam !== params.get("team")) return false;
@@ -308,6 +314,10 @@ export default function AdminTickets({ portal = "admin" }) {
         </select>)}
       </div>
       <div className={managerView ? "manager-ticket-shortcuts" : "ticket-quick-filters"}>
+        {canDispatch && <label><input type="checkbox" checked={params.has("waiting")} onChange={e=>setFilter("waiting",e.target.checked?"true":"")}/> Unassigned 5+ min</label>}
+        {canDispatch && <label>Reported <input type="month" value={params.get("month") || ""}
+          onChange={e => setFilter("month", e.target.value)} aria-label="Month reported"/></label>}
+        <label><input type="checkbox" checked={params.has("missed")} onChange={e => setFilter("missed", e.target.checked ? "true" : "")} /> Missed target</label>
         <label><input type="checkbox" checked={params.has("active")} onChange={(event) => setFilter("active", event.target.checked ? "true" : "")} /> Unresolved</label>
         <label><input type="checkbox" checked={params.has("overdue")} onChange={(event) => setFilter("overdue", event.target.checked ? "true" : "")} /> Overdue</label>
         <label><input type="checkbox" checked={params.has("unassigned")} onChange={(event) => setFilter("unassigned", event.target.checked ? "true" : "")} /> Unassigned</label>
@@ -349,7 +359,7 @@ export default function AdminTickets({ portal = "admin" }) {
                 <Assignment ticket={ticket} staff={staff} busy={Boolean(busy)} change={(payload) => patch(ticket, payload, "Staff assignment updated.")} /> :
                 ticket.assignedTo?.name || ticket.assignedToName || "Unassigned"}
             </td>
-            <td data-label="Status"><span className={"pill pill-" + ticket.status}>{ticketLabels[ticket.status]}</span></td>
+            <td data-label="Status"><span className={"pill pill-" + ticket.status}>{ticket.status === "assigned" && ticket.assignmentAcceptedAt ? "Accepted by staff" : ticketLabels[ticket.status]}</span></td>
             <td data-label={managerView ? "Time & SLA" : "SLA"}>
               {managerView && formatDuration(elapsedFor(ticket, now))}
               <span className={ticket.status !== "resolved" && now >= Date.parse(ticket.slaDueAt) ? "ops-overdue" : "ticket-sla"}>

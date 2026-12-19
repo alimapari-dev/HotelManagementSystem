@@ -1,5 +1,19 @@
 # HotelManagementSystem
 
+## Existing hotel seed
+
+`server/seeds/existing.local.json` is a private MongoDB Extended JSON snapshot. It includes guest records, access codes, account hashes, history and room layouts. Keep it out of source control and presentations. Dates and active stays retain their saved values.
+
+- Run `npm run seed:existing` to restore this file into a new local database. It prints the new MongoDB URI. The configured hotel stays unchanged.
+- Run `npm run seed:existing -- --verify` to compare all records and indexes in a temporary copy and clear the copy afterward.
+- Run `npm run seed:snapshot` to replace the local snapshot with the current contents of the local hotel configured in `server/.env`. Copy the old file to a private location first if you want to keep both.
+
+The regular `npm run seed` command still fills in standard demo records. Use the separate showcase below for judges.
+
+## Hackathon presentation
+
+With dependencies installed and local MongoDB running, use `npm run showcase` and open [the interactive walkthrough](http://127.0.0.1:4460/showcase). It starts a disposable hotel separate from your configured database. The [presenter guide](qa/HACKATHON.md) includes the 11 visuals, the [offline backup](qa/Hackathon-visuals.pdf) and repeatable tests.
+
 A full-stack 2D/3D hotel floorplan editor, live room-status monitor, issue/task tracker, and guest portal built with React (Vite), Konva, React Three Fiber (`three` + `@react-three/drei` + `earcut`), Node.js, Express, MongoDB (Mongoose), and Socket.IO.
 
 ## Prerequisites
@@ -43,7 +57,8 @@ npm run dev
 | `PORT` | `5000` | Express & Socket.IO server port |
 | `CLIENT_ORIGIN` | `http://localhost:3000` | Allowed frontend CORS origin |
 | `JWT_SECRET` | `change_this_jwt_secret` | Secret key used to sign auth tokens; generated automatically when creating a missing .env |
-| `GEMINI_API_KEY` | *(optional)* | Optional free-tier Gemini Vision key for extra floor plan label detection (local CV + OCR works offline without it) |
+| `GEMINI_API_KEY` | *(optional)* | Optional key for plan labels. Enable cloud suggestions in Owner settings and opt in on the upload. Local analysis works offline. |
+| `GEMINI_MODEL` | `gemini-3.5-flash-lite` | Gemini model identifier for optional structured image labeling. |
 
 #### 2. Client setup (second terminal)
 

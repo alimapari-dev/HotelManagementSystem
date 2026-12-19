@@ -13,6 +13,13 @@ class PanoramaBoundary extends Component {
 function View({ url, aim, fail }) {
   const texture = useLoader(TextureLoader, url);
   texture.colorSpace = SRGBColorSpace;
+  useEffect(() => () => {
+    // Published photos use a fresh object URL on every visit. Release the loader cache too.
+    if (url.startsWith("blob:")) {
+      useLoader.clear(TextureLoader, url);
+      texture.dispose();
+    }
+  }, [url, texture]);
   const { gl, camera, invalidate } = useThree();
   useEffect(() => {
     const contextLost = (event) => {

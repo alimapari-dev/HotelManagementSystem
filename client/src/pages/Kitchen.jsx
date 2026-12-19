@@ -1,3 +1,4 @@
+import { mealQuote } from "../utils/mealTiming.js";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { BookOpenCheck, Clock3, Utensils } from "lucide-react";
@@ -786,7 +787,7 @@ export default function Kitchen() {
                                 </td>
                                 <td>
                                   {order.estimatedReadyAt && ["confirmed","preparing"].includes(order.status) &&
-                                    <p>Kitchen · {kitchenTime(order.estimatedStartAt, hotelOffset)} → {kitchenTime(order.estimatedReadyAt, hotelOffset)}</p>}
+                                    <p><strong>{mealQuote(order)}</strong><br/>Kitchen · {kitchenTime(order.estimatedStartAt, hotelOffset)} → {kitchenTime(order.estimatedReadyAt, hotelOffset)}</p>}
                                   {canManageKitchen && ["pending","suggested","confirmed","preparing"].includes(order.status) &&
                                     <details>
                                       <summary>{order.preparationMinutes ?? 10} min prep</summary>

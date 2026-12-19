@@ -444,7 +444,7 @@ export async function getHotelSettings(_req, res) {
     if (!settings) {
       settings = await HotelSetting.create({ key: "default" });
     }
-    return res.json(settings);
+    return res.json({...(settings.toObject?.() ?? settings), cloudLabelsAvailable: Boolean(process.env.GEMINI_API_KEY?.trim())});
   } catch (error) {
     return res.status(500).json({ error: error.message || "Failed to load settings." });
   }
@@ -458,6 +458,8 @@ export async function updateHotelSettings(req, res) {
     if (typeof req.body?.hotelName === "string" && req.body.hotelName.trim()) {
       update.hotelName = req.body.hotelName.trim();
     }
+    if (typeof req.body?.aiFloorplanEnabled === "boolean") update.aiFloorplanEnabled = req.body.aiFloorplanEnabled && Boolean(process.env.GEMINI_API_KEY?.trim());
+    if (typeof req.body?.assistedDispatch === "boolean") update.assistedDispatch = req.body.assistedDispatch;
     if (typeof req.body?.escalationEnabled === "boolean") {
       update.escalationEnabled = req.body.escalationEnabled;
     }
@@ -490,7 +492,7 @@ export async function updateHotelSettings(req, res) {
       details: update,
     });
 
-    return res.json(settings);
+    return res.json({...settings.toObject(), cloudLabelsAvailable: Boolean(process.env.GEMINI_API_KEY?.trim())});
   } catch (error) {
     return res.status(500).json({ error: error.message || "Failed to update settings." });
   }

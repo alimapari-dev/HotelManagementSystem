@@ -13,8 +13,8 @@ export const servesTeam = (user, team) => workerTeams(user).includes(team);
 export const availableForAssignment = (user) => user?.active !== false && (user?.availability || "available") === "available";
 
 export async function issueSLAPolicy() {
-  const settings = await HotelSetting.findOne({ key: "default" }).select("defaultSlaMinutes escalationEnabled").lean();
-  return { defaultMinutes: settings?.defaultSlaMinutes ?? 30, enabled: settings?.escalationEnabled !== false };
+  const settings = await HotelSetting.findOne({ key: "default" }).select("defaultSlaMinutes escalationEnabled assistedDispatch").lean();
+  return { assisted: settings?.assistedDispatch === true, defaultMinutes: settings?.defaultSlaMinutes ?? 30, enabled: settings?.escalationEnabled !== false };
 }
 
 export function issueTiming(issue, defaultMinutes, now = Date.now()) {

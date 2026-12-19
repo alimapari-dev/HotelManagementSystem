@@ -1,0 +1,684 @@
+.pitch {
+  --mint: #87f0c6;
+  --haze: #b6cbd3;
+  --gold: #ffcc80;
+  --ink: #081920;
+  --line: #bbd9df35;
+  --gap: clamp(14px, 2vh, 24px);
+  position: fixed;
+  inset: 0;
+  max-width: none;
+  margin: 0;
+  border: 0;
+  border-radius: 0;
+  overflow: auto;
+  color-scheme: dark;
+  color: #f6f8f2;
+  background:
+    radial-gradient(ellipse at 85% 20%, #13484475, transparent 55%),
+    linear-gradient(128deg, #0f2833, #081820 68%);
+  display: grid;
+  grid-template-rows: auto 1fr auto;
+  padding: 0 4.8vw;
+  font:
+    550 clamp(16px, 1.35vw, 24px) / 1.42 "Manrope Variable",
+    sans-serif;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.012em;
+}
+.pitch.scene-0 {
+  background:
+    linear-gradient(90deg, #04151cef 5%, #061521c7 36%, #11141230 77%),
+    linear-gradient(0deg, #051920ca, transparent 40%),
+    url(/assets/arrival/elevation.webp) center/cover;
+}
+.pitch.scene-11 {
+  background:
+    linear-gradient(105deg, #051822f5, #082a35d5),
+    url(/assets/arrival/court-day.webp) center/cover;
+}
+.pitch * {
+  box-sizing: border-box;
+  min-width: 0;
+}
+.pitch :is(h1, h2, h3, fieldset, p, form) {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  color: inherit;
+  font-family: inherit;
+}
+.pitch h1,
+.pitch h2 {
+  font-weight: 750;
+  line-height: 1.04;
+  letter-spacing: -0.055em;
+  text-wrap: balance;
+}
+.pitch h1 {
+  font-size: clamp(62px, min(7.7vw, 13.5vh), 165px);
+  text-wrap: initial;
+}
+.pitch h2 {
+  font-size: clamp(38px, min(4.6vw, 7.7vh), 94px);
+}
+.pitch h3 {
+  font-size: 1.5em;
+  line-height: 1.2;
+  letter-spacing: -0.038em;
+  font-weight: 740;
+}
+.pitch em {
+  color: var(--mint);
+  font-style: normal;
+}
+.pitch small {
+  font-size: 0.81em;
+  color: var(--haze);
+  line-height: 1.45;
+}
+.pitch p {
+  font-size: 1em;
+  color: var(--haze);
+  line-height: 1.48;
+}
+.pitch button,
+.pitch input,
+.pitch select,
+.pitch textarea {
+  margin: 0;
+  width: auto;
+  max-width: 100%;
+  height: auto;
+  min-height: 2.75em;
+  padding: 0.66em 1em;
+  background: #1b3440;
+  border: 1px solid var(--line);
+  border-radius: 0.8em;
+  color: #f1fbfc;
+  font: inherit;
+  font-size: 0.88em;
+  letter-spacing: 0;
+  box-shadow: none;
+}
+.pitch button {
+  display: inline-flex;
+  justify-content: center;
+  gap: 0.55em;
+  align-items: center;
+  cursor: pointer;
+  font-weight: 720;
+  transition:
+    background 0.18s,
+    color 0.18s;
+}
+.pitch button:hover:not(:disabled),
+.pitch button[aria-pressed="true"] {
+  background: #25494c;
+  color: var(--mint);
+  border-color: var(--mint);
+}
+.pitch button:disabled {
+  opacity: 0.47;
+  cursor: default;
+}
+.pitch :focus-visible {
+  outline: 3px solid var(--gold);
+  outline-offset: 3px;
+}
+.pitch button.sp-cta {
+  background: var(--mint);
+  color: #072926;
+  border-color: transparent;
+}
+.pitch button.sp-cta:hover:not(:disabled) {
+  background: #c4ffe7;
+  color: var(--ink);
+}
+.pitch .sp-link,
+.pitch .sp-brand {
+  background: transparent;
+  border: 0;
+  color: var(--mint);
+  padding-inline: 0;
+}
+.pitch label {
+  display: grid;
+  gap: 0.36em;
+  font-size: 0.83em;
+  font-weight: 650;
+  color: var(--haze);
+}
+.pitch :is(input, textarea, select) {
+  font-size: 1em;
+  background: #0a202a;
+  min-height: 2.9em;
+  width: 100%;
+  padding: 0.6em 0.82em;
+}
+.pitch select {
+  width: auto;
+}
+.pitch input[type="number"] {
+  width: 8em;
+}
+.pitch input[type="range"] {
+  accent-color: var(--mint);
+  padding: 0;
+  min-height: 20px;
+}
+.pitch .sp-top,
+.pitch .sp-bottom,
+.pitch .sp-line,
+.pitch .sp-row {
+  display: flex;
+  align-items: center;
+  gap: 0.72em;
+  justify-content: space-between;
+  flex-wrap: wrap;
+}
+.pitch .sp-row {
+  justify-content: flex-start;
+  align-items: end;
+}
+.pitch .sp-top,
+.pitch .sp-bottom {
+  flex-wrap: nowrap;
+  padding: clamp(11px, 1.6vh, 24px) 0;
+  font-size: 0.93em;
+}
+.sp-top {
+  border-bottom: 1px solid var(--line);
+}
+.sp-bottom {
+  border-top: 1px solid var(--line);
+}
+.pitch .sp-top > button {
+  background: #071b2488;
+}
+.pitch .sp-top .sp-brand {
+  color: white;
+  background: transparent;
+  font-size: 1em;
+  text-align: left;
+}
+.sp-brand svg,
+.sp-top b,
+.sp-bottom b {
+  color: var(--mint);
+}
+.sp-bottom b {
+  margin-left: 1em;
+}
+.pitch .sp-bottom nav {
+  display: flex;
+  gap: 0.28em;
+}
+.pitch .sp-bottom nav button {
+  border-color: transparent;
+  border-radius: 50%;
+  padding: 0.2em;
+  min-height: 2.55em;
+  width: 2.55em;
+  font-size: 0.76em;
+  background: transparent;
+  color: var(--haze);
+}
+.pitch .sp-bottom nav button[aria-current="step"] {
+  color: var(--mint);
+  border-color: var(--mint);
+  background: #183c3c;
+}
+.sp-live,
+.sp-kicker {
+  text-transform: uppercase;
+  color: var(--mint);
+  letter-spacing: 0.17em;
+  font-size: 0.77em;
+  font-weight: 800;
+}
+.sp-live {
+  align-self: center;
+  letter-spacing: 0.1em;
+}
+.sp-live:before {
+  content: "";
+  display: inline-block;
+  background: currentColor;
+  width: 0.6em;
+  height: 0.6em;
+  border-radius: 50%;
+  margin-right: 0.5em;
+  vertical-align: 0.1em;
+}
+.scene-10 .sp-live,
+.scene-9 .sp-live,
+.scene-10 .sp-kicker {
+  color: var(--gold);
+}
+.sp-content {
+  display: grid;
+  align-content: center;
+  padding: var(--gap) 0;
+  width: min(100%, 78em);
+  margin: auto;
+}
+.sp-content fieldset {
+  min-inline-size: 0;
+  width: 100%;
+}
+.sp-cover {
+  display: grid;
+  gap: clamp(20px, 4.2vh, 62px);
+  justify-items: start;
+}
+.pitch .sp-cover .sp-kicker {
+  color: var(--gold);
+  font-size: 1em;
+}
+.sp-cover .sp-row button:not(.sp-cta) {
+  font-size: 0.98em;
+  background-color: #112733c9;
+}
+.sp-stack {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: var(--gap);
+}
+.sp-stack > button {
+  align-self: flex-start;
+}
+.sp-pair {
+  display: grid;
+  grid-template-columns: 1.25fr 1fr;
+  gap: 4.5vw;
+  align-items: center;
+}
+.sp-even {
+  grid-template-columns: 1fr 1fr;
+  gap: 2.2vw;
+  align-items: stretch;
+}
+.sp-pair.sp-reception {
+  padding-inline: 4%;
+}
+.sp-card,
+.sp-phone,
+.pitch dialog {
+  background: linear-gradient(135deg, #183542e8, #0d242ff2);
+  border: 1px solid var(--line);
+  border-radius: 1.5em;
+  padding: clamp(20px, 2.2vw, 46px);
+  overflow-wrap: anywhere;
+}
+.sp-card {
+  gap: calc(var(--gap) * 0.78);
+  justify-content: center;
+}
+.sp-card > button,
+.sp-phone > button {
+  align-self: stretch;
+}
+.sp-phone {
+  background: linear-gradient(160deg, #265056, #10232f 50%);
+  border: 0.35em solid #54717b;
+  border-radius: 2.5em;
+  width: min(100%, 21em);
+  min-height: min(60dvh, 32em);
+  justify-self: center;
+  justify-content: center;
+  position: relative;
+  padding-top: 2.6em;
+  box-shadow: 0 32px 80px #0004;
+  gap: calc(var(--gap) * 0.75);
+}
+.sp-phone:before {
+  content: "";
+  position: absolute;
+  border-radius: 20px;
+  width: 25%;
+  height: 0.55em;
+  top: 0.7em;
+  left: 37.5%;
+  background: #07191f;
+}
+.pitch .sp-pill,
+.pitch .sp-code {
+  padding: 0.39em 0.76em;
+  border-radius: 0.7em;
+  background: #204641;
+  color: var(--mint);
+  font-size: 0.88em;
+  align-self: flex-start;
+}
+.pitch .sp-code {
+  font-size: 1.45em;
+  letter-spacing: 0.08em;
+}
+.pitch .sp-warn,
+.pitch .rr-missed {
+  color: #ffac99;
+  background: #562f31;
+  width: fit-content;
+}
+.pitch .sp-rooms {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 0.6em;
+}
+.pitch .sp-rooms button {
+  flex-direction: column;
+  gap: 0.2em;
+  padding: 0.73em 0.45em;
+}
+.sp-rooms strong {
+  font-size: 1.4em;
+}
+.pitch .sp-rooms .sp-red {
+  background: #752f37;
+  color: white;
+  border-color: #ff8978;
+}
+.pitch .sp-rooms .sp-red small {
+  color: white;
+}
+.sp-timeline {
+  gap: calc(var(--gap) * 1.35);
+}
+.sp-chart {
+  display: flex;
+  border-radius: 1em;
+  position: relative;
+  margin-top: 3.8em;
+  height: clamp(65px, 13vh, 160px);
+}
+.sp-chart div {
+  background: var(--gold);
+  color: var(--ink);
+  display: grid;
+  place-content: center;
+  font-size: 1.65em;
+  font-weight: 800;
+}
+.sp-chart div:first-child {
+  background: #7abbde;
+  border-radius: 0.5em 0 0 0.5em;
+}
+.sp-chart div:last-of-type {
+  background: var(--mint);
+  border-radius: 0 0.5em 0.5em 0;
+}
+.sp-chart span {
+  position: absolute;
+  top: -2.6em;
+  font-weight: 800;
+  transform: translateX(-50%);
+  color: #ffc5b0;
+}
+.sp-chart span:after {
+  content: "";
+  border-left: 3px dashed #f35c43;
+  position: absolute;
+  top: 1.8em;
+  height: calc(clamp(65px, 13vh, 160px) + 1.5em);
+  left: 50%;
+}
+.sp-legend strong {
+  color: var(--gold);
+}
+.sp-legend strong:first-child {
+  color: #90c9e9;
+}
+.sp-legend strong:last-child {
+  color: var(--mint);
+}
+.sp-roles {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 1em;
+  margin: 1.5em 0;
+}
+.pitch .sp-roles button {
+  flex-direction: column;
+  font-size: 1.18em;
+  gap: 1.3em;
+  min-height: 28vh;
+  padding: 0.4em;
+}
+.sp-roles svg {
+  width: 2.5em;
+  height: 2.5em;
+  stroke-width: 1.45;
+}
+.sp-plan {
+  grid-template-columns: 0.83fr 1.3fr;
+}
+.sp-trace,
+.sp-floor {
+  width: 100%;
+  position: relative;
+  border-radius: 1em;
+  background: #0b222d;
+}
+.sp-trace {
+  width: min(100%, 44vh);
+  aspect-ratio: 4/3;
+  align-self: center;
+  background-image: radial-gradient(#71bbaa70 1px, transparent 1px);
+  background-size: 14px 14px;
+}
+.sp-trace svg:first-child,
+.sp-floor > svg {
+  width: 100%;
+  height: 100%;
+  position: absolute;
+  inset: 0;
+}
+.pitch .sp-trace button,
+.pitch .sp-floor button {
+  position: absolute;
+  transform: translate(-50%, -50%);
+}
+.pitch .sp-trace button {
+  min-height: 2em;
+  width: 2em;
+  border-radius: 50%;
+  padding: 0;
+  background: var(--mint);
+  color: var(--ink);
+}
+.pitch .sp-trace button:disabled {
+  color: white;
+  background: #24404a;
+  opacity: 0.8;
+}
+.sp-router {
+  position: absolute;
+  left: 53%;
+  top: 20%;
+  color: var(--gold);
+}
+.sp-card.sp-preview {
+  height: 53vh;
+  padding: 0;
+  overflow: hidden;
+  text-align: center;
+  position: relative;
+}
+.sp-preview span {
+  position: absolute;
+  bottom: 1em;
+  left: 50%;
+  transform: translateX(-50%);
+  border-radius: 10px;
+  background: #071d2bec;
+  padding: 0.45em 0.8em;
+  font-size: 0.78em;
+  width: max-content;
+  max-width: 95%;
+  pointer-events: none;
+}
+.sp-floor {
+  max-height: 33vh;
+  aspect-ratio: 1.55;
+}
+.sp-explore {
+  grid-template-columns: 0.8fr 1.35fr;
+  gap: 2vw;
+}
+.sp-explore .sp-card {
+  gap: 12px;
+}
+.pitch .sp-explore .sp-card label {
+  display: flex;
+  align-items: center;
+  gap: 15px;
+}
+.sp-explore .sp-card label input {
+  flex: 1;
+}
+.pitch .hotel-map-panorama {
+  height: 32vh;
+  min-height: 210px;
+}
+.sp-sum {
+  font-size: clamp(32px, 3.5vw, 80px);
+  line-height: 1.08;
+  font-weight: 760;
+  letter-spacing: -0.045em;
+}
+.sp-sum small {
+  font-size: 0.45em;
+  letter-spacing: 0;
+}
+.pitch .sp-photo {
+  background:
+    linear-gradient(#0b1b2966, #061924f0 82%),
+    url(/assets/arrival/court-day.webp) center/cover;
+  justify-content: flex-end;
+  text-shadow: 0 1px 12px #071b21;
+}
+.pitch .sp-photo small {
+  color: white;
+}
+.pitch dialog {
+  margin: auto;
+  max-width: min(94vw, 33em);
+  max-height: 90vh;
+  color: white;
+  background: #122b36;
+}
+.pitch dialog::backdrop {
+  background: #02131ccb;
+}
+.pitch dialog form {
+  display: grid;
+  gap: 1em;
+}
+.pitch .sp-chapter {
+  display: flex;
+  width: 100%;
+  justify-content: space-between;
+  margin-top: 6px;
+}
+.pitch .sp-error {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  position: fixed;
+  bottom: 12vh;
+  left: 5vw;
+  right: 5vw;
+  background: #742d36;
+  padding: 1em;
+  border-radius: 1em;
+  z-index: 10;
+}
+@media (max-height: 780px) and (min-width: 821px) {
+  .pitch {
+    --gap: 15px;
+    font-size: clamp(15px, 1.25vw, 18px);
+  }
+  .pitch .sp-bottom,
+  .pitch .sp-top {
+    padding: 10px 0;
+  }
+  .sp-card {
+    padding: 20px;
+  }
+  .sp-phone {
+    padding: 35px 23px 22px;
+    min-height: 405px;
+  }
+  .sp-trace {
+    width: min(100%, 39vh);
+  }
+}
+@media (max-width: 1050px) {
+  .pitch .sp-bottom nav {
+    display: none;
+  }
+}
+@media (max-width: 820px) {
+  .pitch {
+    padding: 0 5vw;
+    --gap: 16px;
+  }
+  .pitch .sp-pair {
+    grid-template-columns: 1fr;
+    padding: 0;
+    gap: 22px;
+  }
+  .pitch .sp-top .sp-brand {
+    font-size: 0;
+  }
+  .pitch .sp-top .sp-brand svg {
+    width: 23px;
+  }
+  .pitch .sp-top .sp-row {
+    gap: 0;
+  }
+  .pitch .sp-live {
+    display: none;
+  }
+  .pitch .sp-roles {
+    grid-template-columns: repeat(2, 1fr);
+    margin: 0;
+  }
+  .pitch .sp-roles button {
+    min-height: 120px;
+    font-size: 1em;
+    gap: 12px;
+  }
+  .pitch h1 {
+    font-size: clamp(40px, 10.7vw, 76px);
+  }
+  .pitch h2 {
+    font-size: clamp(34px, 7vw, 56px);
+  }
+  .sp-chart div {
+    font-size: 1em;
+  }
+  .sp-chart span {
+    font-size: 0.86em;
+  }
+  .sp-chart span:after {
+    top: 2em;
+  }
+  .pitch .sp-bottom {
+    font-size: 0.81em;
+  }
+  .sp-plan .sp-preview {
+    height: 42vh;
+  }
+  .sp-phone {
+    min-height: 360px;
+  }
+  .pitch .sp-rooms {
+    grid-template-columns: repeat(2, 1fr);
+  }
+  .pitch .sp-error {
+    flex-wrap: wrap;
+  }
+}

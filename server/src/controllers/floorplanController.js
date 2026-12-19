@@ -1,4 +1,5 @@
 import { validateRoomPayload } from "../utils/validateRoom.js";
+import HotelSetting from "../models/HotelSetting.js";
 import mongoose from "mongoose";
 import FloorPlanLayout from "../models/FloorPlanLayout.js";
 import { buildingExists, buildingFilter } from "../models/Building.js";
@@ -27,37 +28,37 @@ export async function analyzeFloorplans(req, res) {
     return res.status(400).json({ error: "Upload at least one floor plan image." });
   }
 
-  let floors = [];
+  let floors, pdfTextByIndex;
   try {
-    floors = req.body?.floors ? JSON.parse(req.body.floors) : [];
+    floors = JSON.parse(req.body?.floors ?? "[]");
+    pdfTextByIndex = JSON.parse(req.body?.pdfTextByIndex ?? "[]");
+    if(!Array.isArray(floors) || !Array.isArray(pdfTextByIndex)) throw Error();
   } catch {
-    floors = [];
+    return res.status(400).json({error:"Check the page and floor assignments."});
   }
-
-  let pdfTextByIndex = [];
-  try {
-    pdfTextByIndex = req.body?.pdfTextByIndex
-      ? JSON.parse(req.body.pdfTextByIndex)
-      : [];
-  } catch {
-    pdfTextByIndex = [];
+  const numbers=files.map((_,i)=>floors.length ? floors[i] : i+1);
+  if(!numbers.every(Number.isSafeInteger) || new Set(numbers).size!==files.length){
+    return res.status(400).json({error:"Use a separate whole floor number for every included page."});
   }
-
+  const useCloud=req.body?.useCloud==="true";
+  if(useCloud && !(process.env.GEMINI_API_KEY?.trim() && (await HotelSetting.findOne({key:"default"}).lean())?.aiFloorplanEnabled)){
+    return res.status(400).json({error:"Cloud labeling is unavailable. Select local analysis."});
+  }
   try {
     const results = [];
     for (let i = 0; i < files.length; i += 1) {
-      const floorNumber = Number(floors[i] ?? i + 1);
+      const floorNumber = numbers[i];
       const pdfTextItems = Array.isArray(pdfTextByIndex[i]) ? pdfTextByIndex[i] : [];
       const analyzed = await analyzeFloorplanImage(files[i].buffer, {
-        floor: Number.isFinite(floorNumber) ? floorNumber : i + 1,
+        floor: floorNumber, useCloud,
         pdfTextItems,
       });
       results.push(analyzed);
     }
     return res.json({ floors: results });
   } catch (error) {
-    return res.status(500).json({
-      error: error.message || "Failed to analyze floor plan.",
+    return res.status(422).json({
+      error: "Could not read this floor plan. Choose a valid JPEG, PNG or rendered PDF page up to 40 megapixels.",
     });
   }
 }

@@ -1,3 +1,4 @@
+import OwnerRoomHistory from "../components/OwnerRoomHistory.jsx";
 import { lazy, memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import AdminMap from "../components/AdminMap.jsx";
 import { Link, useNavigate, useParams } from "react-router-dom";
@@ -283,6 +284,7 @@ function Room3D({ adminView = false, onSummaryChange, overviewTitle }) {
           : prev,
       );
     },
+    onUnassigned: ({message}) => showError(message),
     onDueSoon: ticket => showError(ticket.location?.name + " · " + ticket.issue + " is due soon"),
     onIssueEscalated: ({ message }) => {
       showError(message || "An issue was escalated!");
@@ -739,6 +741,7 @@ function Room3D({ adminView = false, onSummaryChange, overviewTitle }) {
                 <>
                   <div className="login-header">
                     <div className="inspector-title">{activeRoom.name}</div>
+                    {role === "super_admin" && <OwnerRoomHistory key={activeRoom._id} room={activeRoom}/>}
                     {canReport && (
                       <button
                         type="button"

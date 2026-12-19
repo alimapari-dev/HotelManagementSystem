@@ -530,6 +530,112 @@ test("A database error on a later room restores the first edit and removes new r
   } finally { await rooms.dropIndex(index); }
 });
 
+test("Pitch · confirmed dispatch uses available specialists and sends unaccepted offers back exactly once", async () => {
+  const { escalateOverdueIssues } = await import("../server/src/controllers/issueController.js");
+  const { default: Issue } = await import("../server/src/models/Issue.js");
+  const { default: User } = await import("../server/src/models/User.js");
+  await import("../server/src/models/Room.js");
+  const staffIds = await User.find({department:"it"}).lean();
+  const available = staffIds.find(x=>x.email==="it2@hotel3d.local");
+  assert.ok(available);
+  const settings="/super-admin/settings";
+  const previous=(await api(owner,settings)).assistedDispatch;
+  const events=[];
+  const io = {to(){return this;},emit(event,data){events.push({event,data});}};
+  try {
+    assert.equal(await target(manager,settings,"PUT",{assistedDispatch:true}),403);
+    await api(owner,settings,"PUT",{assistedDispatch:true});
+    await User.updateMany({department:"it"},{$set:{availability:"off_duty"}});
+    const waiting=await report(guest,"Wi-Fi no signal");
+    assert.equal(waiting.status,"open");
+    await User.updateOne({_id:available._id},{$set:{availability:"available"}});
+    const t=await report(guest,"Wi-Fi no signal");
+    const info=await findIssue(t._id);
+    assert.equal(info.assignedTo._id,String(available._id));
+    assert.ok(info.autoOfferedAt);
+    const employee=await staff("it2");
+    const accepted=await report(guest,"Wi-Fi no signal");
+    await api(employee,"/issues/"+accepted._id+"/status","PATCH",{status:"accepted"});
+    const unclear=await report(guest,"Treadmill and Wi-Fi both broken");
+    assert.equal(unclear.status,"open");
+    for(const message of ["AC not leaking","AC and leaking sink","Wi-Fi and the TV are both broken"]){
+      const ticket=await report(guest,message);
+      assert.equal(ticket.status,"open");
+      assert.equal((await findIssue(ticket._id)).assignedTeam,"frontdesk");
+    }
+    const ac=await report(guest,"The air conditioner is leaking.");
+    assert.equal((await findIssue(ac._id)).assignedTeam,"maintenance");
+    assert.equal((await findIssue((await report(guest,"Broken treadmill"))._id)).assignedTeam,"maintenance");
+    const age=new Date(Date.now()-301000);
+    await Issue.updateMany({_id:{$in:[t._id,accepted._id]}},{$set:{autoOfferedAt:age,startedAt:age}});
+    await Issue.updateOne({_id:waiting._id},{$set:{startedAt:age}});
+    await Promise.all([escalateOverdueIssues(io),escalateOverdueIssues(io)]);
+    await escalateOverdueIssues(io);
+    for(const id of [t._id,waiting._id]){
+      assert.equal(events.filter(e=>e.event==="issue:unassigned" && e.data.id===id).length,1);
+      const expired=await findIssue(id);
+      assert.equal(expired.assignedTo,null);
+      assert.equal(expired.startedAt,age.toISOString());
+      assert.equal(expired.overdue,false);
+    }
+    assert.equal((await findIssue(accepted._id)).assignedTo._id,employee.user.id);
+    assert.equal((await findIssue(t._id,guest)).status,"open");
+  } finally {
+    await api(owner,settings,"PUT",{assistedDispatch:!!previous});
+    for (const s of staffIds) await User.updateOne({_id:s._id},{$set:{availability:s.availability||"available"}});
+  }
+});
+
+test("Pitch · room history retains both technicians, preserves the original clock and isolates disputes", async () => {
+  const r=await room();
+  const {stay:visit}=await api(desk,"/stays/checkin","POST",{roomId:r._id,guestName:"History test"});
+  const visitor=await stay(visit.accessCode);
+  const t=await report(visitor,"Wi-Fi no signal");
+  const path="/issues/"+t._id;
+  const another=await staff("it2");
+  for(const tech of [it,another]){
+    const before=await findIssue(t._id);
+    await api(manager,path,"PATCH",{version:before.__v,assignedTo:tech.user.id});
+    await api(tech,path+"/status","PATCH",{status:"accepted"});
+  }
+  for(const status of ["on_the_way","in_progress","resolved"]) await api(another,path+"/status","PATCH",{status,guestResolution:"Checked"});
+  const dispute=await api(visitor,path+"/complaints","POST",{message:"The router still drops out",submissionKey:randomUUID()});
+  const [ticket]=await api(owner,"/issues?room="+r._id);
+  assert.equal(ticket.startedAt,t.startedAt);
+  assert.equal(ticket.slaDueAt,t.slaDueAt);
+  assert.match(ticket.reportDay,/^\d{4}-\d{2}-\d{2}$/);
+  assert.deepEqual(ticket.history.filter(e=>e.action==="assigned").map(e=>e.assignee),[it.user.name,another.user.name]);
+  assert.equal(ticket.waitingMs+ticket.workMs,ticket.resolutionDurationMs);
+  const inbox="/super-admin/complaints?room=";
+  const [linked]=await api(owner,inbox+r._id);
+  assert.equal(linked._id,dispute._id);
+  assert.equal(linked.issue._id,t._id);
+  assert.deepEqual(await api(owner,inbox+(await room())._id),[]);
+  assert.equal(await target(manager,inbox+r._id),403);
+  assert.equal(await target(owner,inbox+"invalid"),400);
+  assert.ok(!JSON.stringify(await api(manager,"/issues?room="+r._id)).includes(linked.message));
+  assert.equal(await target(null,"/rehearsal"),404);
+});
+
+test("Owner floor analysis rejects invalid uploads and respects offline mode", async () => {
+  const path="/floorplans/analyze";
+  const send=async (who,floors,cloud=false)=>{
+    const body=new FormData();
+    for(const floor of floors)body.append("files",new Blob(["not a PNG"],{type:"image/png"}),"floor-"+floor+".png");
+    body.append("floors",JSON.stringify(floors));
+    body.append("useCloud",String(cloud));
+    const response=await fetch(base+path,{method:"POST",body,headers:{Authorization:"Bearer "+who.token}});
+    assert.ok((await response.json()).error);
+    return response.status;
+  };
+  assert.equal(await send(manager,[1]),403);
+  assert.equal(await send(owner,[1,1]),400);
+  assert.equal(await send(owner,[1.5]),400);
+  assert.equal(await send(owner,[1],true),400);
+  assert.equal(await send(owner,[1]),422);
+  assert.equal((await api(owner,"/super-admin/settings")).cloudLabelsAvailable,false);
+});
+
 test("Repeated invalid guest logins are throttled", async () => {
   const attempt = () => target(null, "/auth/guest-login", "POST", { roomNumber: "QA", accessCode: "TESTFAIL" });
   assert.equal(await attempt(), 401);

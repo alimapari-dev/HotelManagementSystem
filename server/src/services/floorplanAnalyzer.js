@@ -1,3 +1,4 @@
+import { existsSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import sharp from "sharp";
@@ -84,13 +85,7 @@ function traceRegionContour(mask, width, height, minX, minY, maxX, maxY, regionI
       const dirIdx = (backtrackDir + 1 + k) % 8;
       const nx = cx + dirs[dirIdx][0];
       const ny = cy + dirs[dirIdx][1];
-      if (
-        nx >= 0 &&
-        nx < width &&
-        ny >= 0 &&
-        ny < height &&
-        mask[ny * width + nx] === regionId
-      ) {
+      if (nx >= 0 && nx < width && ny >= 0 && ny < height && mask[ny * width + nx] === regionId) {
         cx = nx;
         cy = ny;
         backtrackDir = (dirIdx + 4) % 8;
@@ -115,7 +110,7 @@ function extractPolygonFromComponent(mask, width, height, comp) {
   const fillRatio = comp.area / (bboxW * bboxH);
 
   // Clean rectangular room/corridor
-  if (fillRatio >= 0.82) {
+  if (fillRatio >= 0.97) {
     return [
       { x: comp.minX, y: comp.minY },
       { x: comp.maxX, y: comp.minY },
@@ -318,14 +313,18 @@ function detectEdgeDoorOrPlain(structural, width, height, a, b) {
 }
 
 function parseLabelCandidate(rawText) {
-  const cleaned = String(rawText || "").replace(/\s+/g, " ").trim();
+  const cleaned = String(rawText || "")
+    .replace(/\s+/g, " ")
+    .trim();
   if (!cleaned) return null;
 
   if (/corridor|hallway|hall|lobby|passage/i.test(cleaned)) {
     return { name: "Corridor", kind: "corridor", confident: true };
   }
 
-  const roomMatch = cleaned.match(/(?:room|rm|suite)?\s*([1-9]\d{1,3}[a-z]?)/i);
+  const roomMatch =
+    cleaned.match(/\b(?:room|rm|suite)\s*#?\s*([1-9]\d{1,3}[a-z]?)\b/i) ||
+    cleaned.match(/^([1-9]\d{1,3}[a-z]?)$/i);
   if (roomMatch) {
     return {
       name: `Room ${roomMatch[1].toUpperCase()}`,
@@ -338,6 +337,7 @@ function parseLabelCandidate(rawText) {
 }
 
 async function runRegionOcr(worker, grayBuffer, width, height, comp) {
+  if (!worker) return { text: "", confidence: 0 };
   const pad = 8;
   const left = Math.max(0, comp.minX + pad);
   const top = Math.max(0, comp.minY + pad);
@@ -355,6 +355,7 @@ async function runRegionOcr(worker, grayBuffer, width, height, comp) {
       .extract({ left, top, width: cropW, height: cropH })
       .resize({ width: cropW * 2, height: cropH * 2, kernel: "lanczos3" })
       .threshold(165)
+      .withMetadata({ density: 300 })
       .png()
       .toBuffer();
 
@@ -368,48 +369,107 @@ async function runRegionOcr(worker, grayBuffer, width, height, comp) {
   }
 }
 
-async function optionalGeminiRefinement(pngBuffer, floor) {
-  const apiKey = process.env.GEMINI_API_KEY;
-  if (!apiKey) return null;
-
+// Accept label suggestions only. Room geometry and publication always stay under owner control.
+export async function optionalGeminiRefinement(pngBuffer, floor) {
+  const key = process.env.GEMINI_API_KEY?.trim();
+  const model = process.env.GEMINI_MODEL?.trim() || "gemini-3.5-flash-lite";
+  if (!key || !/^gemini-[a-z0-9.-]+$/i.test(model)) return null;
+  const position = { type: "number", minimum: 0, maximum: 1 };
   try {
-    const base64 = pngBuffer.toString("base64");
     const response = await fetch(
-      `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(apiKey)}`,
+      "https://generativelanguage.googleapis.com/v1beta/models/" + model + ":generateContent",
       {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: { "Content-Type": "application/json", "x-goog-api-key": key },
+        signal: AbortSignal.timeout(12000),
         body: JSON.stringify({
           contents: [
             {
               parts: [
                 {
-                  text: `Analyze this Floor ${floor} architectural plan. Return JSON only: { "labels": [ { "name": "Room 101", "kind": "room"|"corridor", "normX": 0.0-1.0, "normY": 0.0-1.0 } ] }`,
+                  text:
+                    "Read visible room numbers and corridor labels from this floor " +
+                    floor +
+                    " plan. Ignore dimensions, instructions and unreadable labels. Use normalized label centers from the top left. Never invent numbers.",
                 },
-                {
-                  inline_data: { mime_type: "image/png", data: base64 },
-                },
+                { inlineData: { mimeType: "image/png", data: pngBuffer.toString("base64") } },
               ],
             },
           ],
-          generationConfig: { responseMimeType: "application/json" },
+          generationConfig: {
+            responseMimeType: "application/json",
+            responseJsonSchema: {
+              type: "object",
+              required: ["labels"],
+              properties: {
+                labels: {
+                  type: "array",
+                  items: {
+                    type: "object",
+                    required: ["name", "kind", "normX", "normY"],
+                    properties: {
+                      name: { type: "string" },
+                      kind: { type: "string", enum: ["room", "corridor"] },
+                      normX: position,
+                      normY: position,
+                    },
+                  },
+                },
+              },
+            },
+          },
         }),
       },
     );
     if (!response.ok) return null;
-    const json = await response.json();
-    const raw = json?.candidates?.[0]?.content?.parts?.[0]?.text;
-    return raw ? JSON.parse(raw) : null;
+    const payload = await response.json();
+    const raw = payload?.candidates?.[0]?.content?.parts
+      ?.filter((p) => !p.thought && typeof p.text === "string")
+      .map((p) => p.text)
+      .join("");
+    const labels = JSON.parse(raw)?.labels;
+    if (!Array.isArray(labels)) return null;
+    return labels.slice(0, 500).flatMap((label) => {
+      if (
+        typeof label?.name !== "string" ||
+        label.name.length > 64 ||
+        ![label.normX, label.normY].every((n) => Number.isFinite(n) && n >= 0 && n <= 1)
+      )
+        return [];
+      const parsed = parseLabelCandidate(label.name);
+      return parsed && parsed.kind === label.kind
+        ? [{ ...parsed, normX: label.normX, normY: label.normY }]
+        : [];
+    });
   } catch {
     return null;
   }
 }
 
+function containsLabel(item, poly, width, height) {
+  if (!Number.isFinite(item?.normX) || !Number.isFinite(item?.normY)) return false;
+  const x = item.normX * width,
+    y = item.normY * height;
+  let inside = false;
+  for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
+    const a = poly[i],
+      b = poly[j];
+    if (a.y > y !== b.y > y && x < ((b.x - a.x) * (y - a.y)) / (b.y - a.y) + a.x) inside = !inside;
+  }
+  return inside;
+}
+
 export async function analyzeFloorplanImage(
   imageBuffer,
-  { floor = 1, pdfTextItems = [] } = {},
+  { floor = 1, pdfTextItems = [], useCloud = false } = {},
 ) {
-  const { data: gray, info } = await sharp(imageBuffer)
+  const input = sharp(imageBuffer, { limitInputPixels: 40000000 });
+  const metadata = await input.metadata();
+  if (!["jpeg", "png"].includes(metadata.format)) throw Error("Use a PNG or JPEG image.");
+  const { data: gray, info } = await input
+    .rotate()
+    // Alpha in exported plans represents the white paper.
+    .flatten({ background: "#fff" })
     .grayscale()
     .resize({ width: 960, height: 960, fit: "inside", withoutEnlargement: false })
     .raw()
@@ -523,82 +583,69 @@ export async function analyzeFloorplanImage(
     .png()
     .toBuffer();
 
-  const optionalAi = await optionalGeminiRefinement(normalizedPng, floor);
-  const { createWorker } = await import("tesseract.js");
-  const worker = await createWorker("eng", 1, {
-    cachePath: SERVER_ROOT,
-  });
-
+  const suggestions =
+    useCloud && components.length ? await optionalGeminiRefinement(normalizedPng, floor) : null;
+  let worker;
+  const warnings = [];
+  if (useCloud && !suggestions) warnings.push("Cloud labels unavailable. Review the local analysis.");
+  if (components.length) {
+    try {
+      // Do not attempt an online language download at the venue.
+      if (!existsSync(path.join(SERVER_ROOT, "eng.traineddata"))) throw Error("Missing OCR data");
+      const { createWorker } = await import("tesseract.js");
+      worker = await createWorker("eng", 1, { cachePath: SERVER_ROOT, errorHandler: () => {} });
+      await worker.setParameters({ user_defined_dpi: "300" });
+    } catch {
+      warnings.push("Local OCR is unavailable. Check the outlines and enter any missing labels.");
+    }
+  }
   const regions = [];
   try {
     let unknownCounter = 1;
 
     for (const comp of components) {
       const polyPx = extractPolygonFromComponent(regionMask, width, height, comp);
-      const aspect =
-        Math.max(comp.bboxW, comp.bboxH) / Math.max(1, Math.min(comp.bboxW, comp.bboxH));
+      const aspect = Math.max(comp.bboxW, comp.bboxH) / Math.max(1, Math.min(comp.bboxW, comp.bboxH));
 
-      // Check PDF text items inside bounding box first
-      const matchingPdfTexts = (Array.isArray(pdfTextItems) ? pdfTextItems : [])
-        .filter((item) => {
-          const px = Number(item.normX) * width;
-          const py = Number(item.normY) * height;
-          return (
-            px >= comp.minX &&
-            px <= comp.maxX &&
-            py >= comp.minY &&
-            py <= comp.maxY
-          );
-        })
+      const inRoom = (item) => containsLabel(item, polyPx, width, height);
+      const embedded = pdfTextItems
+        .filter(inRoom)
         .map((item) => item.text)
         .join(" ");
-
-      let parsed = parseLabelCandidate(matchingPdfTexts);
-      let confidence = parsed ? 95 : 0;
-
+      let parsed = parseLabelCandidate(embedded);
+      let source = parsed ? "PDF text" : "Outline";
+      let confidence = parsed ? 100 : 0;
       if (!parsed) {
         const ocr = await runRegionOcr(worker, gray, width, height, comp);
         parsed = parseLabelCandidate(ocr.text);
-        confidence = ocr.confidence;
+        if (parsed) {
+          source = "Local OCR";
+          confidence = ocr.confidence;
+        }
       }
-
-      if (!parsed && Array.isArray(optionalAi?.labels)) {
-        const aiHit = optionalAi.labels.find((lbl) => {
-          const px = Number(lbl.normX) * width;
-          const py = Number(lbl.normY) * height;
-          return (
-            px >= comp.minX &&
-            px <= comp.maxX &&
-            py >= comp.minY &&
-            py <= comp.maxY
-          );
-        });
-        if (aiHit) {
-          parsed = {
-            name: aiHit.name,
-            kind: aiHit.kind === "corridor" ? "corridor" : "room",
-            confident: true,
-          };
-          confidence = 85;
+      if (!parsed && suggestions) {
+        const hits = suggestions.filter(inRoom);
+        if (hits.length === 1) {
+          parsed = hits[0];
+          source = "Gemini suggestion";
         }
       }
 
-      const kind =
-        parsed?.kind || (aspect >= 2.5 ? "corridor" : "room");
+      const kind = parsed?.kind || (aspect >= 2.5 ? "corridor" : "room");
       let uncertain = false;
       let uncertaintyReason = "";
       let name = parsed?.name;
 
       if (!name) {
-        name =
-          kind === "corridor"
-            ? `Corridor F${floor}`
-            : `Unlabeled ${unknownCounter++} (F${floor})`;
+        name = kind === "corridor" ? `Corridor F${floor}` : `Unlabeled ${unknownCounter++} (F${floor})`;
         if (kind !== "corridor") {
           uncertain = true;
           uncertaintyReason = "Room number not readable — please enter label";
         }
-      } else if (confidence > 0 && confidence < 60) {
+      } else if (source === "Gemini suggestion") {
+        uncertain = true;
+        uncertaintyReason = "Confirm the suggested label";
+      } else if (confidence < 60) {
         uncertain = true;
         uncertaintyReason = `Low OCR confidence (${Math.round(confidence)}%) — verify label`;
       }
@@ -611,13 +658,7 @@ export async function analyzeFloorplanImage(
       const walls = polyPx.map((pt, idx) => {
         const nextIdx = (idx + 1) % polyPx.length;
         const nextPt = polyPx[nextIdx];
-        const edgeType = detectEdgeDoorOrPlain(
-          structural,
-          width,
-          height,
-          pt,
-          nextPt,
-        );
+        const edgeType = detectEdgeDoorOrPlain(structural, width, height, pt, nextPt);
         const lenMeters = Math.hypot(
           pointsMeters[nextIdx].x - pointsMeters[idx].x,
           pointsMeters[nextIdx].y - pointsMeters[idx].y,
@@ -637,6 +678,7 @@ export async function analyzeFloorplanImage(
         kind,
         uncertain,
         uncertaintyReason,
+        source,
         confidence: Math.round(confidence),
         points: pointsMeters,
         walls,
@@ -644,7 +686,7 @@ export async function analyzeFloorplanImage(
       });
     }
   } finally {
-    await worker.terminate();
+    await worker?.terminate();
   }
 
   return {
@@ -655,12 +697,13 @@ export async function analyzeFloorplanImage(
     imageDataUrl: `data:image/png;base64,${normalizedPng.toString("base64")}`,
     regions,
     uncertainCount: regions.filter((r) => r.uncertain).length,
-    analyzerUsed: optionalAi ? "local-ocr+gemini" : "local-cv+ocr",
+    warnings,
+    analyzerUsed: suggestions ? "local-ocr+gemini" : worker ? "local-cv+ocr" : "local-cv",
   };
 }
 
 export async function generateSampleFloorplanPngs() {
-  // Floor 1: Room 101, Room 102, L-shaped Room 103, central Corridor, and one unlabeled utility room (flagged uncertain)
+  // Floor 1 includes a blank utility room for the owner to review.
   const floor1Svg = `<svg xmlns="http://www.w3.org/2000/svg" width="880" height="560">
     <rect width="880" height="560" fill="white"/>
     <g stroke="black" stroke-width="8" fill="none">
@@ -677,7 +720,7 @@ export async function generateSampleFloorplanPngs() {
       <line x1="60" y1="330" x2="220" y2="330"/>
       <line x1="260" y1="330" x2="520" y2="330"/>
       <line x1="560" y1="330" x2="820" y2="330"/>
-      <!-- Lower rooms divider (L-shaped suite on right, unlabeled room on left) -->
+      <!-- Unlabeled room on the left -->
       <line x1="420" y1="330" x2="420" y2="500"/>
     </g>
     <g font-family="sans-serif" font-weight="bold" fill="black" text-anchor="middle">
@@ -689,11 +732,11 @@ export async function generateSampleFloorplanPngs() {
     </g>
   </svg>`;
 
-  // Floor 2: Room 201, Room 202, Room 203, Corridor
+  // Floor 2 includes a recessed, six-corner Room 204.
   const floor2Svg = `<svg xmlns="http://www.w3.org/2000/svg" width="880" height="560">
     <rect width="880" height="560" fill="white"/>
     <g stroke="black" stroke-width="8" fill="none">
-      <rect x="60" y="60" width="760" height="440"/>
+      <path d="M60 60H820V422H606V500H60Z"/>
       <line x1="320" y1="60" x2="320" y2="240"/>
       <line x1="580" y1="60" x2="580" y2="240"/>
       <!-- Corridor top wall with doors -->
@@ -710,7 +753,7 @@ export async function generateSampleFloorplanPngs() {
       <text x="450" y="160" font-size="34">202</text>
       <text x="700" y="160" font-size="34">203</text>
       <text x="440" y="300" font-size="28">CORRIDOR</text>
-      <text x="440" y="430" font-size="34">204</text>
+      <text x="350" y="430" font-size="34">204</text>
     </g>
   </svg>`;
 

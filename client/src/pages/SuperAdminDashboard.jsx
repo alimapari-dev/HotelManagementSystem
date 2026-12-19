@@ -1,12 +1,14 @@
 import { useCallback, useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { BedDouble, Clock3, ShieldCheck, Ticket, Utensils } from "lucide-react";
+import { useToast } from "../components/ToastProvider.jsx";
 import OwnerNavigation from "../components/OwnerNavigation.jsx";
 import PortalLayout from "../components/PortalLayout.jsx";
 import { api, getApiErrorMessage } from "../utils/api.js";
 import { useRoomSocket } from "../utils/useRoomSocket.js";
 
 export default function SuperAdminDashboard() {
+  const { showError } = useToast();
   const [analytics, setAnalytics] = useState(null);
   const [activities, setActivities] = useState([]);
   const [error, setError] = useState("");
@@ -36,7 +38,8 @@ export default function SuperAdminDashboard() {
   const { isReconnecting } = useRoomSocket({
     onIssueCreated: loadExecutive,
     onIssueUpdated: loadExecutive,
-    onIssueEscalated: loadExecutive,
+    onUnassigned: ({message}) => showError(message),
+    onIssueEscalated: ({message}) => { showError(message); loadExecutive(); },
     onStatusChanged: loadExecutive,
     onDiningPreorderCreated: loadExecutive,
     onDiningPreorderUpdated: loadExecutive,

@@ -1,3 +1,4 @@
+import { mealQuote } from "../../utils/mealTiming.js";
 import { useRef, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { ArrowUpRight, Check } from "lucide-react";
@@ -228,6 +229,7 @@ function BatchTimes({ order, food }) {
     {order.parentOrder && <p>Added to {original?.dishName} · {root.slice(-6)}</p>}
     {order.readyAt ? <p>Ready at {local(order.readyAt)} · hotel time</p> :
       order.estimatedReadyAt && order.status !== "declined" && <p>Kitchen start {local(order.estimatedStartAt)} · Estimated ready {local(order.estimatedReadyAt)} · hotel time</p>}
+    {order.status === "confirmed" && <strong>{mealQuote(order)}</strong>}
     {batches.length > 1 && <p>All {batches.length} batches · {last ? (batches.every(b => b.readyAt) ? "ready at " : "expected by ") + local(last) : "awaiting confirmation"}</p>}
     {original && original.date === food.now.date && !["served","declined"].includes(original.status) &&
       <Link className="lr-link" to="/guest/dining" state={{ parentOrder: root }}>Add to this order</Link>}

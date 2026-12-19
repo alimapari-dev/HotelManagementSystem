@@ -107,6 +107,7 @@ export default function SuperAdmin() {
 
   const { isReconnecting } = useRoomSocket({
     onComplaintChanged: () => loadTickets({ silent: true }),
+    onUnassigned: ({message}) => showError(message),
     onDueSoon: ticket => showError(ticket.location?.name + " · " + ticket.issue + " is due soon"),
     onIssueCreated: () => loadTickets({ silent: true }),
     onIssueUpdated: () => loadTickets({ silent: true }),

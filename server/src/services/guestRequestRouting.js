@@ -1,30 +1,6 @@
 import IssueCatalog from "../models/IssueCatalog.js";
 
-const routes = [
-  { category: "Power", issue: "no electricity", responsibleTeam: "electrician",
-    terms: /\b(?:no electricity|power outage|no power|blackout|power cut)\b/ },
-  { category: "Power", issue: "socket not working", responsibleTeam: "electrician",
-    terms: /\b(?:socket|outlet|plug point)\b/ },
-  { category: "Power", issue: "light fused", responsibleTeam: "electrician",
-    terms: /\b(?:light|lights|lamp|bulb)\b/ },
-  { category: "Wardrobe", issue: "damaged", responsibleTeam: "maintenance",
-    terms: /\b(?:wardrobe|closet|cupboard)\b/ },
-  { category: "Water", issue: "leakage", responsibleTeam: "plumber",
-    terms: /\b(?:leak|leaking|leaks|leakage|dripping|overflowing)\b/ },
-  { category: "Room service", issue: "Room service request", responsibleTeam: "frontdesk",
-    terms: /\b(?:room service|in room dining|meal delivery|food delivery)\b/ },
-  { category: "Wi-Fi", issue: "no signal", responsibleTeam: "it",
-    terms: /\b(?:wi fi|wifi|wireless internet|internet|wireless network)\b/ },
-  { category: "Cleaning", issue: "Room cleaning", responsibleTeam: "housekeeping",
-    terms: /\b(?:clean|cleaning|housekeeping|dirty|fresh towels|fresh linen|bed sheets)\b/ },
-  { category: "TV", issue: "TV not working", responsibleTeam: "maintenance",
-    terms: /\b(?:tv|television|smart tv)\b/ },
-  { category: "AC", issue: "not cooling", responsibleTeam: "maintenance",
-    terms: /\b(?:air condition(?:er|ing)|ac|a c|aircon|air con)\b/ },
-  { category: "Water", issue: "no hot water", responsibleTeam: "plumber",
-    terms: /\b(?:hot water|geyser|water heater|cold shower)\b/ },
-];
-const general = { category: "Other issue", issue: "Other issue", responsibleTeam: "frontdesk" };
+import { routes, general, classifyRequest } from "../../../shared/guestRequestClassifier.js";
 
 export async function setupGuestRequestCatalog({ reactivate = false } = {}) {
   await IssueCatalog.init();
@@ -40,10 +16,9 @@ export async function setupGuestRequestCatalog({ reactivate = false } = {}) {
 }
 
 export async function routeWrittenRequest(title, description) {
-  const words = (title + " " + description).normalize("NFKC").toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ");
-  const matches = routes.filter(({ terms }) => terms.test(words));
-  if (matches.length === 1) {
-    const { category, issue } = matches[0];
+  const result = classifyRequest(title, description);
+  if (result !== general) {
+    const { category, issue } = result;
     const entry = await IssueCatalog.findOne({ category, issue, active: true });
     if (entry) return entry;
   }

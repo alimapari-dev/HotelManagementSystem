@@ -15,7 +15,7 @@ import {
 import { Canvas, useThree } from "@react-three/fiber";
 import { OrbitControls } from "@react-three/drei";
 import { AuthBar, NavLinks } from "../components/AuthBar.jsx";
-import RoomMesh, { getRoomBounds } from "../components/RoomMesh.jsx";
+import RoomMesh, { getRoomBounds, RoomLabel } from "../components/RoomMesh.jsx";
 import { useToast } from "../components/ToastProvider.jsx";
 import { api, getApiErrorMessage } from "../utils/api.js";
 import { useAuth } from "../utils/auth.jsx";
@@ -104,6 +104,7 @@ export default function HotelMapEditor() {
   const [scalePointsPx, setScalePointsPx] = useState([]);
   const [scaleDistanceMeters, setScaleDistanceMeters] = useState("");
 
+  const previewLabels = useRef(new Map());
   const pane = useRef(null);
   const {width: canvasWidth, height: canvasHeight} = usePaneSize(pane);
   const stageRef = useRef(null);
@@ -153,11 +154,15 @@ export default function HotelMapEditor() {
           const parsed = JSON.parse(rawBg);
           for (const [floorKey, info] of Object.entries(parsed)) {
             if (info?.imageDataUrl) {
+              const key = floorKey.includes(":") ? floorKey : "main:" + floorKey;
+              if (Number.isFinite(info.pixelsPerMeter) && info.pixelsPerMeter > 0) {
+                setScales(prev => ({ ...prev, [key]: info.pixelsPerMeter }));
+              }
               const img = new window.Image();
               img.onload = () => {
                 setBgImagesByFloor((prev) => ({
                   ...prev,
-                  [floorKey.includes(":") ? floorKey : "main:" + floorKey]: {
+                  [key]: {
                     img,
                     width: info.imageWidth || img.width,
                     height: info.imageHeight || img.height,
@@ -489,6 +494,16 @@ export default function HotelMapEditor() {
         future: prev.future.map(attachIds),
       }));
 
+      // Keep the tracing image aligned on a reload of this tab.
+      if (bgInfo?.img) {
+        try {
+          const imported = JSON.parse(sessionStorage.getItem("hotel3d.importedBackgrounds") || "{}");
+          if (imported[backgroundKey]?.imageDataUrl === bgInfo.img.src) {
+            imported[backgroundKey].pixelsPerMeter = pixelsPerMeter;
+            sessionStorage.setItem("hotel3d.importedBackgrounds", JSON.stringify(imported));
+          }
+        } catch { /* The room geometry is already saved. */ }
+      }
       showSuccess(`Saved Floor ${activeFloor} (${payload.length} structures).`);
     } catch (err) {
       showError(getApiErrorMessage(err, "Failed to save floor."));
@@ -1046,6 +1061,7 @@ export default function HotelMapEditor() {
                 const bounds = getRoomBounds(room);
                 return (
                   <RoomMesh
+                    labels={previewLabels}
                     key={room.clientKey}
                     room={room}
                     position={[
@@ -1062,6 +1078,16 @@ export default function HotelMapEditor() {
               <OrbitControls makeDefault enableDamping enableRotate enableZoom />
               <PreviewCamera radius={floorCenter3D.radius}/>
             </Canvas>
+            {floorRooms.map(room => (
+              <div key={room.clientKey} style={{position:"absolute",width:"max-content"}}
+                ref={el => {
+                  if (el) previewLabels.current.set(room.clientKey, el);
+                  else previewLabels.current.delete(room.clientKey);
+                }}>
+                <RoomLabel room={room} selected={room.clientKey === selectedRoomKey}
+                  onToggleSelect={() => setSelectedRoomKey(room.clientKey)} />
+              </div>
+            ))}
           </div>
         )}
 
@@ -1084,6 +1110,7 @@ export default function HotelMapEditor() {
 
           {bgInfo?.img && (
             <label className="form-field">
+              <small>Plan scale · {pixelsPerMeter.toFixed(1)} px/m</small>
               <span>Floor Image Opacity ({Math.round(bgOpacity * 100)}%)</span>
               <input
                 type="range"

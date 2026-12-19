@@ -72,6 +72,18 @@ export default function SuperAdminSettings() {
           </label>
 
           <label className="perm-check">
+            <input type="checkbox" disabled={!settings.cloudLabelsAvailable}
+              checked={Boolean(settings.cloudLabelsAvailable && settings.aiFloorplanEnabled)}
+              onChange={e=>setSettings(s=>({...s,aiFloorplanEnabled:e.target.checked}))}/>
+            <span>{settings.cloudLabelsAvailable ? "Allow optional Gemini floor-plan labels. Owners must also opt in for each upload." : "Local floor-plan analysis is available. Configure GEMINI_API_KEY on the server for optional cloud labels."}</span>
+          </label>
+          <label className="perm-check">
+            <input type="checkbox" checked={Boolean(settings.assistedDispatch)}
+              onChange={e => setSettings(s => ({ ...s, assistedDispatch: e.target.checked }))} />
+            <span>Offer confirmed guest reports to the least busy available specialist. Unclear requests and offers unanswered for five minutes go to the manager.</span>
+          </label>
+
+          <label className="perm-check">
             <input
               type="checkbox"
               checked={Boolean(settings.escalationEnabled)}

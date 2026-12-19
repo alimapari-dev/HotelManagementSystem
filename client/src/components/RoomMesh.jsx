@@ -93,6 +93,7 @@ export default function RoomMesh({
   openIssues = [],
   ownerColors = false,
   labels,
+  hideLabel = false,
   onToggleSelect,
   onSelectIssue,
 }) {
@@ -115,7 +116,7 @@ export default function RoomMesh({
   const wallMaterialRefs = useRef([]);
 
   useFrame((state) => {
-    const label = labels?.current.get(room._id);
+    const label = labels?.current.get(room.clientKey ?? room._id);
     if (label) {
       const { camera, size } = state;
       tip.set(position[0], position[1] + wallHeight + .85, position[2]);
@@ -339,14 +340,14 @@ export default function RoomMesh({
         );
       })}
 
-      {!labels && <Html position={[0, wallHeight + 0.85, 0]} center distanceFactor={Math.max(12, span * 1.6)}>
+      {!labels && !hideLabel && <Html position={[0, wallHeight + 0.85, 0]} center distanceFactor={Math.max(12, span * 1.6)}>
         <RoomLabel {...{room, selected, openIssues, onSelectIssue, onToggleSelect}} />
       </Html>}
     </group>
   );
 }
 
-export function RoomLabel({ room, selected, openIssues, onSelectIssue, onToggleSelect }) {
+export function RoomLabel({ room, selected, openIssues = [], onSelectIssue, onToggleSelect }) {
   const statusMeta = getRoomStatusMeta(room.status);
   const highestSeverity = getHighestSeverity(openIssues);
   const ringColor = highestSeverity ? SEVERITY_COLORS[highestSeverity] : null;

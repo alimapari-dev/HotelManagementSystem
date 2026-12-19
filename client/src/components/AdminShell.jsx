@@ -74,7 +74,7 @@ export default function AdminShell({ navItems, ownerConsole, ownerPage, onLogout
       ) : <div className="admin-header-controls"><ThemeToggle />{accountButton}</div>}
       {menu === "account" && <div className="admin-popover">
         <strong>{user.name}</strong><small>{role.replaceAll("_", " ")}</small>
-        {isSuperAdmin && <Link to={ownerConsole ? "/admin/dashboard" : "/super-admin/dashboard"}>
+        {isSuperAdmin && <Link to={ownerConsole ? "/admin/dashboard" : "/super-admin/dashboard"} onClick={() => setMenu("")}>
           <ArrowLeftRight size={16}/>{ownerConsole ? "Manager view" : "Owner console"}
         </Link>}
         <button onClick={onLogout}><LogOut size={16}/>Log out</button>

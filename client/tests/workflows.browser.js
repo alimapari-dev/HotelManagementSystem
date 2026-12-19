@@ -42,6 +42,47 @@ async function run(label, test) {
 }
 
 try {
+  await run("owner login, manager view, logout and guarded deep link", async () => {
+    const page = await pageFor(null, "/login");
+    await button(page, "Staff sign in").click();
+    await page.getByLabel("Email address").fill("owner@hotel3d.local");
+    await page.getByLabel("Password", { exact: true }).fill("password123");
+    await button(page, "Show password").click();
+    await button(page, "Hide password").click();
+    await button(page, "Sign in").click();
+    await page.waitForURL("**/super-admin/dashboard");
+    await button(page,"Account menu").click();
+    await page.getByRole("link",{name:"Manager view"}).click();
+    await page.waitForURL("**/admin/dashboard");
+    await button(page,"Account menu").click();
+    await button(page,"Log out").click();
+    await page.waitForURL("**/login");
+    assert.equal(await page.evaluate(()=>localStorage.getItem("hotel3d.auth")),null);
+    await page.goto(client+"/super-admin/map");
+    await page.waitForURL("**/login");
+  });
+
+  await run("guest review and correction", async () => {
+    const page = await pageFor(guest,"/guest/report-issue",true);
+    const title=page.getByLabel("Title",{exact:true});
+    const note=page.getByLabel("Description",{exact:true});
+    await title.fill("Service request");
+    await note.fill("The TV and Wi-Fi have stopped working.");
+    await button(page,"Review request").click();
+    await page.getByText("A manager will review this request.").waitFor();
+    await button(page,"Edit").click();
+    await title.fill("My cooling unit is dripping water");
+    await note.fill("My cooling unit is dripping water");
+    await button(page,"Review request").click();
+    await page.getByText("Service category · AC").waitFor();
+    await button(page,"Submit request").click();
+    await page.waitForURL("**/guest/tickets");
+    const record=(await api(admin,"/issues")).find(t=>t.note==="My cooling unit is dripping water");
+    assert.equal(record.category,"AC");
+    assert.equal(record.assignedTeam,"maintenance");
+    assert.equal(record.status,"open");
+  });
+
   await run("ticket", async () => {
     const page = await pageFor(null, "/login", true);
     await button(page, "Use a stay code").click();

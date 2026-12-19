@@ -38,6 +38,10 @@ const allowedOrigins = Array.from(
 const app = express();
 app.use(cors({ origin: allowedOrigins }));
 app.use(express.json({ limit: "15mb" }));
+if (process.env.NODE_ENV === "development" && process.env.HOTEL_REHEARSAL &&
+    process.env.MONGODB_URI === "mongodb://127.0.0.1:27017/hotel_stage_" + process.env.HOTEL_REHEARSAL) {
+  app.get("/api/rehearsal", (_req, res) => res.json({ session: process.env.HOTEL_REHEARSAL }));
+}
 app.use("/api", healthRoutes);
 app.use("/api/auth", authRoutes);
 app.use("/api/rooms", roomRoutes);
@@ -53,6 +57,7 @@ app.use("/api/super-admin", superAdminRoutes);
 app.use("/api", (_req, res) => res.status(404).json({ error: "API endpoint not found." }));
 app.use((error, req, res, next) => {
   if (res.headersSent || !req.originalUrl.startsWith("/api")) return next(error);
+  if (error.name === "MulterError") return res.status(400).json({error: "Check the file size, type and number of uploaded files."});
   if (error.type === "entity.parse.failed") return res.status(400).json({ error: "Invalid JSON request." });
   if (error.status === 413) return res.status(413).json({ error: "Request body is too large." });
   console.error("API request failed:", error.name);

@@ -1,3 +1,4 @@
+import OwnerRoomHistory from "../components/OwnerRoomHistory.jsx";
 import { Component, lazy, memo, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import {
@@ -223,6 +224,7 @@ export default function AdminMap({ facilityAlerts = [], overviewTitle, dashboard
     controls.current?.cancelFlight();
     const next = new URLSearchParams(params);
     next.delete("roomId");
+    next.delete("history"); next.delete("focus");
     if (id) next.set("building",id); else next.delete("building");
     if (level != null) next.set("floor",String(level)); else next.delete("floor");
     setParams(next);
@@ -235,6 +237,7 @@ export default function AdminMap({ facilityAlerts = [], overviewTitle, dashboard
     if (!overview) {
       if (linkedRoom) {
         const next = new URLSearchParams(params);
+        next.delete("history"); next.delete("focus");
         next.set("roomId",id);
         setParams(next,{replace:true});
       }
@@ -344,6 +347,7 @@ export default function AdminMap({ facilityAlerts = [], overviewTitle, dashboard
             {ROOM_STATUS_OPTIONS.map(o => <option key={o.value} value={o.value}>{o.label}</option>)}
           </select><ChevronDown size={12}/></label></div>
         <div className="inspect-row">Floor area <strong>{formatArea(computeAreaSqMeters(room.points),"m")}</strong></div>
+        {canBuildStructure && <OwnerRoomHistory key={room._id} room={room} focusId={params.get("focus")} autoOpen={linkedRoom?._id === room._id && params.get("history")==="1"}/>}
         {details && <>
           <div className="inspect-row">Perimeter <strong>{formatLength(computePerimeterMeters(getWalls(room.points,true)),"m")}</strong></div>
           <div className="inspect-row">Wall height <strong>{formatLength(room.wallHeight || 3,"m")}</strong></div>

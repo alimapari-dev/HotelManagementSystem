@@ -1,0 +1,37 @@
+﻿Chrome and build verification · 19 December 2026
+
+node qa/browser.mjs (arrival and room excerpts)
+PASS 201 wheel
+PASS 202 wheel and emulated touch
+PASS 203 wheel
+Orbit at 1920 × 1080 {
+  frames: 300,
+  changed: 300,
+  bufferWidth: 1066,
+  fps: 59.66115655646182
+}
+
+node qa/browser.mjs workflows
+PASS ticket
+PASS tour
+PASS dining
+PASS twin
+PASS editor
+
+node qa/presentation.mjs (initial viewport 1280 × 720)
+PASS timeline, all roles, check-in, Wi-Fi, IT dispatch, staff and guest dispute
+PASS polygon, 3D orbit, save, 15+10 quote, revision, extras, ready, gym panorama and location
+PASS owner records, pilot calculator, roadmap, assisted dispatch, closing
+PASS simulated microphone denial and review before submitting
+PASS separate role tabs, owner map and editor
+PASS layouts 390 844
+PASS layouts 1366 768
+PASS layouts 1920 1080
+PASS checkout and clean-room reset
+Rehearsal data cleared.
+
+Production build (excerpts)
+../tmp/pitch/release/assets/pdf-AVAxhmeW.js                                       501.34 kB │ gzip: 150.11 kB
+../tmp/pitch/release/assets/react-three-fiber.esm-D_3JnsZ8.js                     899.84 kB │ gzip: 244.61 kB
+(!) Some chunks are larger than 500 kB after minification. Consider:
+✓ built in 24.89s

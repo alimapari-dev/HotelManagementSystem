@@ -7,13 +7,13 @@ import IssueCatalog, { ISSUE_SEVERITIES, RESPONSIBLE_TEAMS } from "../models/Iss
 import Room from "../models/Room.js";
 import User from "../models/User.js";
 import { recordActivity } from "../utils/activityFeed.js";
-import { recordAudit } from "../utils/permissions.js";
+import { recordAudit, operationsPermissions } from "../utils/permissions.js";
 import { emitStayEvent } from "../utils/socketEmitter.js";
 import { guestIssue } from "../utils/guestResponses.js";
 import { issuePhoto } from "../utils/rasterImage.js";
-import { isValidDateYYYYMMDD } from "../utils/hotelTime.js";
+import { getHotelDiningContext, isValidDateYYYYMMDD } from "../utils/hotelTime.js";
 import {
-  workBreakdown, availableForAssignment, issueLocation, issueSLAPolicy, issueTiming, managesIssues, servesTeam, workerTeams,
+  issueWorkers, workBreakdown, availableForAssignment, issueLocation, issueSLAPolicy, issueTiming, managesIssues, servesTeam, workerTeams,
 } from "../utils/issueOperations.js";
 
 export const issueStatusLabels = {
@@ -32,11 +32,11 @@ const canSeeWork = (issue, user) => servesTeam(user, issue.assignedTeam) &&
 const trimmed = (value) => typeof value === "string" ? value.trim() : "";
 
 function staffIssue(issue, timing) {
-  const { _id, ticketCode, __v, category, issue: title, note, imageUrl, room, amenity, status, severity, priority,
+  const { _id, ticketCode, __v, reportDay, category, issue: title, note, imageUrl, room, amenity, status, severity, priority,
     assignedTeam, assignedTo, assignedToName, createdAt, acceptedAt, assignedAt, assignmentAcceptedAt, resolvedAt,
     resolutionDurationMs, guestResolution } = issue;
   return {
-    _id, ticketCode, __v, category, issue: title, note, imageUrl, room, amenity, status, severity, priority,
+    _id, ticketCode, __v, reportDay, category, issue: title, note, imageUrl, room, amenity, status, severity, priority,
     assignedTeam, assignedTo, assignedToName, createdAt, acceptedAt, assignedAt, assignmentAcceptedAt, resolvedAt,
     resolutionDurationMs, guestResolution, isGuestReport: Boolean(issue.stay), location: issueLocation(issue), ...timing,
     history: issue.history.map(({ status, timestamp, action, durationMs }) => ({ status, timestamp, action, durationMs })),
@@ -76,6 +76,7 @@ async function publishIssue(req, issue, event, guestProgress, previousQueue) {
 
 function track(issue, user, note, guestProgress = false, action, timestamp = new Date()) {
   issue.history.push({
+    assignee: issue.assignedToName || undefined, team: issue.assignedTeam,
     status: issue.status, actorName: user.name, actorRole: user.role, note, timestamp, action,
     ...(issue.status === "resolved" && issue.resolutionDurationMs != null && action !== "details_edited" ? { durationMs: issue.resolutionDurationMs } : {}),
     ...(guestProgress && issue.stay ? { guestEventId: new mongoose.Types.ObjectId() } : {}),
@@ -135,7 +136,10 @@ export async function listIssues(req, res) {
     const query = Issue.find(filter).populate(issuePopulates).sort({ createdAt: -1 });
     if (guest || !manager) query.select("-internalNotes -resolutionNotes -reportedBy");
     if (guest || map) query.select("-imageUrl");
-    const [issues, policy] = await Promise.all([query.lean(), issueSLAPolicy()]);
+    const [issues, policy, context] = await Promise.all([query.lean(), issueSLAPolicy(), manager || dispatch ? getHotelDiningContext() : null]);
+    if (context) for (const row of issues) {
+      row.reportDay = new Date(+row.createdAt + context.hotelNow.timezoneOffsetMinutes * 60000).toISOString().slice(0,10);
+    }
     const floor = trimmed(req.query.floor);
     const selected = floor && Number.isFinite(Number(floor))
       ? issues.filter((issue) => issueLocation(issue).floor === Number(floor))
@@ -193,6 +197,22 @@ async function publishedLocation(facilityId, floor) {
   }).select("floor publicMap.label publicMap.places").lean();
   const place = map?.publicMap.places.find((point) => String(point._id) === String(facilityId));
   return place ? { kind: "facility", facilityId, floor: map.floor, name: place.name, details: place.location || map.publicMap.label } : null;
+}
+
+// Only offer work to active, on-duty staff whose assigned team and grants permit action.
+async function pickAvailable(team) {
+  const people = await User.find({ active: true, availability: "available", role: { $in: issueWorkers } })
+    .select("name role department").sort({ _id: 1 }).lean();
+  const eligible = people.filter(person => servesTeam(person, team));
+  if (!eligible.length) return null;
+  const grants = await operationsPermissions(eligible[0]);
+  if (!grants.has("ops.tickets.read") || !grants.has("ops.tickets.update")) return null;
+  const jobs = await Issue.aggregate([
+    { $match: { assignedTo: { $in: eligible.map(p => p._id) }, status: { $ne: "resolved" } } },
+    { $group: { _id: "$assignedTo", count: { $sum: 1 } } },
+  ]);
+  const counts = new Map(jobs.map(j => [String(j._id), j.count]));
+  return eligible.sort((a,b) => (counts.get(String(a._id)) || 0) - (counts.get(String(b._id)) || 0))[0];
 }
 
 async function persistRequest(req, res, written) {
@@ -281,6 +301,15 @@ async function persistRequest(req, res, written) {
       reportedBy: req.user.name, assignedTeam: catalogEntry.responsibleTeam, note, imageUrl, createdAt: now, startedAt: now,
     });
     track(issue, req.user, "Ticket submitted", guest, "reported", now);
+    if (written && guest && policy.assisted && !catalogEntry.allowsCustomTitle && issue.assignedTeam !== "frontdesk") {
+      const chosen = await pickAvailable(issue.assignedTeam);
+      if (chosen) {
+        assign(issue, chosen, now);
+        issue.autoOfferedAt = now;
+        track(issue, { name: "Assisted dispatch", role: "system" },
+          "Offered to " + chosen.name, true, "assigned", now);
+      }
+    }
     try {
       await issue.save();
     } catch (error) {
@@ -305,6 +334,7 @@ function acceptForAssignment(issue, actor, now) {
 }
 
 function assign(issue, staff, now) {
+  issue.autoOfferedAt = null;
   issue.assignedTo = staff._id || staff.id;
   issue.assignedToName = staff.name;
   issue.assignedAt = now;
@@ -313,6 +343,7 @@ function assign(issue, staff, now) {
 }
 
 function clearAssignment(issue) {
+  issue.autoOfferedAt = null;
   issue.assignedTo = null;
   issue.assignedToName = "";
   issue.assignedAt = null;
@@ -498,7 +529,9 @@ export async function updateIssueDetails(req, res) {
     await pinSLATarget(issue);
 
     const action = assignmentChanged ? (issue.assignedTo ? "assigned" : "unassigned") : "details_edited";
-    track(issue, req.user, assignmentChanged ? "Staff assignment updated" : "Ticket details updated", assignmentChanged, action);
+    const assignmentNote = issue.assignedTo ? "Assigned to " + issue.assignedToName : "Returned to the team queue";
+    track(issue, req.user, assignmentChanged ? assignmentNote : "Ticket details updated", assignmentChanged, action,
+      assignmentChanged && issue.assignedAt ? issue.assignedAt : new Date());
     await issue.save();
 
     const [data] = await Promise.all([
@@ -517,6 +550,29 @@ export async function updateIssueDetails(req, res) {
 export async function escalateOverdueIssues(io) {
   try {
     const policy = await issueSLAPolicy();
+    // Assignment reminders use the original request clock, independently of SLA escalation.
+    const late = new Date(Date.now() - 5 * 60000);
+    const waiting = await Issue.find({ status: { $in: ["open", "accepted", "assigned"] },
+      assignmentAcceptedAt: null, dispatchReminderAt: null, $or: [
+        { assignedTo: null, startedAt: { $lte: late } }, { autoOfferedAt: { $lte: late } },
+      ] }).populate(issuePopulates);
+    for (const item of waiting) {
+      const previousQueue = queueFor(item);
+      const expired = Boolean(item.autoOfferedAt);
+      if (expired) {
+        clearAssignment(item);
+        item.status = "open";
+        item.acceptedAt = null;
+        track(item, { name: "Assisted dispatch", role: "system" }, "Offer expired · manager review", true, "unassigned");
+      }
+      item.dispatchReminderAt = new Date();
+      try { await item.save(); }
+      catch (error) { if (error.name === "VersionError" || error.name === "DocumentNotFoundError") continue; throw error; }
+      const view = managerIssue(item.toJSON(), issueTiming(item, policy.defaultMinutes));
+      notifyIssue(io, item, view, "issue:updated", { guestProgress: expired, previousQueue });
+      io?.to("ticket-managers").emit("issue:unassigned", { id: item.id,
+        message: view.location.name + " · " + item.issue + " needs an assignment" });
+    }
     if (!policy.enabled) return;
     const issues = await Issue.find({ status: { $ne: "resolved" }, escalated: { $ne: true } }).populate(issuePopulates);
     const now = Date.now();

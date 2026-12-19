@@ -1,3 +1,5 @@
+import { suggestedRequest } from "../../../../shared/guestRequestClassifier.js";
+import Dictation from "./Dictation.jsx";
 import { useEffect, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { slaText } from "../../utils/operationsTime.js";
@@ -23,6 +25,7 @@ export function IssueForm({ home, initial, post, offline }) {
   const [error, setError] = useState("");
   const [sending, setSending] = useState(false);
   const [review, setReview] = useState(null);
+  const suggestion = review && (review.catalogEntryId ? entry : suggestedRequest(catalog, review.title, review.description));
   const attempt = useRef(null);
   const navigate = useNavigate();
   const { showSuccess } = useToast();
@@ -75,6 +78,26 @@ export function IssueForm({ home, initial, post, offline }) {
       </div>
       <h2>{review ? "Review your request" : "Request service"}</h2>
       <form onSubmit={prepare} hidden={Boolean(review)}>
+        <div className="lr-chips" aria-label="Common requests">
+          {(facility ? (/gym/i.test(facility.name) ? [["Treadmill", "", "Broken treadmill"]] : []) :
+            [["Wi-Fi", "Wi-Fi", "no signal"], ["AC leak", "AC", "water leaking"]])
+            .map(([label,category,issue]) => {
+              const match = catalog.find(t => t.category === category && t.issue === issue);
+              if (category && (!match || (initial.amenity && topics[initial.amenity] !== category))) return null;
+              return <button key={label} type="button"
+                aria-pressed={match ? selected === match._id : title === issue}
+                onClick={() => {
+                  setSelected(match?._id || "");
+                  setTitle(issue);
+                  if (!match && !note.trim()) setNote("Please inspect the treadmill in " + facility.name + ".");
+                }}>{label}</button>;
+            })}
+        </div>
+        {!review && !entry && <Dictation onText={text=>{
+          if (!title.trim() || title===suggestedTitle) setTitle(text.slice(0,120));
+          setNote(old=>[old.trim(),text].filter(Boolean).join(" ").slice(0,2000));
+          setError("");
+        }}/>}
         <label>Request type
           <select value={selected} onChange={e => {
             const id = e.target.value;
@@ -113,6 +136,7 @@ export function IssueForm({ home, initial, post, offline }) {
       {review && (
         <section className="lr-record">
           <h3>{review.title}</h3>
+          <p role="status">{suggestion ? "Service category · " + suggestion.category : "A manager will review this request."}</p>
           {review.description !== review.title && <p>{review.description}</p>}
           {room.status === "do_not_disturb" && !facility && <p role="status">Do not disturb is on. Contact reception to arrange access before a room visit.</p>}
           {review.imageUrl && <img className="lr-photo" src={review.imageUrl} alt="Attachment preview" />}
@@ -223,7 +247,7 @@ export function Tickets({ home, post, offline }) {
             <div className="lr-between">
               <h2>{t.issue}</h2>
               <span className="lr-badge">
-                {ticketLabels[t.status]} · {duration(total)}
+                {t.status === "assigned" && t.acceptedAt ? "Accepted" : ticketLabels[t.status]} · {duration(total)}
               </span>
             </div>
             <p>{t.slaTargetMinutes} min target · Due {new Date(t.slaDueAt).toLocaleTimeString()} · {slaText(t, now)}</p>

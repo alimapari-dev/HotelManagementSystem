@@ -8,6 +8,7 @@ import { AuthProvider } from "./utils/auth.jsx";
 import "@fontsource-variable/manrope";
 import "./styles.css";
 import "./admin.css";
+const Showcase = import.meta.env.VITE_HOTEL_REHEARSAL ? lazy(() => import("./showcase/Showcase.jsx")) : null;
 const PortalLayout = lazy(() => import("./components/PortalLayout.jsx"));
 
 const AdminStaff = lazy(() => import("./pages/AdminStaff.jsx"));
@@ -54,6 +55,7 @@ createRoot(document.getElementById("root")).render(
       <BrowserRouter>
         <Suspense fallback={<div className="room-3d-state" role="status">Loading…</div>}>
           <Routes>
+            {Showcase && <Route path="/showcase" element={<Showcase />} />}
             <Route path="/" element={<Login />} />
             <Route path="/login" element={<Login />} />
 
@@ -183,7 +185,9 @@ createRoot(document.getElementById("root")).render(
             />
 
             <Route path="/admin/guest-map" element={
-              <ProtectedRoute allowedRoles={["admin"]}><SuperAdminGuestMap /></ProtectedRoute>
+              <ProtectedRoute allowedRoles={["admin"]} requireTourPublisher>
+                <Suspense fallback={<p role="status">Loading map editor…</p>}><SuperAdminGuestMap /></Suspense>
+              </ProtectedRoute>
             } />
             <Route path="/super-admin/guest-map" element={
               <ProtectedRoute allowedRoles={["super_admin"]}>

@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState } from "react";
+import "../components/roomHistory.css";
+import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import { SnapControl, usePaneSize } from "../components/BuilderTools.jsx";
 import BuildingSelect from "../components/BuildingSelect.jsx";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
@@ -117,6 +118,8 @@ export default function RoomEditor() {
   const [saveStatus, setSaveStatus] = useState("");
 
 
+  const [preview,setPreview] = useState(false);
+  const [wallHeight,setWallHeight] = useState("3");
   const [pixelsPerMeter, setPixelsPerMeter] = useState(PIXELS_PER_METER);
   const [bgImage, setBgImage] = useState(null);
   const [bgOpacity, setBgOpacity] = useState(0.45);
@@ -167,6 +170,7 @@ export default function RoomEditor() {
         const { data } = await api.get(`/api/rooms/${roomId}`);
         if (!active) return;
 
+        setWallHeight(String(data.wallHeight || 3));
         const loadedPoints = Array.isArray(data.points)
           ? data.points.map((pt) => ({ x: Number(pt.x), y: Number(pt.y) }))
           : [];
@@ -508,6 +512,7 @@ export default function RoomEditor() {
     origin.current = {x:0,y:0};
     setRoomName("");
     setFloor("1");
+    setWallHeight("3");
     setHistory({ past: [], present: INITIAL_SHAPE, future: [] });
     setSelectedIndex(null);
     setSelectedWallIndex(null);
@@ -688,6 +693,7 @@ export default function RoomEditor() {
       return;
     }
 
+    if (!(Number(wallHeight)>0)) return showError("Enter a positive wall height.");
     const numericFloor = Number(floor);
     if (floor === "" || !Number.isFinite(numericFloor)) {
       const msg = "Floor must be a valid number.";
@@ -700,6 +706,7 @@ export default function RoomEditor() {
       name: trimmedName,
       buildingId,
       floor: numericFloor,
+      wallHeight: Number(wallHeight),
       points: points.map(({ x, y }) => ({ x: x + origin.current.x, y: y + origin.current.y })),
       walls: walls.map((wall) => ({
         fromIndex: wall.startIndex,
@@ -923,7 +930,10 @@ export default function RoomEditor() {
               }}
             />
           </label>
-          <span className="editor-stat">{points.length} pts</span>
+          <label className="editor-floor-field">Height (m)
+            <input type="number" aria-label="Wall height in metres" min="0.1" step="0.1" className="editor-floor-input"
+              value={wallHeight} onChange={e=>setWallHeight(e.target.value)} />
+          </label>
           <span className="editor-stat" data-testid="perimeter-value">
             Perimeter: {formatLength(perimeterMeters, unit)}
           </span>
@@ -1036,6 +1046,21 @@ export default function RoomEditor() {
           >
             Close shape
           </button>
+          {!points.length && <button type="button" className="editor-btn" disabled={isLoadingRoom}
+            onClick={()=>commitShape({...INITIAL_SHAPE,isClosed:true,
+              points:[[1,1],[8,1],[8,4],[6,4],[6,6],[1,6]].map(([x,y])=>({x,y}))})}>L-shaped suite</button>}
+          <button type="button" className="editor-btn" disabled={!validation.valid || !(Number(wallHeight)>0)}
+            onClick={()=>setPreview(true)}>3D preview</button>
+          {preview && <dialog className="room-preview" ref={el=>{if (el && !el.open) el.showModal()}}
+              onClose={()=>setPreview(false)} aria-label="3D room preview">
+            <header><b>{roomName || "Room"} · {wallHeight} m walls</b>
+              <button onClick={()=>setPreview(false)}>Close preview</button></header>
+            <div style={{height:"55dvh"}}><Suspense fallback="Loading room…">
+              <SuitePreview room={{points,wallHeight,amenities,walls:walls.map(w=>({
+                fromIndex:w.startIndex,toIndex:w.endIndex,type:w.type}))}} />
+            </Suspense></div>
+            Drag to orbit · Scroll to zoom · Gold rings mark Wi-Fi routers
+          </dialog>}
           <button
             type="button"
             className="editor-btn"
@@ -1593,3 +1618,5 @@ export default function RoomEditor() {
     </div>
   );
 }
+
+const SuitePreview = lazy(()=>import("../components/SuitePreview.jsx"));

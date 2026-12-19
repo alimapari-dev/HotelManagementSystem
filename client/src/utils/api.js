@@ -2,11 +2,12 @@ import axios from "axios";
 
 export const serverUrl = import.meta.env.VITE_SERVER_URL || "http://localhost:5000";
 
+const authStorage = () => import.meta.env.VITE_HOTEL_REHEARSAL ? window.sessionStorage : window.localStorage;
 const AUTH_STORAGE_KEY = "hotel3d.auth";
 
 export function readStoredAuth() {
   try {
-    const raw = localStorage.getItem(AUTH_STORAGE_KEY);
+    const raw = authStorage().getItem(AUTH_STORAGE_KEY);
     if (!raw) return { token: null, user: null };
     const parsed = JSON.parse(raw);
     return {
@@ -21,9 +22,9 @@ export function readStoredAuth() {
 export function writeStoredAuth(authData) {
   try {
     if (!authData?.token) {
-      localStorage.removeItem(AUTH_STORAGE_KEY);
+      authStorage().removeItem(AUTH_STORAGE_KEY);
     } else {
-      localStorage.setItem(AUTH_STORAGE_KEY, JSON.stringify(authData));
+      authStorage().setItem(AUTH_STORAGE_KEY, JSON.stringify(authData));
     }
   } catch {
     // Ignore storage errors in restricted environments.
