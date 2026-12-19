@@ -1,6 +1,6 @@
-﻿Chrome and build verification · 19 December 2026
+Chrome and production build verification · 19 December 2026
 
-node qa/browser.mjs (arrival and room excerpts)
+node qa/browser.mjs · passing checks from the full run
 PASS 201 wheel
 PASS 202 wheel and emulated touch
 PASS 203 wheel
@@ -8,21 +8,27 @@ Orbit at 1920 × 1080 {
   frames: 300,
   changed: 300,
   bufferWidth: 1066,
-  fps: 59.66115655646182
+  fps: 59.857439198655015
 }
-
-node qa/browser.mjs workflows
 PASS ticket
 PASS tour
 PASS dining
 PASS twin
 PASS editor
 
-node qa/presentation.mjs (initial viewport 1280 × 720)
+Two initial failures in the full run
+The account menu stayed open when switching to manager view. The browser test also lost its description field after editing. Fixed menu close behavior and used the textbox's accessible name for the test.
+
+Focused retest · node qa/browser.mjs workflows
+PASS owner login and logout
+PASS guest review and correction
+
+node qa/presentation.mjs · initial viewport 1280 × 720
 PASS timeline, all roles, check-in, Wi-Fi, IT dispatch, staff and guest dispute
 PASS polygon, 3D orbit, save, 15+10 quote, revision, extras, ready, gym panorama and location
 PASS owner records, pilot calculator, roadmap, assisted dispatch, closing
 PASS simulated microphone denial and review before submitting
+PASS previous-month plumbing filter includes 3 missed targets and excludes the on-time job
 PASS separate role tabs, owner map and editor
 PASS layouts 390 844
 PASS layouts 1366 768
@@ -30,8 +36,61 @@ PASS layouts 1920 1080
 PASS checkout and clean-room reset
 Rehearsal data cleared.
 
+node qa/presentation.mjs audit · 1366 × 768
+OK /super-admin/ai-floorplan?building=annex&sample=1
+OK 11 structures, owner review, calibration, 3D, original rooms intact
+OK /super-admin/hotel-builder?building=annex
+OK calibrated scale restored per floor and 3D labels survived switching
+OK /super-admin/ai-floorplan
+OK local PDF rendering and room detection
+OK /super-admin/dashboard
+OK /super-admin/map
+OK /super-admin/tickets
+OK /super-admin/staff
+OK /super-admin/guests
+OK /super-admin/rooms
+OK /super-admin/dining
+OK /super-admin/catalog
+OK /super-admin/guest-map
+OK /super-admin/tools
+OK /super-admin/digital-twin
+OK /super-admin/hotel-builder
+OK /super-admin/floors
+OK /super-admin/room-configuration
+OK /super-admin/ticket-log
+OK /super-admin/analytics
+OK /super-admin/admins
+OK /super-admin/permissions
+OK /super-admin/audit-logs
+OK /super-admin/settings
+OK /admin/dashboard
+OK /admin/map
+OK /admin/tickets
+OK /admin/staff
+OK /admin/guests
+OK /admin/rooms
+OK /admin/dining
+OK /admin/catalog
+OK unpublished manager access redirects to dashboard
+OK /admin/guest-map
+OK /admin/dashboard
+OK /admin/guests
+OK /admin/dining
+OK /admin/staff
+OK /admin/map
+OK /admin/tickets
+OK /admin/rooms
+Passed panel audit with no runtime, console or HTTP errors.
+Rehearsal data cleared.
+
 Production build (excerpts)
-../tmp/pitch/release/assets/pdf-AVAxhmeW.js                                       501.34 kB │ gzip: 150.11 kB
-../tmp/pitch/release/assets/react-three-fiber.esm-D_3JnsZ8.js                     899.84 kB │ gzip: 244.61 kB
+../tmp/judges/release/assets/pdf-AVAxhmeW.js                                       501.34 kB │ gzip: 150.11 kB
+../tmp/judges/release/assets/react-three-fiber.esm-BSwvnxOo.js                     899.84 kB │ gzip: 244.61 kB
 (!) Some chunks are larger than 500 kB after minification. Consider:
-✓ built in 24.89s
+✓ built in 24.59s
+No rehearsal address, property marker, URL or presentation entry point found in the production JavaScript or HTML.
+
+Backup PDF · 24 pages rendered and reviewed.
+
+npm run seed:existing -- --verify
+Verified 253 records in 17 collections, 41 rooms, all indexes and all saved values. Temporary verification copy cleared.

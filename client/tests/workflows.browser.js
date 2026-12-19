@@ -42,7 +42,7 @@ async function run(label, test) {
 }
 
 try {
-  await run("owner login, manager view, logout and guarded deep link", async () => {
+  await run("owner login and logout", async () => {
     const page = await pageFor(null, "/login");
     await button(page, "Staff sign in").click();
     await page.getByLabel("Email address").fill("owner@hotel3d.local");
@@ -54,6 +54,7 @@ try {
     await button(page,"Account menu").click();
     await page.getByRole("link",{name:"Manager view"}).click();
     await page.waitForURL("**/admin/dashboard");
+    assert.equal(await button(page,"Account menu").getAttribute("aria-expanded"),"false");
     await button(page,"Account menu").click();
     await button(page,"Log out").click();
     await page.waitForURL("**/login");
@@ -64,8 +65,8 @@ try {
 
   await run("guest review and correction", async () => {
     const page = await pageFor(guest,"/guest/report-issue",true);
-    const title=page.getByLabel("Title",{exact:true});
-    const note=page.getByLabel("Description",{exact:true});
+    const title=page.getByRole("textbox",{name:"Title",exact:true});
+    const note=page.getByRole("textbox",{name:"Description",exact:true});
     await title.fill("Service request");
     await note.fill("The TV and Wi-Fi have stopped working.");
     await button(page,"Review request").click();
