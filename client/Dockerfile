@@ -6,9 +6,6 @@ COPY client/package.json client/package-lock.json ./
 RUN npm ci
 COPY shared /app/shared
 COPY client ./
-ARG VITE_SERVER_URL
-ARG VITE_ARRIVAL_DEMO=false
-ENV VITE_SERVER_URL=$VITE_SERVER_URL VITE_ARRIVAL_DEMO=$VITE_ARRIVAL_DEMO
 RUN npm run build
 
 FROM nginx:alpine

@@ -5,3 +5,4 @@
 tmp
 output
 qa
+server/.env.production
