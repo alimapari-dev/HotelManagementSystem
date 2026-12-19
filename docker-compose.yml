@@ -1,18 +1,10 @@
 services:
-  mongo:
-    image: mongo:7
-    restart: unless-stopped
-    volumes:
-      - mongo-data:/data/db
-
   api:
     build:
       context: .
       dockerfile: server/Dockerfile
     restart: unless-stopped
     env_file: server/.env.production
-    depends_on:
-      - mongo
     ports:
       - "127.0.0.1:5678:5000"
 
@@ -25,6 +17,3 @@ services:
       - api
     ports:
       - "127.0.0.1:3456:80"
-
-volumes:
-  mongo-data:
