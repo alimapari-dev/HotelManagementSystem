@@ -151,7 +151,7 @@ async function start() {
     escalateOverdueIssues(io);
   }, 30000);
 
-  httpServer.listen(port, "127.0.0.1", () => {
+  httpServer.listen(port, process.env.HOST || "127.0.0.1", () => {
     console.log("API listening on http://localhost:" + port);
   });
 
