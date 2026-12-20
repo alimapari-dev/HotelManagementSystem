@@ -13,6 +13,8 @@
     "seed": "npm --prefix server run seed",
     "seed:snapshot": "node --env-file=server/.env server/scripts/existing-seed.mjs snapshot",
     "seed:existing": "node server/scripts/existing-seed.mjs restore",
+    "layout:check": "node --env-file=server/.env server/scripts/layout-sync.mjs --check",
+    "layout:sync": "node --env-file=server/.env server/scripts/layout-sync.mjs",
     "setup:guest": "npm --prefix server run setup:guest --",
     "build": "npm --prefix client run build"
   }

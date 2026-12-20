@@ -21,6 +21,12 @@ A full-stack 2D/3D hotel floorplan editor, live room-status monitor, issue/task 
 - **Node.js** `22.12.0` or newer
 - **MongoDB** running locally (`mongodb://127.0.0.1:27017`) or an Atlas URI
 
+## Generated files
+
+Keep temporary screenshots, browser profiles, build checks and test databases under `tmp/`. The website loads its graphics from `client/public/`. The [guest walkthrough video](output/arrival/Guest-panel-motion.mp4) and [presentation PDF](qa/Hackathon-visuals.pdf) are ready to share separately.
+
+Only install the optional lighting tools when editing the fixed suite. In a Python virtual environment, run `python -m pip install -r client/tools/guest/requirements-bake.txt` before `python client/tools/guest/bake-suite.py`. Normal setup and playback use the existing lighting asset.
+
 ## Setup & Installation
 
 ### Option A: Start both Server and Client from project root

@@ -1,1 +1,16 @@
 node_modules/
+
+# Local rendering, test runs and browser profiles
+/tmp/
+/client/dist/
+**/.vite/
+**/.cache/
+**/__pycache__/
+*.py[cod]
+*.log
+
+# Local settings and private hotel snapshots
+.env
+.env.local
+.env.*.local
+/server/seeds/*.local.json

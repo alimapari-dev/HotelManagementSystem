@@ -1,0 +1,5 @@
+# Optional offline suite lighting tools. The app uses the finished WebP.
+embreex==4.4.0.post1
+numpy==2.5.5
+Pillow==13.0.0
+scipy==1.18.1
