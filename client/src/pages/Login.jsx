@@ -1,11 +1,12 @@
 import { useRef, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { BedDouble, DoorOpen, Globe, KeyRound, LockKeyhole, Mail, UserRound, X } from "lucide-react";
+import { BedDouble, DoorOpen, KeyRound, LockKeyhole, Mail, UserRound, X } from "lucide-react";
 import { ThemeToggle, useHotelTheme } from "../components/HotelTheme.jsx";
 import { useToast } from "../components/ToastProvider.jsx";
 import { getApiErrorMessage } from "../utils/api.js";
 import { getHomeRouteForRole, useAuth } from "../utils/auth.jsx";
 import { demoTeams } from "../../../shared/demoStaff.js";
+import HotelBrand from "../components/HotelBrand.jsx";
 import HotelOrb from "./HotelOrb.jsx";
 import "./login.css";
 
@@ -41,8 +42,8 @@ function Welcome({ guest }) {
   return (
     <>
       <div className="access-intro">
-        <Link className="access-logo" to="/" title="Grand Horizon sign in">
-          <Globe aria-hidden="true" /> Grand Horizon
+        <Link className="access-logo" to="/" title="InnSight sign in">
+          <HotelBrand />
         </Link>
         <div className="access-copy">
           <h2>{guest ? "Hello, friend" : "Welcome back"}</h2>

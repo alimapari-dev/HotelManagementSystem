@@ -3,6 +3,7 @@ import { chapters, clamp, DOOR, ease, scrollPose, SKY_END, skyAt, TITLE_END } fr
 
 export function useJourney(privateReady, restored, prepared, freshArrival = false) {
   const surface = useRef(null);
+  const skyLayer = useRef(null);
   const railProgress = useRef(null);
   const guideProgress = useRef(null);
   // Keep the threshold at the same scroll position through login and toolbar resizes.
@@ -55,8 +56,14 @@ export function useJourney(privateReady, restored, prepared, freshArrival = fals
       motion.p = p;
       if (p < 0.936) motion.orbit = motion.tilt = motion.orbitGoal = motion.tiltGoal = 0;
       if (p < SKY_END || motion.wasSky !== false) {
-        const vars = skyAt(p);
-        for (const key in vars) root.style.setProperty("--" + key, vars[key]);
+        const { title, drift, rail } = skyAt(p);
+        if (skyLayer.current && (p <= TITLE_END || motion.title !== title)) {
+          skyLayer.current.style.opacity = title;
+          skyLayer.current.style.setProperty("--drift", drift);
+        }
+        motion.title = title;
+        if (motion.rail !== rail) root.style.setProperty("--rail", rail);
+        motion.rail = rail;
         if (!motion.prepared) root.style.setProperty("--flight", Math.min(1, p / 0.154));
         motion.wasSky = p < SKY_END;
       }
@@ -156,6 +163,6 @@ export function useJourney(privateReady, restored, prepared, freshArrival = fals
       for (const type of interruptions) window.removeEventListener(type, stop, true);
     };
   }, [privateReady, restored, freshArrival, travel]);
-  return { surface, railProgress, guideProgress,
+  return { surface, skyLayer, railProgress, guideProgress,
     distance: Math.round(travel * (privateReady ? 1 : DOOR)), state, ui, controls };
 }

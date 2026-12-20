@@ -1,0 +1,42 @@
+.hotel-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: .55em;
+  flex-shrink: 0;
+  white-space: nowrap;
+  line-height: 1.1;
+  font-size: var(--hotel-brand-text-size, 17px);
+}
+.hotel-logo {
+  display: block;
+  width: var(--hotel-logo-size, 40px);
+  height: var(--hotel-logo-size, 40px);
+  flex-shrink: 0;
+  object-fit: contain;
+}
+.hotel-brand .hotel-brand-name {
+  font: inherit;
+  font-weight: 650;
+  letter-spacing: -.035em;
+  text-transform: none;
+}
+.access-logo .hotel-brand {
+  --hotel-logo-size: clamp(34px, 3.8cqw, 46px);
+  --hotel-brand-text-size: clamp(15px, 1.5cqw, 20px);
+}
+.admin-brand .hotel-brand { --hotel-logo-size: 36px; --hotel-brand-text-size: 16px; }
+.guest-brand > .hotel-brand { margin-bottom: 6px; }
+.mh-brand > .hotel-brand {
+  --hotel-logo-size: 44px;
+  font-size: clamp(18px, 1.4vw, 22px);
+  letter-spacing: normal;
+  text-transform: none;
+}
+.mh-sign > .hotel-brand { --hotel-logo-size: 48px; --hotel-brand-text-size: 20px; }
+.mh-checkin .ga-card > .hotel-brand { --hotel-logo-size: 44px; margin-bottom: 20px; }
+.pitch .sp-brand > .hotel-brand { --hotel-logo-size: 36px; --hotel-brand-text-size: 16px; }
+@media (max-width: 600px) {
+  .admin-brand .hotel-brand { --hotel-logo-size: 32px; --hotel-brand-text-size: 14px; }
+  .mh-sign > .hotel-brand { --hotel-logo-size: 40px; --hotel-brand-text-size: 16px; }
+  .mh-brand > .hotel-brand { --hotel-logo-size: 38px; font-size: 16px; }
+}

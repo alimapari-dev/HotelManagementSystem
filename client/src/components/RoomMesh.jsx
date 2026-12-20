@@ -125,32 +125,21 @@ export default function RoomMesh({
       label.hidden = Math.abs(tip.z) > 1 || Math.abs(tip.x) > 1.1 || Math.abs(tip.y) > 1.1;
       if (!label.hidden) {
         const scale = Math.max(12, span * 1.6) / (2 * Math.tan(camera.fov * Math.PI / 360) * distance);
-        label.style.left = ((1 + tip.x) * size.width / 2) + "px";
-        label.style.top = ((1 - tip.y) * size.height / 2) + "px";
-        label.style.transform = "translate(-50%, -50%) scale(" + Math.min(scale, 1.6) + ")";
+        const x = (1 + tip.x) * size.width / 2, y = (1 - tip.y) * size.height / 2;
+        label.style.transform = `translate3d(${x}px,${y}px,0) translate(-50%,-50%) scale(${Math.min(scale, 1.6)})`;
         label.style.zIndex = Math.max(1, Math.round(10000 - distance));
       }
     }
-    if (isPulsing) state.invalidate();
-    const pulse = isPulsing
-      ? 0.45 + 0.35 * Math.sin(state.clock.elapsedTime * 3.5)
-      : selected
-        ? 0.8
-        : 0.42;
-
+    if (!isPulsing) return;
+    state.invalidate();
+    const wave = Math.sin(state.clock.elapsedTime * 3.5);
     if (floorMaterialRef.current) {
-      floorMaterialRef.current.emissiveIntensity = pulse;
+      floorMaterialRef.current.emissiveIntensity = 0.45 + 0.35 * wave;
     }
-
-    const wallPulse = isPulsing
-      ? 0.35 + 0.3 * Math.sin(state.clock.elapsedTime * 3.5)
-      : selected
-        ? 0.6
-        : 0.3;
 
     for (const mat of wallMaterialRefs.current) {
       if (mat) {
-        mat.emissiveIntensity = wallPulse;
+        mat.emissiveIntensity = 0.35 + 0.3 * wave;
       }
     }
   });
@@ -237,7 +226,7 @@ export default function RoomMesh({
             ref={floorMaterialRef}
             color={ownerColors ? (selected ? ice.selectedFloor : ice.cream) : "#2a2230"}
             emissive={displayColor}
-            emissiveIntensity={0.16}
+            emissiveIntensity={isPulsing ? 0.45 : selected ? 0.8 : 0.42}
             roughness={0.78}
             side={THREE.DoubleSide}
           />
@@ -291,7 +280,7 @@ export default function RoomMesh({
               }}
               color={ownerColors && !hasActiveIssues ? ice.sky : displayColor}
               emissive={displayColor}
-              emissiveIntensity={0.3}
+              emissiveIntensity={isPulsing ? 0.35 : selected ? 0.6 : 0.3}
               transparent
               opacity={0.24}
               roughness={0.2}

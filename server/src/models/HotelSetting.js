@@ -10,7 +10,7 @@ const hotelSettingSchema = new mongoose.Schema(
     },
     hotelName: {
       type: String,
-      default: "Grand Horizon 3D Hotel",
+      default: "InnSight",
       trim: true,
     },
     timezoneOffsetMinutes: {

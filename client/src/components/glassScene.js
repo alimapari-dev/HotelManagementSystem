@@ -46,8 +46,9 @@ export function drawScene(ctx, layout, selected, alerts, view, plan, moving, pal
         if ((face.side>=0 && facing[face.side]<=0) || (face.entrance && view.c<=0)) continue;
         const projected=face.pts.map(p=>view.screen(p,p.z));
         const glass = face.material==="window" || face.material==="rail";
+        const warm = face.rgb[0]-face.rgb[2]>.08;
         const fill = !moving && glass ? gradient(projected[0],projected[3],palette ? palette.frame : "#192836",
-          face.color,face.color,palette ? palette.glass : "#273745")
+          face.color,warm ? "#efd9b6" : "#92adb7",face.color,palette ? palette.frame : "#273745")
           : face.color;
         path(projected,fill,glass && !moving ? "#daf7ff22" : null,.7);
       }

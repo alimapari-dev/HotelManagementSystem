@@ -1,3 +1,4 @@
+import { useVisibleClock } from "../utils/useVisibleClock.js";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { AuthBar, NavLinks, ReconnectingBanner } from "../components/AuthBar.jsx";
@@ -63,7 +64,7 @@ export default function SuperAdmin() {
   const [rooms, setRooms] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
-  const [nowMs, setNowMs] = useState(() => Date.now());
+  const nowMs = useVisibleClock(issues.some(t => !t.resolvedAt));
   const [resolvingId, setResolvingId] = useState(null);
 
   const [floorFilter, setFloorFilter] = useState("");
@@ -71,11 +72,6 @@ export default function SuperAdmin() {
   const [topicFilter, setTopicFilter] = useState("");
   const [statusFilter, setStatusFilter] = useState("");
   const [dateFilter, setDateFilter] = useState("");
-
-  useEffect(() => {
-    const timer = setInterval(() => setNowMs(Date.now()), 1000);
-    return () => clearInterval(timer);
-  }, []);
 
   const loadTickets = useCallback(
     async ({ silent = false } = {}) => {

@@ -6,8 +6,6 @@
   --green: #052e27;
   --pale: #fcf7e9;
   --gold: #d8ba80;
-  --title: 1;
-  --drift: 0;
   --rail: 0;
   position: fixed;
   inset: 0;
@@ -59,7 +57,6 @@
 }
 .mh-sky-type {
   color: #102f48;
-  opacity: var(--title);
   text-align: center;
 }
 .mh-sky-type button {

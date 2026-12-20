@@ -16,7 +16,8 @@ import {
 import { useAuth } from "../../utils/auth.jsx";
 import { useStay } from "./stay.js";
 import { hotelPalette, ThemeToggle, useHotelTheme } from "../HotelTheme.jsx";
-import Sky, { Mark } from "./arrival/Sky.jsx";
+import HotelBrand from "../HotelBrand.jsx";
+import Sky from "./arrival/Sky.jsx";
 import { DOOR, chapters, SKY_END } from "./arrival/path.js";
 import { useJourney } from "./arrival/motion.js";
 import DoorLogin from "./arrival/DoorLogin.jsx";
@@ -119,7 +120,7 @@ function Arrival({ page }) {
     return /^\d{1,6}$/.test(n) ? n : import.meta.env.VITE_ARRIVAL_DEMO === "true" ? "201" : "";
   });
   const number = roomLabel(room?.name) || hint;
-  const { surface, railProgress, guideProgress, distance, state, controls, ui } = useJourney(
+  const { surface, skyLayer, railProgress, guideProgress, distance, state, controls, ui } = useJourney(
     !!room,
     restored.current && !!room,
     ready || fallback,
@@ -215,7 +216,7 @@ function Arrival({ page }) {
           ) : (
             fallback && (
               <div className="mh-fallback">
-                <Mark />
+                <HotelBrand />
                 <h2>{room ? room.name : chapter[1]}</h2>
                 <p>3D view unavailable on this device.</p>
                 {!room && !door && <button onClick={() => go(DOOR, 0)}>Continue to door</button>}
@@ -335,8 +336,7 @@ function Arrival({ page }) {
         <aside className="mh-rail" inert={!rail || undefined}>
           <span className="mh-rail-progress" ref={railProgress} aria-hidden="true" />
           <div className="mh-brand">
-            <Mark />
-            <strong>Grand Hyatt</strong>
+            <HotelBrand />
             <span>Mumbai</span>
           </div>
           <nav aria-label={showServices ? "Guest services" : "Journey"}>
@@ -394,6 +394,8 @@ function Arrival({ page }) {
         </aside>
         {ui.showSky && (
           <Sky
+            layer={skyLayer}
+            progress={state.current.p}
             poster={!ready || fallback}
             hidden={ui.skyPassed}
             number={number}
@@ -435,7 +437,7 @@ export default function GuestPanel() {
   const slug = useLocation().pathname.split("/")[2] || "";
   useEffect(() => {
     const title = document.title;
-    document.title = "Grand Hyatt Mumbai · Arrival";
+    document.title = "InnSight · Arrival";
     const check = (e) => {
       if (!e.key || e.key === "hotel3d.auth") window.location.reload();
     };

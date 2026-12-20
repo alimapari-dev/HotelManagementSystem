@@ -1,3 +1,4 @@
+import { useVisibleClock } from "../utils/useVisibleClock.js";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { ticketLabels as baseTicketLabels } from "../components/guest/serviceAdapter.js";
@@ -173,7 +174,7 @@ export default function AdminTickets({ portal = "admin" }) {
   const [staff, setStaff] = useState(null);
   const canDispatch = isAdmin || user.role === "frontdesk";
   const [viewMode, setViewMode] = useState("table");
-  const [now, setNow] = useState(Date.now());
+  const now = useVisibleClock(tickets.some(t => !t.resolvedAt));
   const [busy, setBusy] = useState("");
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -219,9 +220,7 @@ export default function AdminTickets({ portal = "admin" }) {
 
   useEffect(() => {
     loadData();
-    const timer = setInterval(() => setNow(Date.now()), 1000);
     return () => {
-      clearInterval(timer);
       clearTimeout(reloadTimer.current);
       reloadTimer.current = null;
       pending.current?.abort();

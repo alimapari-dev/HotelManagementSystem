@@ -16,6 +16,8 @@ import { ReconnectingBanner } from "./AuthBar.jsx";
 import AdminShell from "./AdminShell.jsx";
 import { useOperationsBase } from "../utils/useOperationsBase.js";
 
+import HotelBrand from "./HotelBrand.jsx";
+
 const Room3D = lazy(() => import("../pages/Room3D.jsx"));
 
 export const PortalContext = createContext(false);
@@ -76,6 +78,7 @@ export default function PortalLayout({
         <ReconnectingBanner isReconnecting={reconnecting} force />
         <header className="guest-topbar">
           <div className="guest-brand">
+            <HotelBrand />
             <span className="portal-kicker">Guest Concierge</span>
             <strong>{user?.roomName ? `${user.roomName} · ${user.name}` : user?.name || "Hotel Guest"}</strong>
           </div>

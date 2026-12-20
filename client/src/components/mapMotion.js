@@ -81,9 +81,9 @@ export function mapMotion(canvas, tags, plan, fallback, onLost, inspect, onWideC
     // Supersample fine mullions and fixture edges when still, including on
     // standard-density monitors. Cap the render target on large displays.
     const density = devicePixelRatio || 1;
-    const stillRatio = Math.min(2, Math.max(density,gpu ? 1.75 : 1.25),
-      Math.max(1,Math.sqrt(4_000_000/(width*height))));
-    const ratio=interacting ? Math.min(density,maxRatio) : stillRatio;
+    const pixels = width * height;
+    const stillRatio = Math.min(2, Math.max(density,gpu ? 1.75 : 1.25), Math.sqrt(4_000_000/pixels));
+    const ratio = interacting ? Math.min(density, maxRatio, Math.sqrt(1_660_000/pixels)) : stillRatio;
     const w=Math.max(1,Math.round(width*ratio)), h=Math.max(1,Math.round(height*ratio));
     if (canvas.width!==w || canvas.height!==h) { canvas.width=w; canvas.height=h; }
     view=projectView(layout,width,height,camera,plan);

@@ -242,7 +242,7 @@ export default function GuestView() {
         ) : room ? (
           <>
             <div className="guest-canvas-box">
-              <Canvas shadows camera={{ position: [6, 6, 8], fov: 45 }}>
+              <Canvas frameloop="demand" dpr={[1, 1.5]} camera={{ position: [6, 6, 8], fov: 45 }}>
                 <color attach="background" args={["#0f172a"]} />
                 <ambientLight intensity={0.65} />
                 <directionalLight position={[8, 14, 8]} intensity={1.1} />

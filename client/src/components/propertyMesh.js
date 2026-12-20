@@ -32,12 +32,15 @@ export function propertyMesh(room, alarm, palette) {
   // Stagger the foliage on each tier to break up the roof silhouette.
   function planter(x,y,z,size) {
     slab(size,size,z,z+.13,"#685742","#282619",x,y);
-    const layers = [[.12,.34],[.27,.61],[.44,.42],[.54,.09]].map(([rise,r],k)=>
+    slab(size*.93,size*.93,z+.12,z+.15,"#a69579","#534b38",x,y);
+    slab(.045,.045,z+.15,z+.36,"#65503b","#80694e",x,y);
+    const layers = [[.25,.24],[.33,.57],[.47,.68],[.57,.46],[.63,.09]].map(([rise,r],k)=>
       Array.from({length:8},(_,j)=>{
-        const angle=(j+k*.32)*Math.PI/4, radius=size*r*(1+.14*Math.sin(j*31+k+x));
-        return {x:cx+x+radius*Math.cos(angle),y:cy+y+radius*Math.sin(angle),z:elevation+z+rise};
+        const angle=(j+k*.32+x)*Math.PI/4, radius=size*r*(1+.18*Math.sin(j*31+k+x));
+        return {x:cx+x+.016*k+radius*Math.cos(angle),y:cy+y+radius*Math.sin(angle),
+          z:elevation+z+rise+.024*Math.sin(angle*3+y)};
       }));
-    const greens=["#1f4636","#265641","#397451","#569061"];
+    const greens=["#254738","#375d43","#53734f","#739060","#90a872"];
     for(let k=1;k<layers.length;k++) {
       const a=layers[k-1], b=layers[k];
       for(let j=0;j<8;j++) {
@@ -45,7 +48,7 @@ export function propertyMesh(room, alarm, palette) {
         quad([a[j],a[n],b[n],b[j]],greens[k-j%2]);
       }
     }
-    quad(layers[3].filter((_,i)=>i%2===0),greens[3]);
+    quad(layers.at(-1).filter((_,i)=>i%2===0),greens[4]);
   }
   // A ledge only extends from the facade to the lip. Full horizontal
   // slabs would paint through the tower on devices without a depth buffer.
@@ -120,11 +123,19 @@ export function propertyMesh(room, alarm, palette) {
       const post=sign*(entryWidth/2+.1);
       slab(.074,.074,.035,entryHeight,"#b68a58","#e0bd83",post,d/2+.49);
       planter(post*1.52,d/2+.17,.038,.44);
-      slab(entryWidth*.42,.05,.18,entryHeight-.05,"#b68f65","#5e7581",sign*entryWidth*.24,d/2+.15);
+      const doorX=sign*entryWidth*.24;
+      slab(entryWidth*.42,.05,.18,entryHeight-.05,"#a68460","#5e7581",doorX,d/2+.15);
+      const doorPane=(offset,z)=>({x:cx+doorX+offset,y:cy+d/2+.178,z:elevation+z});
+      const half=entryWidth*.19;
+      quad([doorPane(-half,.205),doorPane(half,.205),doorPane(half,entryHeight-.08),
+        doorPane(-half,entryHeight-.08)],"#bba794",2,"window");
       slab(.026,.04,.38,.59,"#fff0bf","#ffffff",sign*.066,d/2+.2);
     }
     slab(entryWidth+.39,.76,entryHeight,entryHeight+.045,"#ffe0a1","#dfb179",0,d/2+.22);
     slab(entryWidth+.44,.8,entryHeight+.045,entryHeight+.12,"#243444","#435262",0,d/2+.22);
+    for(let j=-3;j<=3;j++){
+      quad(ring(.014,.75,entryHeight+.122,j*entryWidth*.14,d/2+.22),"#657273");
+    }
     for (let i=entryStart;i<faces.length;i++) faces[i].entrance=true;
   }
   slab(w+.12,d+.12,eaves,eaves+.066,accent,accent);

@@ -1,3 +1,4 @@
+import { useVisibleClock } from "../utils/useVisibleClock.js";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import OwnerInsights from "../components/OwnerInsights.jsx";
@@ -24,6 +25,17 @@ function SlaProgress({ ticket, now }) {
   </span>;
 }
 
+function TicketTimes({ ticket, clockOffset }) {
+  const now = useVisibleClock() + clockOffset;
+  return <>
+    <td>{formatDuration(elapsedFor(ticket, now))}</td>
+    <td className={now >= Date.parse(ticket.slaDueAt) ? "ops-overdue" : ""}>
+      {slaText(ticket, now)}<small className="block-muted">{ticket.slaTargetMinutes} min target</small>
+      <SlaProgress ticket={ticket} now={now} />
+    </td>
+  </>;
+}
+
 function Counts({ rows, parameter }) {
   const ticketRoute = useOperationsBase() + "/tickets";
   if (!rows.length) return <p className="page-subtitle">No unresolved tickets.</p>;
@@ -42,7 +54,6 @@ export default function Dashboard() {
   const [data, setData] = useState(null);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(true);
-  const [now, setNow] = useState(Date.now());
   const [clockOffset, setClockOffset] = useState(0);
   const [toggle, setToggle] = useState(false);
   const [showAllActivity, setShowAllActivity] = useState(false);
@@ -79,12 +90,10 @@ export default function Dashboard() {
 
   useEffect(() => {
     load();
-    const clock = setInterval(() => { if (!document.hidden) setNow(Date.now()); }, 1000);
     const refresh = setInterval(() => { if (!document.hidden) queueRefresh(); }, 30000);
     window.addEventListener("online", queueRefresh);
     return () => {
       pending.current?.abort();
-      clearInterval(clock);
       clearInterval(refresh);
       clearTimeout(refreshTimer.current);
       refreshTimer.current = null;
@@ -105,7 +114,6 @@ export default function Dashboard() {
     }
   }
 
-  const hotelNowMs = now + clockOffset;
   const occupancy = data?.totalRooms ? data.occupiedRooms / data.totalRooms : 0;
   const staffing = data?.totalStaff ? data.availableStaff / data.totalStaff : 0;
   const resolved = data?.resolvedCount || 0;
@@ -183,11 +191,7 @@ export default function Dashboard() {
                   {ticket.assignee ? "Review assignment" : "Assign staff"}
                 </Link>
               </td>
-              <td>{formatDuration(elapsedFor(ticket, hotelNowMs))}</td>
-              <td className={hotelNowMs >= Date.parse(ticket.slaDueAt) ? "ops-overdue" : ""}>
-                {slaText(ticket, hotelNowMs)}<small className="block-muted">{ticket.slaTargetMinutes} min target</small>
-                <SlaProgress ticket={ticket} now={hotelNowMs} />
-              </td>
+              <TicketTimes ticket={ticket} clockOffset={clockOffset} />
             </tr>)}</tbody>
           </table></div> : <p className="page-subtitle">No unresolved tickets.</p>}
         </section>

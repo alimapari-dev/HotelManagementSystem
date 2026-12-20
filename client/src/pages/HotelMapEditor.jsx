@@ -1051,7 +1051,7 @@ export default function HotelMapEditor() {
         {show3DPreview && (
           <div className="map-3d-preview-pane">
             <div className="map-preview-badge">Live 3D Preview — Floor {activeFloor}</div>
-            <Canvas frameloop="demand" shadows camera={{ position: [12, 12, 14], fov: 45 }}>
+            <Canvas frameloop="demand" dpr={[1, 1.5]} camera={{ position: [12, 12, 14], fov: 45 }}>
               <color attach="background" args={["#141017"]} />
               <ambientLight intensity={0.65} />
               <directionalLight position={[12, 18, 12]} intensity={1.1} />
@@ -1079,7 +1079,7 @@ export default function HotelMapEditor() {
               <PreviewCamera radius={floorCenter3D.radius}/>
             </Canvas>
             {floorRooms.map(room => (
-              <div key={room.clientKey} style={{position:"absolute",width:"max-content"}}
+              <div key={room.clientKey} style={{position:"absolute",top:0,left:0,width:"max-content"}}
                 ref={el => {
                   if (el) previewLabels.current.set(room.clientKey, el);
                   else previewLabels.current.delete(room.clientKey);

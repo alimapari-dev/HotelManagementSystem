@@ -17,6 +17,7 @@ import {
   getWalls,
 } from "../utils/roomGeometry.js";
 import { useRoomSocket } from "../utils/useRoomSocket.js";
+import { useVisibleClock } from "../utils/useVisibleClock.js";
 
 const OwnerRoomScene = lazy(() => import("../components/OwnerRoomScene.jsx"));
 
@@ -27,6 +28,11 @@ function formatElapsed(ms) {
   const secs = totalSec % 60;
   const pad = (n) => String(n).padStart(2, "0");
   return hrs > 0 ? `${hrs}:${pad(mins)}:${pad(secs)}` : `${pad(mins)}:${pad(secs)}`;
+}
+
+function TicketElapsed({ ticket }) {
+  const now = useVisibleClock();
+  return formatElapsed(now - Date.parse(ticket.startedAt || ticket.createdAt));
 }
 
 function boxesOverlap(a, b) {
@@ -129,7 +135,6 @@ function Room3D({ adminView = false, onSummaryChange, overviewTitle }) {
   const [selectedIssue, setSelectedIssue] = useState(null);
   const [updatingStatus, setUpdatingStatus] = useState(false);
   const [resolvingId, setResolvingId] = useState(null);
-  const [nowMs, setNowMs] = useState(() => Date.now());
 
   const [showReportModal, setShowReportModal] = useState(false);
   const [reportRoomId, setReportRoomId] = useState("");
@@ -140,15 +145,6 @@ function Room3D({ adminView = false, onSummaryChange, overviewTitle }) {
 
   const [simulationRunning, setSimulationRunning] = useState(false);
   const [togglingSim, setTogglingSim] = useState(false);
-
-  const ticking = !adminView || issues.some(issue => issue.status !== "resolved" &&
-    (issue.room?._id || issue.room) === selectedRoomId);
-  useEffect(() => {
-    if (!ticking) return;
-    setNowMs(Date.now());
-    const timer = setInterval(() => { if (!document.hidden) setNowMs(Date.now()); }, 1000);
-    return () => clearInterval(timer);
-  }, [ticking]);
 
   const loadData = useCallback(
     async ({ silent = false } = {}) => {
@@ -523,7 +519,7 @@ function Room3D({ adminView = false, onSummaryChange, overviewTitle }) {
     activeId={selectedRoomId} select={setSelectedRoomId}
     changeStatus={handleStatusChange} updating={updatingStatus}
     resolve={handleResolveTicket} resolving={resolvingId}
-    elapsed={ticket => formatElapsed(nowMs - Date.parse(ticket.startedAt || ticket.createdAt))}
+    elapsed={ticket => <TicketElapsed ticket={ticket} />}
     reportForm={reportForm} report={id => {
       if (id) {
         setReportRoomId(id);
@@ -713,12 +709,7 @@ function Room3D({ adminView = false, onSummaryChange, overviewTitle }) {
                   <div className="room-3d-meta">
                     Status: {selectedIssue.status.replaceAll("_", " ")} · Elapsed:{" "}
                     <strong>
-                      {formatElapsed(
-                        nowMs -
-                          new Date(
-                            selectedIssue.startedAt || selectedIssue.createdAt,
-                          ).getTime(),
-                      )}
+                      <TicketElapsed ticket={selectedIssue} />
                     </strong>
                   </div>
                   <div className="room-3d-meta">
@@ -770,19 +761,13 @@ function Room3D({ adminView = false, onSummaryChange, overviewTitle }) {
                   ) : (
                     <ul className="room-3d-ticket-list">
                       {activeRoomIssues.map((ticket) => {
-                        const elapsed = formatElapsed(
-                          nowMs -
-                            new Date(
-                              ticket.startedAt || ticket.createdAt,
-                            ).getTime(),
-                        );
                         return (
                           <li key={ticket._id} className="room-3d-ticket-item">
                             <div>
                               <strong>{ticket.issue}</strong> ({ticket.category})
                               <div className="room-3d-meta">
                                 {ticket.status.replaceAll("_", " ")} · Timer:{" "}
-                                <code>{elapsed}</code>
+                                <code><TicketElapsed ticket={ticket} /></code>
                               </div>
                             </div>
                             {canResolve && !ticket.stay && (

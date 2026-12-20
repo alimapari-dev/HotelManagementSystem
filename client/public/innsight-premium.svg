@@ -1,0 +1,44 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="512" height="512" role="img" aria-labelledby="title desc">
+  <title id="title">InnSight</title>
+  <desc id="desc">A champagne-trimmed hotel and keyhole rising from an ice-blue and teal lotus.</desc>
+  <defs>
+    <linearGradient id="stone" x1="39" y1="30" x2="87" y2="99" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#245571"/><stop offset="1" stop-color="#103c49"/>
+    </linearGradient>
+    <linearGradient id="wings" x1="22" y1="48" x2="103" y2="93" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#bce7ff"/><stop offset=".48" stop-color="#78b8d6"/><stop offset="1" stop-color="#458f9e"/>
+    </linearGradient>
+    <linearGradient id="champagne" x1="35" y1="19" x2="90" y2="94" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#f1dfb7"/><stop offset=".5" stop-color="#d7bc83"/><stop offset="1" stop-color="#b9975f"/>
+    </linearGradient>
+    <linearGradient id="petal" x1="22" y1="68" x2="64" y2="116" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#bce7ff"/><stop offset=".48" stop-color="#78c6df"/><stop offset="1" stop-color="#268f97"/>
+    </linearGradient>
+    <linearGradient id="lotus" x1="12" y1="80" x2="64" y2="119" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#269ca2"/><stop offset="1" stop-color="#07575e"/>
+    </linearGradient>
+    <path id="star" d="m0-3.6 1.05 2.16 2.39.35-1.72 1.68.41 2.38L0 1.85l-2.13 1.12.41-2.38-1.72-1.68 2.39-.35Z"/>
+    <g id="petals">
+      <path d="M23 65C18 87 40 93 64 116 60 94 34 85 23 65Z" fill="url(#petal)"/>
+      <path d="M10 80C16 109 44 101 64 119 59 97 29 103 10 80Z" fill="url(#lotus)"/>
+      <path d="M10 80C23 99 48 96 64 119" fill="none" stroke="#b1e2de" stroke-opacity=".55" stroke-width="1.1" stroke-linecap="round"/>
+    </g>
+  </defs>
+  <g fill="url(#champagne)">
+    <use href="#star" x="40" y="20"/><use href="#star" x="52" y="15"/>
+    <use href="#star" transform="translate(64 12) scale(1.2)"/>
+    <use href="#star" x="76" y="15"/><use href="#star" x="88" y="20"/>
+  </g>
+  <path d="M25 50H44V92H25ZM84 50H103V92H84Z" fill="url(#wings)" stroke="#c8e8e6" stroke-width="1.3" stroke-linejoin="round"/>
+  <path d="M24 49H45M83 49H104" stroke="url(#champagne)" stroke-width="3" stroke-linecap="round"/>
+  <path d="M43 96V39H50V32H57V26H71V32H78V39H85V96Z" fill="url(#stone)" stroke="url(#champagne)" stroke-width="2.4" stroke-linejoin="round"/>
+  <g fill="#f0f8f8">
+    <rect x="31" y="58" width="5" height="8" rx="1"/><rect x="31" y="73" width="5" height="8" rx="1"/>
+    <rect x="92" y="58" width="5" height="8" rx="1"/><rect x="92" y="73" width="5" height="8" rx="1"/>
+  </g>
+  <path d="M51 44V61M77 44V61" stroke="url(#champagne)" stroke-width="2" stroke-linecap="round"/>
+  <path d="M61.5 49.2a4.1 4.1 0 1 1 5 0l1.6 7.3h-8.2Z" fill="url(#champagne)"/>
+  <path d="M50 96V79a14 14 0 0 1 28 0v17" fill="#eaf7f5" stroke="url(#champagne)" stroke-width="3"/>
+  <path d="M64 68V96M51 80H77" fill="none" stroke="#31727a" stroke-width="1.8"/>
+  <use href="#petals"/><use href="#petals" transform="translate(128 0) scale(-1 1)"/>
+</svg>

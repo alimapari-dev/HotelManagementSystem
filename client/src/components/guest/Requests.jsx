@@ -1,6 +1,7 @@
+import { useVisibleClock } from "../../utils/useVisibleClock.js";
 import { suggestedRequest } from "../../../../shared/guestRequestClassifier.js";
 import Dictation from "./Dictation.jsx";
-import { useEffect, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { slaText } from "../../utils/operationsTime.js";
 import { Check, Plus } from "lucide-react";
@@ -200,14 +201,8 @@ function PrivateComplaint({ ticket, items, post, offline }) {
 }
 
 export function Tickets({ home, post, offline }) {
-  const [localTime, setNow] = useState(Date.now);
-  const now = localTime + home.clockOffset;
   const active = home.tickets.some((t) => t.status !== "resolved");
-  useEffect(() => {
-    if (!active) return;
-    const timer = setInterval(() => setNow(Date.now()), 1000);
-    return () => clearInterval(timer);
-  }, [active]);
+  const now = useVisibleClock(active) + home.clockOffset;
   return (
     <>
       <div className="lr-eyebrow">{home.room.name}</div>

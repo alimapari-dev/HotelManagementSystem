@@ -232,7 +232,7 @@ export function furnish(kit, plan, chair) {
       round("black", front, 1.39, z, 0.068, 0.829, 1.45);
       if (!kit.m.display) kit.material("display", { map: kit.m.city.map, color: 0x53767b }, true);
       panel("display", front + direction * 0.035, 1.39, z, 1.4, 0.787, ry);
-      g.print("Grand Hyatt", front + direction * 0.04, 1.407, z, 1.04, 0.148, ry);
+      g.print("InnSight", front + direction * 0.04, 1.407, z, 1.04, 0.148, ry);
       g.print("M U M B A I", front + direction * 0.041, 1.305, z, 0.335, 0.04, ry);
       round("iron", x + direction * 0.34, 0.499, z, 0.106, 0.101, 0.77);
       round("black", x + direction * 0.415, 0.462, z - 0.415, 0.071, 0.027, 0.18, 0.24);

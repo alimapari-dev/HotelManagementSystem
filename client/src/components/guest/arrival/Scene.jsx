@@ -4,7 +4,7 @@ import { Environment, useEnvironment, useGLTF, useTexture } from "@react-three/d
 import { renderBudget, roomBudget, sampleBudget } from "./quality.js";
 import { polishedStone } from "./courtMaterials.js";
 import * as T from "three";
-import { cameraAt, ease, lensAspect, SKY_END, skyAt } from "./path.js";
+import { createCameraPath, ease, lensAspect, SKY_END } from "./path.js";
 import Flight from "./Flight.jsx";
 import { finishes, studio } from "./studio.js";
 import { arrivalCourt } from "./exterior.js";
@@ -14,7 +14,13 @@ import { interiorView } from "./interiorView.js";
 import { chandelier } from "./chandelier.js";
 import { RoomMarkers } from "./RoomMarkers.jsx";
 
-const Suite = lazy(() => import("./Suite.jsx"));
+const Suite = lazy(() => {
+  useGLTF.preload("/assets/arrival/packed/salon.glb");
+  useLoader.preload(T.TextureLoader, "/assets/arrival/city.webp");
+  useTexture.preload(["diff", "nor_gl", "arm"].map(id => "/assets/hotel/oak-" + id + ".jpg"));
+  useGLTF.preload("/assets/hotel/furniture.glb");
+  return import("./Suite.jsx");
+});
 
 const textures = [
   "daybreak",
@@ -40,19 +46,7 @@ const small = new Set(["calacatta", "grove", "runner", "cloud", "cloudbank", "co
   "flats", "heliconia", "interiors", "jasmine", "orchid", "outlook", "palm", "rain", "treetops"]);
 const urls = textures.map(id => "/assets/arrival/" + (compact && small.has(id) ? "compact/" : "") + id + ".webp");
 const environment = compact ? "/assets/arrival/compact/sunrise.hdr" : "/assets/hotel/sunrise.hdr";
-// Preload in parallel, but only upload the variants actually sampled. The
-// studio builds sRGB textures with their own wrapping from the same sources.
-useLoader.preload(T.TextureLoader, urls);
-useEnvironment.preload({ files: environment });
 const models = ["oasis", "court-lantern", "lounge"].map(id => "/assets/arrival/packed/" + id + ".glb");
-for (const url of models) useGLTF.preload(url);
-
-function preloadSuite() {
-  useGLTF.preload("/assets/arrival/packed/salon.glb");
-  useLoader.preload(T.TextureLoader, "/assets/arrival/city.webp");
-  useTexture.preload(["diff", "nor_gl", "arm"].map(id => "/assets/hotel/oak-" + id + ".jpg"));
-  useGLTF.preload("/assets/hotel/furniture.glb");
-}
 class Recovery extends Component {
   state = { failed: false };
   static getDerivedStateFromError() {
@@ -73,6 +67,15 @@ function Building({ motion, plan, view, number, active, pins, pinLayer, onReady,
   const { scene: salon } = useGLTF(models[2]);
   const { invalidate, advance, gl, scene, camera, size } = useThree();
   const timing = useRef({});
+  const [suiteRequested, setSuiteRequested] = useState(() => !!plan && motion.p >= 0.61);
+  useLayoutEffect(() => {
+    const rail = gl.domElement.closest(".mh-stage").offsetLeft;
+    const stats = timing.current;
+    stats.rail = rail;
+    stats.cameraPath = createCameraPath(lensAspect(size.width, size.height, rail), view || undefined);
+    stats.cameraPose = [];
+    invalidate();
+  }, [gl, size.width, size.height, view, invalidate]);
   const world = useMemo(() => {
     const kit = studio(maps, true);
     const court = arrivalCourt(kit, lantern, oasis);
@@ -138,7 +141,6 @@ function Building({ motion, plan, view, number, active, pins, pinLayer, onReady,
     sun.current.shadow.camera.layers.enable(1);
     // Reveal the navigation by shifting the optical centre. Keep the canvas
     // full bleed so no blank strip can appear between the sky and the building.
-    timing.current.rail = gl.domElement.closest(".mh-stage").offsetLeft;
     const { width, height } = size;
     const budget = renderBudget(width, height, window.devicePixelRatio || 1, compact,
       Math.min(gl.capabilities.maxTextureSize, gl.getContext().getParameter(gl.getContext().MAX_RENDERBUFFER_SIZE)));
@@ -219,10 +221,7 @@ function Building({ motion, plan, view, number, active, pins, pinLayer, onReady,
     }
     // Do not compete with the cloud pass for decode time or transfer a
     // private room's shared furniture until the guest reaches the corridor.
-    if (!stats.preloaded && (plan || (p >= 0.61 && !navigator.connection?.saveData))) {
-      stats.preloaded = true;
-      preloadSuite();
-    }
+    if (plan && !suiteRequested && p >= 0.61) setSuiteRequested(true);
     const dusk = 0.73 + 0.08 * ease(0.16, 0.36, p);
     world.dusk.value = dusk;
     // A first draw beneath the opaque sky compiles the reflected variants of
@@ -233,7 +232,8 @@ function Building({ motion, plan, view, number, active, pins, pinLayer, onReady,
     mirror.visible = warmup || mirror.material.uniforms.strength.value > 0;
     mirror.userData.constrained = stats.busy && !warmup &&
       (stats.constrained || stats.level >= 2 || motion.interval < 10);
-    const rail = stats.rail * (p >= SKY_END ? 1 : skyAt(p).rail);
+    const rail = stats.rail * (p >= SKY_END ? 1 : ease(.146, SKY_END, p));
+    stats.railOffset = rail;
     // Do not shade pixels behind the opaque sidebar. Leave two pixels of
     // overlap to cover the subpixel CSS translation of its leading edge.
     const crop = Math.max(0, Math.floor(rail) - 2);
@@ -241,13 +241,7 @@ function Building({ motion, plan, view, number, active, pins, pinLayer, onReady,
     if (crop) gl.setScissor(crop, 0, size.width - crop, size.height);
     // A sliding rail shifts the principal point only. Recomputing the lens
     // from the animated width made tablet views zoom out mid-descent.
-    const pose = cameraAt(
-      p,
-      lensAspect(size.width, size.height, stats.rail),
-      view || undefined,
-      motion.orbit,
-      motion.tilt,
-    );
+    const pose = stats.cameraPath(p, motion.orbit, motion.tilt, stats.cameraPose);
     camera.position.fromArray(pose);
     camera.lookAt(pose[3], pose[4], pose[5]);
     const wet = view?.key === "washroom";
@@ -414,7 +408,7 @@ function Building({ motion, plan, view, number, active, pins, pinLayer, onReady,
       ].map((o) => (
         <primitive key={o.uuid} object={o} />
       ))}
-      {plan && (
+      {plan && suiteRequested && (
         <Suspense fallback={null}>
           <Suite maps={maps} plan={plan} view={view} motion={motion} active={active && pins} pinLayer={pinLayer} />
         </Suspense>
@@ -465,15 +459,19 @@ export default function Scene(props) {
           style={{ pointerEvents: props.canLook || props.active ? "auto" : "none" }}
           shadows="soft"
           frameloop="demand"
+          resize={{ scroll: false }}
           dpr={dpr}
           gl={{
             antialias: false,
             powerPreference: "high-performance",
             toneMapping: T.ACESFilmicToneMapping,
           }}
-          onCreated={({ gl }) =>
-            gl.domElement.addEventListener("webglcontextlost", props.onFallback, { once: true })
-          }
+          onCreated={({ gl }) => {
+            gl.domElement.addEventListener("webglcontextlost", props.onFallback, { once: true });
+            useLoader.preload(T.TextureLoader, urls);
+            useEnvironment.preload({ files: environment });
+            for (const url of models) useGLTF.preload(url);
+          }}
           camera={{ position: [0, 50, 110], near: 0.035, far: 860 }}
         >
           <Suspense fallback={null}>

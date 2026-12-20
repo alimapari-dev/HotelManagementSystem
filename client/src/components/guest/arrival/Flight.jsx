@@ -1,6 +1,6 @@
 import { useMemo, useRef } from "react";
 import { useFrame } from "@react-three/fiber";
-import { ease, skyAt } from "./path.js";
+import { ease } from "./path.js";
 
 // The two photographic layers straddle the geometry. Both sample untagged
 // display-referred WebPs so the first frame matches the CSS loading image.
@@ -183,7 +183,7 @@ export default function Flight({ motion, timing, maps }) {
       mesh.material.uniforms.aspect.value = size.width / size.height;
     }
     const sky = skyline.current.material.uniforms;
-    sky.centre.value = 0.5 + (0.5 * timing.current.rail * skyAt(p).rail) / size.width;
+    sky.centre.value = 0.5 + (0.5 * timing.current.railOffset) / size.width;
     clouds.current.material.uniforms.centre.value = sky.centre.value;
     sky.altitude.value = camera.position.y;
     sky.lens.value = 2 / camera.projectionMatrix.elements[5];

@@ -75,22 +75,27 @@ void main(){
     result=vec4(mix(color,vec3(1.),stripe(r,.11)),min(1.,stripe(r,.08)+.68*exp(-r*7.)));
   }else if(kind==9){
     // Glazed facades, with reflections anchored in world space during orbit.
-    float warm=step(.68,color.r);
+    float warm=smoothstep(.025,.14,color.r-color.b);
     float folds=cos(uv.x*75.)*smoothstep(16.,38.,1./pixel.x);
     float curtain=mix(.54+.11*folds,1.,smoothstep(.14,.25,edge.x));
     float edgeShade=.57+.43*smoothstep(.0,.19,edge.y);
     float skyline=fract(world.x*.105+world.y*.135+.12*uv.y+orbit.y*.17);
     float reflection=.19*stripe(skyline-.35,.18)+.11*stripe(skyline-.61,.035);
-    float glow=.55+.45*uv.y+.29*stripe(uv.y-.78,.21);
-    vec3 pane=color*mix(.49+.38*uv.y,curtain*glow,warm);
-    pane+=warm*vec3(.38,.24,.10)*stripe(length(uv-vec2(.68,.64)),.25);
-    pane+=vec3(.67,.84,1.)*reflection;
-    pane*=edgeShade*smoothstep(.0,.06,edge.y);
-    result=vec4(pane+.08*stripe(border,1.),1.);
+    // The curtain meets the glass at its edges. The light farther inside
+    // shifts slightly behind the mullion as the viewer orbits.
+    float lampX=.59+.12*orbit.y;
+    vec2 lamp=(uv-vec2(lampX,.63))*vec2(1.8,1.);
+    float glow=exp(-9.*dot(lamp,lamp));
+    float sky=smoothstep(.23,.82,uv.y+.13*sin(world.x+world.y+.4*orbit.y));
+    vec3 exterior=color*(.48+.33*sky)+vec3(.08,.13,.16)*sky;
+    vec3 interior=color*curtain*(.60+.17*uv.y)+vec3(.34,.20,.07)*glow;
+    vec3 pane=mix(exterior,interior,warm)+vec3(.67,.84,1.)*reflection*.65;
+    float overhang=1.-.25*smoothstep(.81,1.,uv.y);
+    result=vec4(pane*edgeShade*overhang+.045*stripe(border,1.),1.);
   }else if(kind==10){
     float reflection=.12*stripe(fract(world.x*.27+world.y*.18+orbit.y*.25)-.55,.25);
     float joint=stripe(fract(uv.x*7.+.5)-.5,.025)*smoothstep(50.,130.,1./pixel.x);
-    result=vec4(color*(.68+.94*uv.y)+reflection+.08*stripe(border,1.2)-.09*joint,1.);
+    result=vec4(color*(.63+.47*uv.y)+reflection+.12*stripe(border,1.2)-.08*joint,1.);
   }else if(kind==11){
     // Piped seams and soft shading on linen and cushions.
     vec2 p=2.*uv-1.;
@@ -101,6 +106,11 @@ void main(){
   }else if(kind==12){
     float wash=stripe(uv.x+uv.y*.35-.48,.34);
     result=vec4(color*(.72+.52*uv.y)+vec3(.15,.22,.27)*wash,1.);
+  }else if(kind==13){
+    // Honed stone has broad tonal variation and a narrow eased edge.
+    float vein=sin(world.y*18.+1.4*sin(world.x*3.+world.y));
+    float finish=.016*vein*smoothstep(18.,65.,origin.z);
+    result=vec4(color*(.96+finish-.035*uv.y)+.035*stripe(border,1.2),1.);
   }else{
     result=vec4(color,.94);
   }
@@ -120,9 +130,10 @@ export function buildMesh(layout, selected, alerts, palette) {
   for (const room of layout.rooms) {
     if (room.summaryType) {
       const alarm = Boolean(alerts.get(room._id)?.length);
-      for (const {pts,rgb,side,material} of propertyMesh(room,alarm,palette)) {
+      for (const {pts,rgb,side,material,color:finish} of propertyMesh(room,alarm,palette)) {
         const color = side >= 0 && side%2 ? rgb.map(v=>v*.80) : rgb;
-        const kind = material==="window" ? PANE : material==="rail" ? RAIL : side<0 ? TOP : SIDE;
+        const stoneTop = palette && side<0 && (finish===palette.limestone || finish===palette.cream);
+        const kind = material==="window" ? PANE : material==="rail" ? RAIL : stoneTop ? 13 : side<0 ? TOP : SIDE;
         quad(solids,pts.map(p=>point(p,p.z)),color,kind);
       }
       const base = room.points.map(p=>point({x:p.x+(p.x<room.points[1].x ? -1.55 : 1.55),

@@ -127,7 +127,7 @@ export function hotel(front, portico, trees, court = front, rearWings = front) {
     box("slate", x, 26.84, -0.28, wingWidth + 0.07, 0.14, 0.43);
     if (s < 0) {
       box("darkBronze", -65.4, 26.14, -0.05, 17.65, 1.33, 0.16);
-      g.print("GRAND HYATT", -65.4, 26.14, 0.061, 16.4, 1.85);
+      g.print("InnSight", -65.4, 26.14, 0.061, 16.4, 1.85);
     }
     flatRoof(g, x, -10, wingWidth, 19, 26.38, false);
     g.panel("roofSurface", x, 26.415, -10, wingWidth - 1, 18, 0, -Math.PI / 2);

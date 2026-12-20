@@ -5,6 +5,8 @@ import { useAuth } from "../utils/auth.jsx";
 import { isOwnerTool } from "./OwnerNavigation.jsx";
 import { hotelPalette, ThemeToggle, useHotelTheme } from "./HotelTheme.jsx";
 
+import HotelBrand from "./HotelBrand.jsx";
+
 const labels = {
   dashboard: "Dashboard", map: "Live map", tickets: "Tickets", staff: "Staff",
   guests: "Guests", rooms: "Rooms", dining: "Dining", catalog: "Catalog", "guest-map": "Guest tour",
@@ -27,7 +29,7 @@ export default function AdminShell({ navItems, ownerConsole, ownerPage, onLogout
   const theme = ownerConsole ? (ownerDark ? "dark" : "light") : managerTheme;
   const adminTheme = hotelPalette(theme);
   const toggle = (name) => setMenu(menu === name ? "" : name);
-  const initials = user.name?.split(/\s+/).slice(0, 2).map(word => word[0]).join("") || "GH";
+  const initials = user.name?.split(/\s+/).slice(0, 2).map(word => word[0]).join("") || "IS";
 
   function toggleOwnerTheme() {
     const next = !ownerDark;
@@ -52,7 +54,7 @@ export default function AdminShell({ navItems, ownerConsole, ownerPage, onLogout
         {menu === "nav" ? <X /> : <Menu />}
       </button>}
       <Link className="admin-brand" to={ownerConsole ? "/super-admin/dashboard"
-        : "/admin" + (role === "chef" ? "/dining" : ["housekeeping", "maintenance"].includes(role) ? "/staff" : "/dashboard")}>Hotel overview</Link>
+        : "/admin" + (role === "chef" ? "/dining" : ["housekeeping", "maintenance"].includes(role) ? "/staff" : "/dashboard")} title="InnSight hotel overview"><HotelBrand /></Link>
       {showNavigation && <nav aria-label={ownerConsole ? "Super admin navigation" : "Admin navigation"} className={menu === "nav" ? "open" : ""}>
         {navItems.map(({ to, Icon, label }) => <NavLink key={to} to={to} title={label} onClick={() => setMenu("")}>
           <Icon size={16} aria-hidden="true"/>{!["admin", "super_admin"].includes(role) && to === "/admin/staff" ? "Tasks" : labels[to.split("/").pop()]}

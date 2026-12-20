@@ -1,8 +1,10 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
-import { ArrowRight, KeyRound } from "lucide-react";
+import { ArrowRight } from "lucide-react";
 import { useAuth } from "../../../utils/auth.jsx";
 import { getApiErrorMessage } from "../../../utils/api.js";
+import HotelBrand from "../../HotelBrand.jsx";
+
 export default function DoorLogin({ number }) {
   const { guestLogin, isAuthenticated, logout, homeRoute } = useAuth();
   const [busy, setBusy] = useState(false);
@@ -29,9 +31,7 @@ export default function DoorLogin({ number }) {
   return (
     <div className="ga mh-checkin">
       <section className="ga-card">
-        <span className="ga-icon">
-          <KeyRound />
-        </span>
+        <HotelBrand />
         {isAuthenticated ? (
           <>
             <h1>You are signed in as staff</h1>

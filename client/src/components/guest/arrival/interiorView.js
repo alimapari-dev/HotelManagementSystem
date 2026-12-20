@@ -34,20 +34,24 @@ export function interiorView(root) {
     for (const { mesh, objects, bounds, original, order } of batches) {
       if (!mesh.visible) continue;
       const buffer = mesh.instanceMatrix;
-      let n = 0, dirty = false;
+      let n = 0, firstChanged = -1, lastChanged = -1;
       if (view.intersectsBox(bounds)) {
         for (let i = 0; i < objects.length; i++) {
           if (!view.intersectsBox(objects[i])) continue;
           if (order[n] !== i) {
             order[n] = i;
             for (let k = 0; k < 16; k++) buffer.array[n * 16 + k] = original[i * 16 + k];
-            dirty = true;
+            if (firstChanged < 0) firstChanged = n;
+            lastChanged = n;
           }
           n++;
         }
       }
       mesh.count = n;
-      if (dirty) buffer.needsUpdate = true;
+      if (firstChanged >= 0) {
+        buffer.addUpdateRange(firstChanged * 16, (lastChanged - firstChanged + 1) * 16);
+        buffer.needsUpdate = true;
+      }
     }
   };
 }

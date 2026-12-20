@@ -1,6 +1,23 @@
-import { Canvas } from "@react-three/fiber";
+import { useLayoutEffect, useRef } from "react";
+import { Canvas, useThree } from "@react-three/fiber";
 import { OrbitControls } from "@react-three/drei";
 import RoomMesh, { getRoomBounds } from "./RoomMesh.jsx";
+
+function PreviewOrbit({ span, height }) {
+  const controls = useRef(null);
+  const camera = useThree(state => state.camera);
+  const invalidate = useThree(state => state.invalidate);
+  useLayoutEffect(() => {
+    camera.position.set(0.77 * span, 1.47 * span, span);
+    camera.far = span * 25;
+    camera.updateProjectionMatrix();
+    controls.current.target.set(0, height * 0.4, 0);
+    controls.current.update();
+    invalidate();
+  }, [camera, height, span, invalidate]);
+  return <OrbitControls ref={controls} makeDefault minDistance={span * 0.45}
+    maxDistance={span * 4} maxPolarAngle={Math.PI * 0.485} />;
+}
 
 export default function SuitePreview({ room, active = false }) {
   const { width, depth, cx, cz } = getRoomBounds(room);
@@ -10,9 +27,8 @@ export default function SuitePreview({ room, active = false }) {
     <Canvas
       frameloop="demand"
       dpr={[1, 1.5]}
-      key={span}
       fallback={<p>3D needs WebGL. You can continue editing the plan.</p>}
-      camera={{ position: [0.77 * span, 1.47 * span, span], fov: 47, near: 0.01, far: span * 25 }}
+      camera={{ fov: 47, near: 0.01 }}
     >
       <color attach="background" args={["#112b36"]} />
       <ambientLight intensity={1.45} />
@@ -35,13 +51,7 @@ export default function SuitePreview({ room, active = false }) {
             </mesh>
           </group>
         ))}
-      <OrbitControls
-        target={[0, h * 0.4, 0]}
-        minDistance={span * 0.45}
-        maxDistance={span * 4}
-        makeDefault
-        maxPolarAngle={Math.PI * 0.485}
-      />
+      <PreviewOrbit span={span} height={h} />
     </Canvas>
   );
 }

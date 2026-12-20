@@ -107,7 +107,7 @@ export function Arrival({ room, stay, role, home, wifi, ticket, run, time, open,
             <h3>
               Welcome to
               <br />
-              Grand Horizon
+              InnSight
             </h3>
             <label>
               Room number

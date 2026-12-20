@@ -27,8 +27,7 @@ function Wing({ x, y, width, depth, floors, tower = false }) {
               <g key={i} transform={`translate(4 ${trim + i * 14})`}>
                 {Array.from({ length: columns }, (_, j) => (
                   <rect key={j} x={j * pane + 1} width={pane - 3} height="9" rx=".6"
-                    fill="url(#orb-window)" className={(i + 2 * j) % 4 ? "orb-window" : ""}
-                    style={{ "--light": `${1.65 + (floors - i) * .14 + j * .08}s` }} />
+                    fill={(i + 2 * j) % 4 === 1 ? "url(#orb-light)" : "url(#orb-window)"} />
                 ))}
                 <path d={`M-3 10 H${width - 5}`} stroke="white" strokeWidth="1.5" />
               </g>

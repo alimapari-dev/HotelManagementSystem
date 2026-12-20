@@ -1,9 +1,10 @@
 import { useEffect, useRef, useState } from "react";
-import { ArrowLeft, ArrowRight, Building2, ChevronDown, Expand, Minimize, Pencil, X } from "lucide-react";
+import { ArrowLeft, ArrowRight, ChevronDown, Expand, Minimize, Pencil, X } from "lucide-react";
 import { useRehearsal } from "./rehearsal.js";
 import { Arrival, Dispatch } from "./Service.jsx";
 import { Suite, Explore, Dining } from "./Property.jsx";
 import { Owner, Pilot, Roadmap, Roles, Timeline } from "./Story.jsx";
+import HotelBrand from "../components/HotelBrand.jsx";
 import "./showcase.css";
 
 const scenes = [
@@ -24,7 +25,7 @@ const scenes = [
 function Cover({ names, edit, go }) {
   return (
     <div className="sp-cover">
-      <div className="sp-kicker">Hotel Management System</div>
+      <div className="sp-kicker">InnSight · Hotel Management</div>
       <h1>
         Where did the
         <br />
@@ -90,8 +91,7 @@ export default function Showcase() {
     <main ref={group} className={"pitch scene-" + index}>
       <div className="sp-top">
         <button className="sp-brand" onClick={() => go(0)}>
-          <Building2 />
-          {names[0] || "Hotel Management System"}
+          <HotelBrand />
         </button>
         <button onClick={() => menu.current.showModal()} aria-label="Choose visual">
           <b>{num}</b> {title} <ChevronDown size={17} />

@@ -25,6 +25,7 @@ export default function OwnerRoomScene({ cameraPos, roomId, visibleLayout, activ
     <div style={{position:"relative", height:"100%", isolation:"isolate", overflow:"hidden"}}>
       <Canvas
         frameloop="demand"
+        dpr={[1, 1.5]}
         shadows
         style={{ isolation: "isolate" }}
         camera={{ position: cameraPos, fov: 45 }}
@@ -47,7 +48,7 @@ export default function OwnerRoomScene({ cameraPos, roomId, visibleLayout, activ
           target={[0, roomId ? (Number(activeRoom?.wallHeight) || 3) / 2 : 2, 0]}
         />
       </Canvas>
-      {items.map(item => <div key={item.room._id} style={{position:"absolute", width:"max-content"}}
+      {items.map(item => <div key={item.room._id} style={{position:"absolute", top:0, left:0, width:"max-content"}}
         ref={el => {
           if (el) labels.current.set(item.room._id, el);
           else labels.current.delete(item.room._id);

@@ -283,10 +283,8 @@
 .access-hotel { width: 23.6%; left: 20.7%; top: 44%; }
 .orb-building { width: 100%; height: 100%; position: relative; }
 .orb-wing { animation: access-rise .8s var(--rise) cubic-bezier(.2,.75,.15,1) backwards; }
-.orb-window { animation: access-light 6s var(--light) ease-in-out infinite; }
 @keyframes access-turn { to { transform: rotate(360deg); } }
 @keyframes access-rise { from { transform: translateY(155px); } }
-@keyframes access-light { 0%, 58%, 100% { fill: #2862a6; } 8%, 48% { fill: #ffe7a5; } }
 @keyframes access-float {
   0%, 100% { translate: 0 0; }
   50% { translate: 0 -3%; }
@@ -296,17 +294,12 @@
 .access-small { animation-delay: .52s, -1s; }
 .access-large { animation-delay: .26s, -2s; }
 
-/* The wave covers the card before the scene flips. The next side then opens
-   from a shallow S-curve into the large, rounded blue panel. */
+/* Grow the same painted wave to cover the card while the role switches. */
 @keyframes access-open {
-  0% { d: path("M-10 -10 H1060 C1010 145 1040 445 1090 530 C1170 700 1060 790 -10 790 Z"); }
-  46% { d: path("M-10 -10 H440 C520 217 427 278 470 454 C498 558 420 601 -10 770 Z"); }
-  77% { d: path("M-10 -10 H465 C550 191 461 429 282 514 C162 571 144 620 -10 640 Z"); }
+  from { transform: scale(3.5, 1.8); }
 }
 @keyframes access-cover {
-  0%, 16% { d: path("M-10 -10 H459 C540 183 469 406 284 500 C197 546 91 559 -10 566 Z"); }
-  62% { d: path("M-10 -10 H790 C550 223 709 435 1010 518 C1190 675 1050 760 -10 760 Z"); }
-  100% { d: path("M-10 -10 H1060 C1010 145 1040 445 1090 530 C1170 700 1060 790 -10 790 Z"); }
+  to { transform: scale(3.5, 1.8); }
 }
 @keyframes access-in { from { opacity: 0; transform: translateY(13px); } }
 @keyframes access-out { to { opacity: 0; transform: translateY(-10px); } }

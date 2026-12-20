@@ -74,7 +74,9 @@ const MapViewport = memo(function MapViewport({ layout, activeId, select, alerts
       return <button key={room._id} className={"map-tag" + (count ? " has-ticket" : "")} data-room={room._id} aria-pressed={room._id===activeId}
         ref={el=>{ if(el) tags.current.set(room._id,el); else tags.current.delete(room._id); }}
         title={room.name+" · "+(room.summaryType ? plural(room.roomCount,"room") : status.label)} onClick={()=>select(room._id)}>
-        <i style={{background:count ? "#ff5061" : room.summaryType ? palette.selected : status.color}}/>{floor==="all" && <small>F{room.floor}</small>}
+        {room.summaryType === "building" ? <Building2 size={13} aria-hidden="true"/> :
+          room.summaryType === "floor" ? <Layers size={13} aria-hidden="true"/> :
+          <i style={{background:count ? "#ff5061" : status.color}}/>}{floor==="all" && <small>F{room.floor}</small>}
         <span>{room.name}</span>{count>0 && <b>{count}</b>}
       </button>;
     })}

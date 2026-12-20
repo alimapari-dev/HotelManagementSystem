@@ -396,7 +396,9 @@ body:has(.hotel-map.expanded) { overflow: hidden; }
   .portal-admin .property-pulse { animation:property-alert 1.9s ease-in-out infinite; }
   .portal-admin .map-tag.has-ticket i { animation:property-beacon 1.9s ease-in-out infinite; }
 }
-@keyframes property-alert { 0%,100% { opacity:.025; } 45% { opacity:.24; } 62% { opacity:.095; } 73% { opacity:.17; } }
+@keyframes property-alert { 0%,100% { opacity:.025; } 50% { opacity:.105; } }
+.portal-admin .map-tag > svg { flex: none; }
+.portal-admin .glass-viewport .map-tag:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
 @keyframes property-beacon { 0%,100% { transform:scale(.88); opacity:.65; } 45%,73% { transform:scale(1.25); opacity:1; } }
 @media(max-width:1220px) {
   .portal-admin .property-filters { position:static; transform:none; }

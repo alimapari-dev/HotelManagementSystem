@@ -1,3 +1,4 @@
+import { useVisibleClock } from "../utils/useVisibleClock.js";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { ClipboardList, Inbox, UserCheck } from "lucide-react";
@@ -34,11 +35,7 @@ export default function AdminStaff({ portal = "admin" }) {
   const [tasks, setTasks] = useState([]);
   const [deptFilter, setDeptFilter] = useState("all");
   const [progress, setProgress] = useState({});
-  const [now, setNow] = useState(Date.now);
-  useEffect(() => {
-    const timer = setInterval(() => setNow(Date.now()), 1000);
-    return () => clearInterval(timer);
-  }, []);
+  const now = useVisibleClock(tasks.some(t => !t.resolvedAt));
   const alertText = ticket => [ticket.location?.name, ticket.issue, ticket.priority || ticket.severity,
     slaText(ticket, Date.now())].join(" · ");
   const [resolution, setResolution] = useState({});
