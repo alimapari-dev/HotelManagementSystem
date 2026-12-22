@@ -1,5 +1,7 @@
 import * as T from "three";
-import { greenery, painted } from "./studio.js";
+import { bearing, streetPoint } from "./avenue.js";
+import { cityTraffic } from "./traffic.js";
+import { greenery } from "./studio.js";
 
 // Only the distant horizon is photographic. Nearby flats use a facade atlas
 // sized by floor count, so balconies and roof parapets move in perspective.
@@ -12,7 +14,7 @@ function masonry(studio) {
     vertexShader: `
       varying vec3 point, n;
       varying vec2 face;
-      varying float hue;
+      varying float hue, haze;
       void main() {
         vec4 p=instanceMatrix*vec4(position,1.);
         point=p.xyz;
@@ -21,30 +23,40 @@ function masonry(studio) {
         vec2 span=normal.y>.5 ? scale.xz : vec2(abs(normal.x)>.5 ? scale.z : scale.x,scale.y);
         face=uv * span;
         hue=fract(sin(dot(instanceMatrix[3].xz, vec2(1.173,4.47)))*312.4);
+        haze=smoothstep(80.,490.,length(cameraPosition-p.xyz));
         gl_Position=projectionMatrix*viewMatrix*p;
       }`,
     fragmentShader: `
       varying vec3 point, n;
       varying vec2 face;
-      varying float hue;
+      varying float hue, haze;
       uniform sampler2D walls, services;
       void main() {
         vec3 tint=mix(vec3(.89,.80,.65),vec3(.72,.93,1.2),hue);
-        vec3 wall=texture2D(walls,face/vec2(25.,23.)+vec2(hue,0.)).rgb;
-        vec3 top=texture2D(services,face/21.+hue*.34).rgb;
+        vec3 paint;
+        if(n.y>.6) paint=texture2D(services,face/21.+hue*.34).rgb*(.69+.66*hue);
+        else {
+          // Match the seven storeys of the atlas to the projecting balconies.
+          vec2 bay=face/vec2(25.,21.7)+vec2(hue,0.);
+          paint=tint*texture2D(walls,bay,-.35).rgb;
+          float shade=1.-smoothstep(.0,.23,1.-fract(face.y/3.1));
+          float flank=step(.52,abs(n.x));
+          paint*=1.-shade*.39-flank*.09;
+        }
         float sun=max(0.,dot(n,normalize(vec3(-.91,.79,.38))));
-        vec3 light=vec3(.21,.235,.31)+sun*vec3(1.06,.86,.64);
-        vec3 paint=mix(tint*wall,top*(.69+.66*hue),step(.6,n.y));
-        float range=length(cameraPosition-point);
-        float air=smoothstep(90.,545.,range);
+        vec3 light=vec3(.26,.294,.38)+sun*vec3(1.19,.96,.69);
         paint*=light*(.38+.62*smoothstep(6.,22.,point.y));
-        paint=mix(paint,vec3(.45,.5,.59),air*.56);
+        // Warm haze toward the sun, cooler in the shadow of the city.
+        vec3 air=mix(vec3(.43,.51,.63),vec3(.79,.63,.47),smoothstep(0.,204.,-point.x));
+        paint=mix(paint,air,haze*.21);
         gl_FragColor=vec4(paint,1.);
         #include <colorspace_fragment>
       }`,
     toneMapped: false,
   });
   studio.m.flats = material;
+  material.uniforms.walls.value.anisotropy = 4;
+  material.uniforms.services.value.anisotropy = 2;
 }
 
 function neighbourhood(studio, trees) {
@@ -70,6 +82,29 @@ function neighbourhood(studio, trees) {
         part("parapet", sign * w * 0.5, 0, h, 0.24, d, 0.51);
       }
       for (let i = 0; i < 2; i++) part("slate", w * 0.32, d * (i - 0.5) * 0.17, h + 0.58, 1.8, 1.52, 1.19);
+      if (Math.abs(x) < 185 && z > -225) {
+        // Offset the stair tower, working balconies, service risers and
+        // rooftop storage on each block. Keep the distant skyline cheaper.
+        const hand = Math.sin(x * 3 + z) < 0 ? -1 : 1;
+        const balcony = span * .85;
+        for (let y = 6.2; y < h * .96 - 1.9; y += 3.1) {
+          part("parapet", .17 * w, d * .5 + 2.52, y, balcony, 1.24, .185);
+          part("street", .17 * w, d * .5 + 3.05, y + .53, balcony, .15, .91);
+          part("parapet", .17 * w, d * .5 + 3.05, y + 1.03, balcony, .21, .096);
+          if (Math.cos(x+y) < -.2)
+            part("parapet", -w * .315, d * .5 + .37, y + .62, 1.25, .8, .78);
+        }
+        part("street", hand * (w / 2 + .083), d * .28, h * .49, .19, .49, h * .98);
+        const u = -.32 * w, v = .21 * hand * d;
+        const tx = x + u*c + v*s, tz = z - u*s + v*c;
+        part("street", u, v, h + .23, 2.48, 2.48, .49);
+        trees.cyl("slate", tx, h + 1.29, tz, 1.92, 1.67, 1.92);
+        trees.cyl("street", tx, h + 2.16, tz, 1.99, .13, 1.99);
+        if (Math.cos(z) < .2) {
+          part("slate", u + 1.3, v, h + 2.44, .095, .095, 4.89);
+          part("slate", u + 1.3, v, h + 4.22, 1.54, .079, .11);
+        }
+      }
     }
     foot(x + h * 0.42, z - h * 0.2, w * 1.85 + h, d * 1.8, 0.19);
   };
@@ -165,56 +200,6 @@ function neighbourhood(studio, trees) {
   }
 }
 
-// Bake the paint, weathering and dappled light into one road surface.
-// Narrow markings drawn as boxes would flicker in the aerial view.
-function avenue(studio) {
-  const crowns = studio.m.grove.map.image;
-  const asphalt = painted(
-    192,
-    3072,
-    (ctx, w, h) => {
-      ctx.fillStyle = "#646269";
-      ctx.fillRect(0, 0, w, h);
-      for (let i = 0; i < 4; i++) {
-        const lane = 12 + i * 44;
-        for (const offset of [8, 31]) {
-          const wear = ctx.createLinearGradient(lane + offset - 6, 0, lane + offset + 6, 0);
-          wear.addColorStop(0, "#48393100");
-          wear.addColorStop(0.5, "#312d354d");
-          wear.addColorStop(1, "#48393100");
-          ctx.fillStyle = wear;
-          ctx.fillRect(lane + offset - 6, 0, 12, h);
-        }
-      }
-      ctx.fillStyle = "#cac2b3";
-      for (const x of [5, 94, 98, 186]) ctx.fillRect(x, 0, 1.65, h);
-      for (const x of [50, 141]) {
-        for (let y = 5; y < h; y += 74) ctx.fillRect(x, y, 1.75, 32);
-      }
-      const map = ctx.getImageData(0, 0, w, h);
-      // Use the tree texture as a light mask along both shoulders.
-      for (let i = 0; i < h; i += 612) ctx.drawImage(crowns, -148, i, 510, 612);
-      const canopy = ctx.getImageData(0, 0, w, h).data;
-      let seed = 184;
-      for (let i = 0; i < map.data.length; i += 4) {
-        const x = (i / 4) % w,
-          y = Math.floor(i / (4 * w));
-        const edge = Math.abs((2 * x) / w - 1);
-        const cast = Math.sin(y * 0.032 + x * 0.017) + Math.cos(y * 0.0081 - x * 0.021);
-        const shade = T.MathUtils.clamp(0.52 * edge + 0.29 * cast + 0.53 - canopy[i + 1] * 0.007, 0, 1);
-        const grain = 29 * ((seed = (seed * 16807) % 2147483647) / 2147483647 - 0.5);
-        for (let k = 0; k < 3; k++) {
-          map.data[i + k] = map.data[i + k] * (1.18 - 0.072 * k - shade * (0.65 - 0.12 * k)) + grain;
-        }
-      }
-      ctx.putImageData(map, 0, 0);
-    },
-    { willReadFrequently: true },
-  );
-  studio.owned.push(asphalt);
-  studio.material("asphalt", { map: asphalt, toneMapped: false }, true);
-}
-
 function road(g, x, z, width, length, angle, kerbs) {
   g.panel("asphalt", x, angle < 1 ? 0.048 : 0.063, z, width, length, angle, -Math.PI / 2);
   const c = Math.cos(angle),
@@ -223,57 +208,49 @@ function road(g, x, z, width, length, angle, kerbs) {
     const u = side * (width / 2 + 0.2),
       v = (start + end) / 2;
     g.box("street", x + u * c + v * s, 0.03, z - u * s + v * c, 0.43, 0.19, end - start, angle);
-  }
-}
-
-function saloon(g, x, z, a, color) {
-  const c = Math.cos(a),
-    s = Math.sin(a);
-  function piece(id, u, v, y, w, d, h, shape = g.box) {
-    shape(id, x + u * c + v * s, y, z - u * s + v * c, w, h, d, a);
-  }
-  g.foot(x + 0.32, z, 7.8, 3.5, 0.18);
-  piece(color, 0, 0, 0.64, 4.65, 1.83, 0.6, g.round);
-  piece("smoke", -0.22, 0, 0.94, 3.12, 1.67, 0.71, g.round);
-  piece(color, -0.23, 0, 1.31, 2.09, 1.55, 0.14, g.round);
-  piece(color, -0.32, 0, 1.07, 0.099, 1.69, 0.44);
-  for (const f of [-1, 1])
-    for (const side of [-1, 1]) {
-      const u = 1.41 * f;
-      for (const [id, r, offset, d] of [
-        ["black", 0.69, 0.83, 0.23],
-        ["pewter", 0.4, 0.96, 0.06],
-      ]) {
-        g.cyl(
-          id,
-          x + u * c + side * offset * s,
-          0.39,
-          z - u * s + side * offset * c,
-          r,
-          d,
-          r,
-          a,
-          Math.PI / 2,
-        );
-      }
-      piece(f === 1 ? "shade" : "velvet", 2.3 * f, side * 0.53, 0.79, 0.07, 0.57, 0.18);
+    if (angle !== bearing || x !== 0) continue;
+    const path = side * 7.41;
+    g.box("sidewalk", path * c + v * s, .036, z - path * s + v * c, 1.57, .234, end - start, angle);
+    // Individually painted kerbstones only along the main frontage.
+    const count = Math.ceil((end-start) / 1.15);
+    const pitch = (end-start) / count;
+    for (let i = 0; i < count; i++) {
+      const [cx, cz] = streetPoint(side * 6.53, start + (i+.5) * pitch);
+      g.box(i % 2 ? "kerbBlack" : "kerbGold", cx, .107, cz, .293, .18, pitch-.012, angle);
     }
+  }
 }
 
-export function parkland(studio) {
+export function parkland(studio, asphalt, court, models) {
   const g = studio.group({ distant: true });
   const { box } = g;
-  studio.material("turf", { map: studio.atlas("travertine", 8), color: 0x688143, roughness: 1 });
+  const turf = studio.material("turf", { map: studio.atlas("travertine", 44), color: 0x657349, roughness: 1 });
+  turf.userData.localFinish = true;
   studio.material("outfield", { map: studio.atlas("travertine", 3), color: 0x948152, roughness: 0.94 });
   box("turf", 0, -0.56, 25, 650, 0.8, 522);
   box("outfield", 105, -0.14, 2, 65, 0.13, 91, 0.17);
   neighbourhood(studio, g);
-  avenue(studio);
+  // The strip between the west access road and the apartment compound
+  // sits right at the edge of a widescreen frame.
+  for (let i = 0; i < 23; i++) {
+    const z = 32.5 - i * 3.7;
+    const x = -101 + .093 * (z + 59) - 5.63 * Math.abs(Math.sin(i * 1.75));
+    greenery(g, x, 0, z, 8.9 + 4.65 * Math.sin(i * 2.12), i + 2);
+    g.foot(x + 2, z, 13, 9);
+  }
+  studio.material("kerbGold", { color: 0xc3994f, toneMapped: false }, true);
+  studio.material("kerbBlack", { color: 0x29272a, toneMapped: false }, true);
+  studio.material("sidewalk", { map: studio.atlas("travertine", 11), color: 0x8a8074, toneMapped: false }, true);
+  studio.owned.push(asphalt);
+  studio.material("asphalt", { map: asphalt, toneMapped: false }, true);
+  // The painted asphalt is unlit. Catch the actual silhouettes of tyres,
+  // trees and lamp standards on a separate, transparent receiving surface.
+  studio.m.roadShade = new T.ShadowMaterial({ color: 0x18162a, opacity: .54, depthWrite: false });
+  g.panel("roadShade", 0, .067, 49, 13, 208, bearing, -Math.PI / 2);
   road(g, -87, -59, 12, 204, 0.093, [
     [-1, -102, 96],
     [1, -102, 96],
   ]);
-  const bearing = Math.PI / 2 - 0.053;
   road(g, 0, 49, 13, 208, bearing, [
     [-1, -104, 104],
     [1, -104, -84],
@@ -293,10 +270,20 @@ export function parkland(studio) {
   // Separate entrance and exit around the planted strip. Centre stays
   // clear for the straight flight line over the forecourt.
   for (const s of [-1, 1]) {
-    box("drive", s * 33, -0.052, 32, 10, 0.2, 30);
+    box("drive", s * 33, -0.052, 28, 10, 0.2, 34 + s * 3.5);
+    // A paved apron and a low planted border join the limestone wings
+    // to the drive. Stagger shrubs so the outer lawn is visible behind.
+    box("sidewalk", s * 56.4, -.07, 1.83, 36.8, .235, 4.96);
+    for (let i = 0; i < 21; i++) {
+      const x = s * (39 + 1.74 * i);
+      g.panel(i % 4 ? "jasmine" : "bloom", x, .85, 4.47, 2.97, 1.86, .22 * Math.sin(i));
+      const [tx,tz] = streetPoint(9.21 + .71 * Math.sin(i * 3.7), s * (39.32 + i * 1.95));
+      g.panel(i % 3 ? "jasmine" : "bloom", tx, .81, tz, 3.53, 2.32, -.053);
+      g.foot(tx,tz,4,4);
+    }
     for (let j = 0; j < 3; j++) {
       for (let i = 0; i < 4; i++) {
-        const x = s * (42 + 7.7 * i),
+        const x = s * (49 + 6.4 * i),
           z = 14 + 8.7 * j;
         const h = 6.55 + 2.73 * Math.sin(4.08 * i + j * 2 + s);
         g.foot(x, z, 13, 11, 0.153);
@@ -322,28 +309,38 @@ export function parkland(studio) {
     for (let j = 0; j < 16; j++) {
       greenery(g, s * (54 + 9 * Math.sin(j * 5.35)), 0, -66 - j * 4.38, 8 + 4 * Math.sin(j * 1.32), j + 2);
     }
-    for (let k = 0; k < 6; k++)
-      greenery(g, s * (7.6 + 3.81 * k), 0, 40 + Math.sin(k), 3.75 + 0.81 * Math.sin(k * 6.8), 1);
-    box("leaf", s * 15.8, 0.51, 41, 22, 1.1, 1.3);
-    box("foliage", s * 15.8, 1.07, 41, 21.88, 0.28, 1.22);
-    const cars = s > 0 ? [11, 27, 36, 57, 82] : [14, 32, 44, 69, 78, 89];
-    for (const [i, offset] of cars.entries()) {
-      const x = s * offset;
-      saloon(
-        g,
-        x,
-        49 + 0.053 * x + s * (i % 3 === 1 ? 1.65 : 4.68),
-        s < 0 ? -0.053 : Math.PI - 0.053,
-        ["slate", "ivory", "pewter", "cream", "black"][(i + s + 1) % 5],
-      );
+    for (let k = 0; k < 5; k++) {
+      const [tx,tz] = streetPoint(10.56 + .63 * Math.sin(k), s * (7.6 + 3.03 * k));
+      greenery(g, tx, 0, tz, 3.75 + 0.81 * Math.sin(k * 6.8), 1);
+    }
+    const [hx, hz] = streetPoint(8.82, s * 16.1);
+    box("leaf", hx, .51, hz, 22, 1.1, 1.3, -.053);
+    box("foliage", hx, 1.07, hz, 21.88, .28, 1.22, -.053);
+    const [px, pz] = streetPoint(8.63, s * 22.24);
+    box("slate", px, 1.09, pz, 7.15, 2.18, 1.27, -.053);
+    box("metal", px, 2.2, pz, 7.22, .091, 1.31, -.053);
+    g.print(s < 0 ? "←   E N T R Y" : "E X I T   →", px - .035, 1.55, pz + .66, 5.26, 1.04, -.053);
+    for (let i = 0; i < 12; i++) {
+      const [bx, bz] = streetPoint(8.54, s * (5.34 + i * 1.18));
+      g.panel(i % 3 ? "jasmine" : "bloom", bx, 1.21, bz, 1.91, .955, -.053);
+    }
+    for (const offset of [-4.53,4.53]) {
+      for (let i = 0; i < 5; i++) {
+        const x = s * 33 + offset, z = 16.7 + i * 5.2;
+        g.cyl("slate", x, .48, z, .236, .9, .236);
+        g.cyl("shade", x, .825, z, .246, .073, .246);
+        g.foot(x, z, 1.07, .98, .069);
+      }
     }
   }
+  cityTraffic(studio, g, court, models);
   const root = g.finish();
   root.traverse((mesh) => {
     if (mesh.isMesh) {
       mesh.layers.set(1);
       // No dynamic shadows from beyond the hotel boundary.
-      if (mesh.material === studio.m.flats) mesh.castShadow = false;
+      if (mesh.material === studio.m.flats || mesh.material === studio.m.roadShade) mesh.castShadow = false;
+      if (mesh.material === studio.m.roadShade) mesh.receiveShadow = true;
     }
   });
   return root;

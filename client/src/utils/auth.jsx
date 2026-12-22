@@ -1,5 +1,11 @@
 import { createContext, useContext, useState } from "react";
-import { api, readStoredAuth, writeStoredAuth } from "./api.js";
+import { readStoredAuth, writeStoredAuth } from "./session.js";
+
+// Fetch the HTTP client on form focus. The submit handler also covers
+// autofill, demo sign-in and any chunk loading error.
+export function prepareLogin() {
+  import("./api.js").catch(() => {});
+}
 
 const AuthContext = createContext(null);
 
@@ -35,27 +41,29 @@ export function roleMatches(userRole, allowedRoles = []) {
 export function AuthProvider({ children }) {
   const [auth, setAuth] = useState(readStoredAuth);
 
-  async function login(email, password) {
-    const { data } = await api.post("/api/auth/login", { email, password });
+  async function signIn(path, payload) {
+    const { api } = await import("./api.js");
+    const { data } = await api.post(path, payload);
     const next = { token: data.token, user: data.user };
     writeStoredAuth(next);
     setAuth(next);
     return data.user;
   }
 
-  async function guestLogin(credentials) {
+  function login(email, password) {
+    return signIn("/api/auth/login", { email, password });
+  }
+
+  function guestLogin(credentials) {
     const payload = typeof credentials === "string" ? { accessCode: credentials } : credentials;
-    const { data } = await api.post("/api/auth/guest-login", payload);
-    const next = { token: data.token, user: data.user };
-    writeStoredAuth(next);
-    setAuth(next);
-    return data.user;
+    return signIn("/api/auth/guest-login", payload);
   }
 
   async function refreshIdentity() {
     const { token } = readStoredAuth();
     if (!token) return;
     try {
+      const { api } = await import("./api.js");
       const { data } = await api.get("/api/auth/me");
       if (readStoredAuth().token !== token) return;
       const next = { token, user: data.user };

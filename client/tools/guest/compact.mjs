@@ -40,7 +40,7 @@ const browser = await chromium.launch({ channel: "chrome", headless: true });
 try {
   const page = await browser.newPage();
   for (const [id, size] of Object.entries({
-    "court-day": 1280, wings: 592, crowns: 512, district: 1240, cloud: 1024, cloudbank: 1240,
+    "court-day": 1280, wings: 592, crowns: 512, branches: 680, district: 1240, cloud: 1024, cloudbank: 1240,
     treetops: 704, flats: 512, evening: 960, rain: 480, palm: 420, jasmine: 432,
     orchid: 440, heliconia: 420, interiors: 832, outlook: 1114,
     calacatta: 672, grove: 1024, runner: 432,

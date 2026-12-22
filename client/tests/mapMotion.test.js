@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { hotelLayout, hasOverlap } from "../src/utils/floorLayout.js";
 import { homeCamera, pickRoom, projectView, roomAnchor, zoomAt } from "../src/utils/mapCamera.js";
+import { labelGrid } from "../src/components/mapMotion.js";
 import { buildMesh } from "../src/components/glassGPU.js";
 
 const rooms = Array.from({length:6},(_,index)=>({
@@ -66,4 +67,23 @@ test("the GPU buffer contains complete finite triangles at both heights",()=>{
   assert.equal(solidCount%3+glassCount%3,0);
   assert.ok(vertices.every(Number.isFinite));
   assert.ok(vertices.some((v,i)=>i%9===2 && v>stacked.rise));
+});
+
+test("dense maps preserve label priorities, overlap boundaries and visibility after resizing", () => {
+  for (const width of [390, 499, 500, 1366]) {
+    const height = 768, dx = width < 500 ? 80 : 108;
+    const grid = labelGrid(width, height);
+    for (const pan of [0, 40, -30, 0]) {
+      grid.clear();
+      const accepted = [];
+      for (let i = 0; i < 1000; i++) {
+        const x = i < 3 ? i * dx : (i * 213.7) % (width + 120) - 60 + pan;
+        const y = i < 3 ? 0 : (i * 41.1) % (height + 40) - 10;
+        const visible = x >= 0 && x <= width && y >= 0 && y <= height + 14 &&
+          !accepted.some(p => Math.abs(p.x - x) < dx && Math.abs(p.y - y) < 30);
+        assert.equal(grid.place(x, y), visible);
+        if (visible) accepted.push({ x, y });
+      }
+    }
+  }
 });

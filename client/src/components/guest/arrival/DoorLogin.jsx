@@ -1,8 +1,8 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { ArrowRight } from "lucide-react";
-import { useAuth } from "../../../utils/auth.jsx";
-import { getApiErrorMessage } from "../../../utils/api.js";
+import { prepareLogin, useAuth } from "../../../utils/auth.jsx";
+import { getApiErrorMessage } from "../../../utils/session.js";
 import HotelBrand from "../../HotelBrand.jsx";
 
 export default function DoorLogin({ number }) {
@@ -46,7 +46,7 @@ export default function DoorLogin({ number }) {
             </div>
           </>
         ) : (
-          <form onSubmit={enter}>
+          <form onFocusCapture={prepareLogin} onSubmit={enter}>
             <h1>Open your door</h1>
             <div className="ga-seg" role="group" aria-label="Sign-in method">
               <button

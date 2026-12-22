@@ -1,5 +1,13 @@
 # Arrival environment assets
 
+## Mumbai avenue and gardens
+
+The [private Higgsfield 3D Jutsu scene](https://higgsfield.ai/3d-jutsu/322cea82-30b2-42a0-a311-2063204142ed) contains the original sedan, SUV, auto-rickshaw and lamp standard. Revision 2 is saved in `client/tools/guest/models/avenue.glb`. The dimensions, traffic layout and architecture are illustrative. All the vehicles are stationary.
+
+Run `node client/tools/guest/pack.mjs avenue` from the repository root to build the local delivery GLB. Keep the Sedan, Utility, Auto and Standard name prefixes and model each part relative to the prop's ground origin. The packer discards the display arrangement and merges the meshes by prefix. The `_FINISH` attribute stores metalness, roughness and the body paint mask. The runtime uses one instance colour per vehicle. Run `node --test client/tests/arrivalStreet.test.js` to check the packed meshes, planting geometry and road clearances.
+
+ImageGen produced the four botanical samples in `branches.webp`. Read from top left to bottom right, the atlas contains rain tree, fig, frangipani and a coconut frond. The texture pack uses a coverage mask from the white background. The full atlas is 1254 × 1254 and the compact one is 680 × 680. `grove.js` bends these samples around fixed branches and frond midribs. Farther trees use the lighter crown atlas. `avenue.js` draws the road markings in metres for both the worker and the fallback in `roadPaint.js`. The walkthrough needs no connection to the authoring tools.
+
 ## Interior finishes
 
 Built-in ImageGen produced the following artwork. The local WebP files live under `client/public/assets/arrival/` and the smaller files under `client/public/assets/arrival/compact/`. Sharp encoded the full sizes listed below. Run `node client/tools/guest/compact.mjs` to rebuild the compact set. The lotus, fittings, folded drapes, and woven wallcovering are procedural. The finishes are a design interpretation of the hotel.

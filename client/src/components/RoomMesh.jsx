@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef } from "react";
-import { useFrame } from "@react-three/fiber";
+import { useFrame, useThree } from "@react-three/fiber";
 import { Edges, Html } from "@react-three/drei";
 import earcut from "earcut";
 import * as THREE from "three";
@@ -14,6 +14,38 @@ import {
 } from "./IssueSymbol.jsx";
 
 const WALL_THICKNESS = 0.14;
+
+// A floor can have many cleaning requests. Share one visibility observer and
+// motion preference per canvas, and stop invalidating while it is offscreen.
+const pulses = new WeakMap();
+function useCleaningPulse(active) {
+  const gl = useThree(state => state.gl);
+  const invalidate = useThree(state => state.invalidate);
+  useEffect(() => {
+    if (!active) return;
+    let pulse = pulses.get(gl);
+    if (!pulse) {
+      const preference = matchMedia("(prefers-reduced-motion: reduce)");
+      const refresh = () => invalidate();
+      const observer = new IntersectionObserver(entries => {
+        pulse.visible = entries.at(-1).isIntersecting;
+        if (pulse.visible) invalidate();
+      });
+      pulse = { users: 0, visible: true, observer, preference, refresh };
+      pulses.set(gl, pulse);
+      preference.addEventListener("change", refresh);
+      observer.observe(gl.domElement);
+      invalidate();
+    }
+    pulse.users++;
+    return () => {
+      if (--pulse.users) return;
+      pulse.observer.disconnect();
+      pulse.preference.removeEventListener("change", pulse.refresh);
+      pulses.delete(gl);
+    };
+  }, [active, gl, invalidate]);
+}
 
 const AMENITY_3D_SHAPES = {
   bed: { shape: "box", size: [1.4, 0.55, 2.0], y: 0.275, color: "#6366f1" },
@@ -110,6 +142,7 @@ export default function RoomMesh({
       : statusMeta.color;
   const isPulsing = !hasActiveIssues && room.status === "cleaning_requested";
 
+  useCleaningPulse(isPulsing);
   const tip = useMemo(() => new THREE.Vector3(), []);
 
   const floorMaterialRef = useRef(null);
@@ -122,8 +155,9 @@ export default function RoomMesh({
       tip.set(position[0], position[1] + wallHeight + .85, position[2]);
       const distance = camera.position.distanceTo(tip);
       tip.project(camera);
-      label.hidden = Math.abs(tip.z) > 1 || Math.abs(tip.x) > 1.1 || Math.abs(tip.y) > 1.1;
-      if (!label.hidden) {
+      const hidden = Math.abs(tip.z) > 1 || Math.abs(tip.x) > 1.1 || Math.abs(tip.y) > 1.1;
+      if (label.hidden !== hidden) label.hidden = hidden;
+      if (!hidden) {
         const scale = Math.max(12, span * 1.6) / (2 * Math.tan(camera.fov * Math.PI / 360) * distance);
         const x = (1 + tip.x) * size.width / 2, y = (1 - tip.y) * size.height / 2;
         label.style.transform = `translate3d(${x}px,${y}px,0) translate(-50%,-50%) scale(${Math.min(scale, 1.6)})`;
@@ -131,8 +165,10 @@ export default function RoomMesh({
       }
     }
     if (!isPulsing) return;
-    state.invalidate();
-    const wave = Math.sin(state.clock.elapsedTime * 3.5);
+    const pulse = pulses.get(state.gl);
+    if (!pulse?.visible) return;
+    if (!pulse.preference.matches) state.invalidate();
+    const wave = pulse.preference.matches ? 0 : Math.sin(state.clock.elapsedTime * 3.5);
     if (floorMaterialRef.current) {
       floorMaterialRef.current.emissiveIntensity = 0.45 + 0.35 * wave;
     }

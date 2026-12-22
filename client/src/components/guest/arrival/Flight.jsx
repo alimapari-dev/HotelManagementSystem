@@ -26,19 +26,19 @@ const skylineShader =
   common +
   `
   uniform sampler2D city, daybreak;
-  uniform float centre, lens, pitch, altitude, yaw;
+  uniform float centre, lens;
+  uniform mat4 eyeToWorld;
   void main() {
     // Project the same world-space ray as the Three camera. The horizon
     // falls as the gimbal levels out. There is no change of location or
     // time of day between the first gap in the clouds and the portico.
     vec2 slope = vec2((screen.x-centre)*aspect, .5-screen.y) * lens;
-    float c=cos(pitch), s=sin(pitch);
-    vec3 dir=normalize(vec3(slope.x, slope.y*c-s, slope.y*s+c));
-    float bearing=atan(slope.x,c+.38*slope.y*s)-yaw;
-    float elevation=atan(dir.y,dir.z);
+    vec3 direction=mat3(eyeToWorld)*vec3(slope,-1.);
+    float bearing=atan(direction.x,-direction.z);
+    float elevation=atan(direction.y,length(direction.xz));
     // The first row of actual buildings is several hundred metres closer
     // than this skyline. Only the lower part of the vista shows parallax.
-    float height=clamp(altitude/160.,0.,1.);
+    float height=clamp(cameraPosition.y/160.,0.,1.);
     float horizon=.31-.218*height;
     float v=horizon-elevation*1.29;
     vec2 uv=vec2(.5+.526*bearing,v);
@@ -46,7 +46,8 @@ const skylineShader =
     vec3 town=photo(city,clamp(uv,.001,.999)).rgb;
     float sun=exp(-3.8*length(vec2(bearing+.67,elevation-.11)));
     vec3 air=vec3(.84,.88,.97)+vec3(.16,.065,.0)*sun;
-    vec3 distant=mix(town,air,.108+.108*exp(-18.*abs(v-.31)));
+    vec3 distant=mix(town,air,.076+.19*exp(-12.*abs(v-.31)));
+    distant+=vec3(.108,.052,.013)*sun;
     vec2 highUV=vec2(.5+.51*bearing,clamp(.245+.42*v,.003,.28));
     vec3 highSky=photo(daybreak,highUV).rgb;
     distant=mix(highSky,distant,smoothstep(-.255,.066,v));
@@ -62,17 +63,20 @@ const cloudShader =
   vec4 sunlight() {
     vec2 offset=(screen-vec2(centre-.64/aspect,.21))*vec2(aspect,.95);
     float glow=exp(-2.94*length(offset));
-    float amount=(.18*glow+.008*(1.-screen.y))*
+    float amount=(.2*glow+.015*(1.-screen.y))*
       smoothstep(.06,.144,progress)*(1.-smoothstep(.164,.309,progress));
     return vec4(1.,.855,.628,1.)*amount;
   }
-  // Project each bank from its own distance to the camera. As the lens
-  // advances, nearer banks expand and pass the edges first.
+  // Nearby vapour expands faster than the high veil as we descend.
   vec4 bank(sampler2D tex, vec2 ray, vec2 origin, vec2 span, float depth) {
-    vec2 uv = (ray * depth - origin) / span + .5;
+    vec2 offset = ray * depth - origin;
+    vec2 uv = offset / span + .5;
     vec4 vapor = photo(tex, uv);
     vec2 edge = min(uv, 1. - uv);
     vapor.a *= smoothstep(0., .06, min(edge.x, edge.y));
+    // Cool cores and sunlit, translucent edges, strongest to the west.
+    float silver = (1. - vapor.a) * (.26 + .74 * (1. - screen.x));
+    vapor.rgb = mix(vapor.rgb * vec3(.974,.992,1.024), vec3(1.,.947,.842), silver*.58);
     return vapor;
   }
   vec4 over(vec4 base, vec4 layer, float opacity) {
@@ -86,7 +90,7 @@ const cloudShader =
       return;
     }
     float fly = progress / .154;
-    vec2 ray = screen - vec2(.5, .595);
+    vec2 ray = screen - vec2(centre, .595);
     vec2 skyUV = .5 + (screen - .5) * cover(1.777) / (1. + .79 * fly);
     skyUV.y += .17 * fly;
     vec3 sky = photo(daybreak, skyUV).rgb;
@@ -110,12 +114,21 @@ const cloudShader =
     float alpha = smoothstep(hole - .14, hole + .15, ridge);
     alpha = mix(1., alpha, smoothstep(.18, .39, fly));
     float mist = 1. - smoothstep(.66, 1., fly);
+    // Light bleeds through the breaking edge just before the hotel resolves.
+    sky += vec3(.13,.076,.022) * (1.-alpha) * (1.-screen.x);
     vec4 result = vec4(sky * alpha, alpha) * mist;
 
     // One high veil, two opposing side banks and a low foreground shelf.
     // Their bases drift down as we descend, leaving wisps below the hotel.
     ray.x *= clamp(aspect, .81, 2.25);
     float entry = smoothstep(.045, .34, fly);
+    // A thin sheet passing close below the lens breaks the centre of the
+    // opening before separating into the slower side banks.
+    if(fly<.73) {
+      float veil = smoothstep(.11,.33,fly)*(1.-smoothstep(.36,.73,fly));
+      vec4 wisp = bank(cloud,ray,vec2(-.09,.16-.19*fly),vec2(1.21,.32),1.-1.31*fly);
+      result = over(result,wisp,.65*veil);
+    }
     if(fly<.76) {
       vec4 high = bank(cloudbank, ray, vec2(-.08, -.184), vec2(1.1, .22), 1. - .96 * fly);
       result = over(result, high, .48 * entry * (1. - smoothstep(.46, .76, fly)));
@@ -130,7 +143,7 @@ const cloudShader =
     }
     // Thin condensed vapour between the banks and the roof. Its optical
     // thickness falls as we fly beneath the clouds, well after the title.
-    float vapour=(.2+.54*abs(detail))*(1.-smoothstep(.34,.80,fly));
+    float vapour=(.25+.54*abs(detail))*(1.-smoothstep(.35,.95,fly));
     vec3 haze=mix(vec3(.89,.92,.96),vec3(1.,.924,.788),.75*(1.-screen.x));
     vec4 drift=result+(1.-result.a)*vec4(haze,1.)*vapour;
     gl_FragColor=drift*(1.-light.a)+light;
@@ -140,12 +153,13 @@ const cloudShader =
 // While the deck is opaque, draw the city only inside the widening gap.
 // The shader's sloped ridge is bounded below by .86*abs(x) and abs(y)
 // before erosion. Pad the opening by the erosion limit and blend width.
-function clipOpening(gl, size, p) {
+function clipOpening(gl, size, p, centre) {
   const r = .25 + 1.04 * ease(.225, .94, p / .154);
   if (r >= .6) return;
-  const x = Math.max(0, .5 - r / .86) * size.width;
+  const x = Math.max(0, centre - r / .86) * size.width;
+  const right = Math.min(1, centre + r / .86) * size.width;
   const y = Math.max(0, .405 - r) * size.height;
-  gl.setScissor(x, y, size.width - 2 * x, Math.min(1, .405 + r) * size.height - y);
+  gl.setScissor(x, y, right - x, Math.min(1, .405 + r) * size.height - y);
   gl.setScissorTest(true);
 }
 
@@ -160,9 +174,7 @@ export default function Flight({ motion, timing, maps }) {
       centre: { value: 0.5 },
       city: { value: city },
       lens: { value: 1 },
-      pitch: { value: 0 },
-      yaw: { value: 0 },
-      altitude: { value: 0 },
+      eyeToWorld: { value: null },
       daybreak: { value: daybreak },
       cloudbank: { value: cloudbank },
       cloud: { value: cloud },
@@ -173,22 +185,21 @@ export default function Flight({ motion, timing, maps }) {
   useFrame(({ size, camera, gl }) => {
     const p = motion.p;
     // The cloud pass has unit alpha until erosion starts at fly = .18.
-    skyline.current.visible = p > .18 * .154 && p < 0.43;
-    clouds.current.visible = p < 0.309;
+    skyline.current.visible = timing.current.warmup || (p > .18 * .154 && p < 0.43);
+    // The opaque CSS poster owns startup until the warm draw. Avoid
+    // synchronously linking the cloud shader on the first empty frame.
+    clouds.current.visible = p < 0.309 && !(timing.current.compiling && p < .032);
     if (p >= 0.43) return;
-    if (p >= .032 && p < .1) clipOpening(gl, size, p);
+    const centre = .5 + .5 * timing.current.rail / size.width;
+    if (p >= .032 && p < .1) clipOpening(gl, size, p, centre);
     // Fiber reconciles uniform objects onto each material at mount.
-    for (const mesh of [skyline.current, clouds.current]) {
-      mesh.material.uniforms.progress.value = p;
-      mesh.material.uniforms.aspect.value = size.width / size.height;
-    }
     const sky = skyline.current.material.uniforms;
-    sky.centre.value = 0.5 + (0.5 * timing.current.railOffset) / size.width;
-    clouds.current.material.uniforms.centre.value = sky.centre.value;
-    sky.altitude.value = camera.position.y;
+    const cloud = clouds.current.material.uniforms;
+    sky.progress.value = cloud.progress.value = p;
+    sky.aspect.value = cloud.aspect.value = size.width / size.height;
+    sky.centre.value = cloud.centre.value = centre;
+    sky.eyeToWorld.value = camera.matrixWorld;
     sky.lens.value = 2 / camera.projectionMatrix.elements[5];
-    sky.pitch.value = -camera.rotation.x;
-    sky.yaw.value = camera.rotation.y;
   });
 
   return (

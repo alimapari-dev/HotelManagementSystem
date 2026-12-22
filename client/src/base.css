@@ -1,0 +1,257 @@
+/* Design tokens: dark plum surfaces, one lilac accent (matches the guest app). */
+:root {
+  --bg: #141017;
+  --bg-deep: #100c13;
+  --surface: #1d1722;
+  --surface-2: #261e2c;
+  --surface-3: #2f2636;
+  --line: rgb(236 226 245 / 0.09);
+  --line-strong: #3a2f43;
+  --text: #efe9f3;
+  --text-2: #d3c9dc;
+  --muted: #a89eb1;
+  --accent: #c4a3e0;
+  --accent-strong: #8a5cb8;
+  --accent-bg: rgb(196 163 224 / 0.12);
+  --danger: #f08a8a;
+  --danger-bg: rgb(240 138 138 / 0.12);
+  --ok: #6fcf97;
+  --ok-bg: rgb(111 207 151 / 0.12);
+  --radius: 14px;
+  color-scheme: dark;
+}
+:root {
+  font-family: "Manrope Variable", system-ui, sans-serif;
+  color: var(--text);
+  background: var(--bg);
+}
+html,
+body,
+#root {
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  height: 100%;
+}
+
+main {
+  max-width: 580px;
+  margin: 12vh auto 0;
+  padding: 28px;
+  border: 1px solid var(--line-strong);
+  border-radius: 16px;
+  background: var(--surface);
+}
+h1 { margin: 0 0 24px; font-size: clamp(1.5rem, 4vw, 2.25rem); }
+dl { margin: 0; }
+dl div { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; padding: 12px 0; border-top: 1px solid var(--line-strong); }
+dd { margin: 0; color: #a7f3d0; }
+
+.room-3d-state {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 100%;
+  padding: 24px;
+  color: var(--text);
+  box-sizing: border-box;
+}
+
+.toast-container {
+  position: fixed;
+  bottom: 20px;
+  right: 20px;
+  z-index: 50;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-width: 340px;
+}
+
+.toast-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 14px;
+  border-radius: 10px;
+  font-size: 0.85rem;
+  font-weight: 600;
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.25);
+}
+
+.toast-success {
+  border: 1px solid #86efac;
+  background: var(--ok-bg);
+  color: var(--ok);
+}
+
+.toast-error {
+  border: 1px solid #fca5a5;
+  background: var(--danger-bg);
+  color: var(--danger);
+}
+
+.toast-info {
+  border: 1px solid var(--accent);
+  background: var(--accent-bg);
+  color: #1e40af;
+}
+
+.toast-close {
+  border: none;
+  background: transparent;
+  color: inherit;
+  font-size: 1rem;
+  font-weight: 700;
+  cursor: pointer;
+  padding: 0 4px;
+}
+
+button,
+input,
+select,
+textarea {
+  font-family: inherit;
+}
+
+.hotel-ui {
+  --bg: #0b0f10;
+  --bg-deep: #080c0d;
+  --surface: #191e20;
+  --surface-2: #23292b;
+  --surface-3: #303738;
+  --line: #ffffff12;
+  --line-strong: #ffffff21;
+  --text: #f4f7f6;
+  --text-2: #d5dedd;
+  --muted: #b0bfc2;
+  --accent: #60efc1;
+  --accent-strong: #11785e;
+  --accent-bg: #58e9bf1c;
+  --ok: var(--accent);
+  --on-primary: #fff;
+  --link-ink: #9debd3;
+  --hotel-nav-bg: #1c2425;
+  --heading-font: Georgia, serif;
+  color-scheme: dark;
+}
+
+.hotel-ui[data-theme="light"] {
+  color-scheme: light;
+  --bg: #F8F7F4;
+  --bg-deep: #E9E0D2;
+  --surface: #FFFDF8;
+  --surface-2: #E9E0D2;
+  --surface-3: #EFE8DC;
+  --line: #E7E0D6;
+  --line-strong: #E7E0D6;
+  --text: #332F2A;
+  --text-2: #443D35;
+  --muted: #71675B;
+  --accent: #B8955A;
+  --accent-strong: #B8955A;
+  --accent-bg: #B8955A1c;
+  --ok: #52705C;
+  --ok-bg: #52705C18;
+  --danger: #a82838;
+  --danger-bg: #a8283812;
+  --on-primary: #332F2A;
+  --link-ink: #775a31;
+  --hotel-nav-bg: #443D35;
+}
+.portal-admin.hotel-ui[data-theme="light"] {
+  --bg: #EDE5D8;
+  --surface: #D1BFA8;
+  --bg-deep: #685344;
+  --surface-2: #dad0c2;
+  --surface-3: #e3d7c7;
+  --accent: #685344;
+  --accent-strong: #B59863;
+  --accent-bg: #B5986338;
+  --muted: #59483b;
+  --line: #9A8671;
+  --line-strong: #9A8671;
+  --hotel-nav-bg: #685344;
+}
+
+/* Tropical Aqua for the admin workspace. */
+:root:has(.access-page[data-theme="dark"], .mh[data-theme="dark"], .portal-admin:not([data-owner-console])[data-theme="dark"]),
+.mh.hotel-ui[data-admin-theme="tropical-aqua"],
+.portal-admin[data-admin-theme="tropical-aqua"] {
+  --aqua-deep: #004d4d;
+  --aqua-teal: #007e7a;
+  --aqua-jade: #00b3a6;
+  --aqua-bright: #34dcc7;
+  --aqua-pale: #a6f4ea;
+  --aqua-white: #e8fffb;
+  --bg: #061c21;
+  --bg-deep: #041619;
+  --surface: #092c31;
+  --surface-2: #104047;
+  --surface-3: #13535b;
+  --line: #a6f4ea26;
+  --line-strong: #a6f4ea50;
+  --text: var(--aqua-white);
+  --text-2: #c9eeeb;
+  --muted: #a7cdce;
+  --accent: var(--aqua-bright);
+  --accent-strong: var(--aqua-bright);
+  --accent-bg: #34dcc721;
+  --link-ink: var(--aqua-pale);
+  --on-primary: var(--bg-deep);
+  --hotel-nav-bg: var(--bg-deep);
+  --owner-chart-open: var(--aqua-deep);
+  --owner-chart-empty: var(--surface-2);
+  --aqua-glow: 0 0 22px #34dcc74a;
+  --aqua-glass: linear-gradient(145deg, #007e7a42, #004d4d0a 58%), #08272fcc;
+  --aqua-glass-shadow: inset 0 1px 0 #a6f4ea27, 0 12px 28px #020f1594;
+}
+
+/* Ice Blue glass for the owner console. */
+:root:has(.access-page[data-theme="light"], .mh[data-theme="light"], .portal-admin:not([data-owner-console])[data-theme="light"]),
+.mh.hotel-ui[data-admin-theme="ice-blue"],
+.portal-admin.hotel-ui[data-admin-theme="ice-blue"] {
+  --ice-blue: #78c6ff;
+  --ice-sky: #9dd7ff;
+  --ice-mist: #bce7ff;
+  --ice-frost: #d6f0ff;
+  --ice-pearl: #eaf7ff;
+  --ice-white: #f5fbff;
+  --ice-cream: #fff6e6;
+  --bg: var(--ice-pearl);
+  --bg-deep: var(--ice-frost);
+  --surface: var(--ice-white);
+  --surface-2: var(--ice-pearl);
+  --surface-3: var(--ice-frost);
+  --line: #639cc93a;
+  --line-strong: #639cc961;
+  --text: #12304b;
+  --text-2: #234a68;
+  --muted: #496780;
+  --accent: #185d95;
+  --accent-strong: var(--ice-blue);
+  --accent-bg: #78c6ff38;
+  --link-ink: var(--accent);
+  --on-primary: #0c3858;
+  --hotel-nav-bg: var(--ice-pearl);
+  --owner-chart-open: var(--ice-sky);
+  --owner-chart-empty: var(--ice-frost);
+  --ice-glass: linear-gradient(149deg, #fff6e6bf, #f5fbffd4 28%, #eaf7ffad 57%, #d6f0ffbd);
+  --ice-shadow: inset 0 1px 0 #fff, 0 8px 24px #225b8f17, 0 0 15px #78c6ff24;
+  --ice-glow: inset 0 1px 0 #fff, 0 0 19px #78c6ff94, 0 4px 10px #2b78b32b;
+  --ice-highlight: linear-gradient(155deg, var(--ice-pearl), var(--ice-sky) 57%, var(--ice-blue));
+}
+
+:root:has(.access-page[data-theme="light"], .mh[data-theme="light"], .portal-admin:not([data-owner-console])[data-theme="light"]) {
+  color-scheme: light;
+  --hero: #185d95;
+  --hero-deep: #123752;
+}
+
+:root:has(.access-page[data-theme="dark"], .mh[data-theme="dark"], .portal-admin:not([data-owner-console])[data-theme="dark"]) {
+  color-scheme: dark;
+  --hero: #086761;
+  --hero-deep: #04383d;
+}

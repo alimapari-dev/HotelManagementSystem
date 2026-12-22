@@ -146,31 +146,43 @@ function Room3D({ adminView = false, onSummaryChange, overviewTitle }) {
   const [simulationRunning, setSimulationRunning] = useState(false);
   const [togglingSim, setTogglingSim] = useState(false);
 
+  const mapRequest = useRef(null);
+  const alertRequest = useRef(null);
   const loadData = useCallback(
     async ({ silent = false } = {}) => {
+      mapRequest.current?.abort();
+      alertRequest.current?.abort();
+      const request = new AbortController();
+      const { signal } = request;
+      mapRequest.current = request;
+      const previousAlert = alertRequest.current;
       try {
         if (!silent) setLoading(true);
         setError("");
 
         const [roomsRes, issuesRes, catalogRes, simRes, buildingsRes, facilitiesRes] = await Promise.all([
-          api.get("/api/rooms"),
-          role === "chef" ? { data: [] } : api.get("/api/issues", { params: { view: "map", activeOnly: true } }),
-          api.get("/api/catalog", { params: { view: "map", activeOnly: true } }),
-          adminView ? null : api.get("/api/dashboard/simulation/status").catch(() => ({
+          api.get("/api/rooms", { signal }),
+          role === "chef" ? { data: [] } : api.get("/api/issues", { signal, params: { view: "map", activeOnly: true } }),
+          api.get("/api/catalog", { signal, params: { view: "map", activeOnly: true } }),
+          adminView ? null : api.get("/api/dashboard/simulation/status", { signal }).catch(() => ({
             data: { running: false },
           })),
-          adminView && role !== "chef" ? api.get("/api/rooms/buildings") : null,
-          adminView ? api.get("/api/issues?view=facilities") : null,
+          adminView && role !== "chef" ? api.get("/api/rooms/buildings", { signal }) : null,
+          adminView ? api.get("/api/issues?view=facilities", { signal }) : null,
         ]);
 
+        if (signal.aborted) return;
         const roomList = Array.isArray(roomsRes.data) ? roomsRes.data : [];
         const issueList = Array.isArray(issuesRes.data) ? issuesRes.data : [];
         const catalogList = Array.isArray(catalogRes.data) ? catalogRes.data : [];
 
         setRooms(roomList);
         if (buildingsRes) setBuildings(buildingsRes.data);
-        setIssues(issueList);
-        if (facilitiesRes) setFacilityAlerts(facilitiesRes.data);
+        // A later ticket event may already have refreshed the map alerts.
+        if (alertRequest.current === previousAlert) {
+          setIssues(issueList);
+          if (facilitiesRes) setFacilityAlerts(facilitiesRes.data);
+        }
         setCatalog(catalogList);
         setSimulationRunning(Boolean(simRes?.data?.running));
 
@@ -193,11 +205,12 @@ function Room3D({ adminView = false, onSummaryChange, overviewTitle }) {
           );
         }
       } catch (err) {
+        if (signal.aborted) return;
         const msg = getApiErrorMessage(err, "Could not load 3D map.");
         setError(msg);
         if (silent) showError(msg);
       } finally {
-        if (!silent) setLoading(false);
+        if (!signal.aborted) setLoading(false);
       }
     },
     [adminView, role, roomId, showError],
@@ -207,10 +220,11 @@ function Room3D({ adminView = false, onSummaryChange, overviewTitle }) {
     setSelectedRoomId(roomId || null);
     setSelectedIssue(null);
     loadData();
+    return () => {
+      mapRequest.current?.abort();
+      alertRequest.current?.abort();
+    };
   }, [roomId, loadData]);
-
-  const alertRequest = useRef(null);
-  useEffect(() => () => alertRequest.current?.abort(), []);
   async function refreshRoomAlerts() {
     alertRequest.current?.abort();
     const request = new AbortController();

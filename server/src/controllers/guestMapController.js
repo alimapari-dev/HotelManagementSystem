@@ -1,4 +1,3 @@
-import mongoose from "mongoose";
 import sharp from "sharp";
 import { GuestMap, GuestMedia } from "../models/GuestMap.js";
 import FloorPlanLayout from "../models/FloorPlanLayout.js";

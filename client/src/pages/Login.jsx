@@ -3,8 +3,8 @@ import { Link, useNavigate } from "react-router-dom";
 import { BedDouble, DoorOpen, KeyRound, LockKeyhole, Mail, UserRound, X } from "lucide-react";
 import { ThemeToggle, useHotelTheme } from "../components/HotelTheme.jsx";
 import { useToast } from "../components/ToastProvider.jsx";
-import { getApiErrorMessage } from "../utils/api.js";
-import { getHomeRouteForRole, useAuth } from "../utils/auth.jsx";
+import { getApiErrorMessage } from "../utils/session.js";
+import { getHomeRouteForRole, prepareLogin, useAuth } from "../utils/auth.jsx";
 import { demoTeams } from "../../../shared/demoStaff.js";
 import HotelBrand from "../components/HotelBrand.jsx";
 import HotelOrb from "./HotelOrb.jsx";
@@ -144,7 +144,7 @@ export default function Login() {
             {guest ? "Staff sign in" : "Guest sign in"}
           </button>
           <div className="access-content" inert={leaving}>
-            <form className="access-form" onSubmit={submit} aria-labelledby="access-title">
+            <form className="access-form" onFocusCapture={prepareLogin} onSubmit={submit} aria-labelledby="access-title">
               <header>
                 <h1 id="access-title" ref={heading} tabIndex={-1}>
                   {!guest ? "Sign in" : useCode ? "Stay code" : "Guest sign in"}

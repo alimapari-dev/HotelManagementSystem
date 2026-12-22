@@ -5,7 +5,7 @@ import { painted } from "./studio.js";
 // its midrib and curls forward as it emerges from the same bronze socket.
 export function lotus(kit) {
   const xyz = [], uv = [], indices = [];
-  const rows = 23, cols = 16;
+  const rows = 16, cols = 12;
   for (let layer = 0; layer < 3; layer++) {
     const count = [8, 7, 5][layer];
     for (let i = 0; i < count; i++) {

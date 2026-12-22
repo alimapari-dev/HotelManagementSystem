@@ -2,6 +2,32 @@ import { clamp, homeCamera, pickRoom, projectView, roomAnchor, zoomAt } from "..
 import { createGlassGPU } from "./glassGPU.js";
 import { drawScene } from "./glassScene.js";
 
+// At most one label fits in a cell. Checking the cell and its eight
+// neighbours preserves the priority order without scanning every prior tag.
+export function labelGrid(width, height) {
+  const dx = width < 500 ? 80 : 108, dy = 30;
+  const columns = Math.floor(width / dx) + 3;
+  const cells = columns * (Math.floor((height + 14) / dy) + 3);
+  const xs = new Float64Array(cells), ys = new Float64Array(cells);
+  return {
+    clear() { xs.fill(-Infinity); },
+    place(x, y) {
+      if (x < 0 || y < 0 || x > width || y > height + 14) return false;
+      const cell = (Math.floor(y / dy) + 1) * columns + Math.floor(x / dx) + 1;
+      for (let row = cell - columns; row <= cell + columns; row += columns) {
+        for (let i = row - 1; i <= row + 1; i++) {
+          if (Math.abs(xs[i] - x) < dx && Math.abs(ys[i] - y) < dy) return false;
+        }
+      }
+      xs[cell] = x;
+      ys[cell] = y;
+      return true;
+    },
+  };
+}
+
+const cameraKeys = ["yaw", "pitch", "zoom", "x", "y"];
+
 // The render loop owns the camera and label transforms. No React state or
 // geometry allocations in pointer events. Sleep once the camera settles.
 export function mapMotion(canvas, tags, plan, fallback, onLost, inspect, onWideChange, palette) {
@@ -16,7 +42,9 @@ export function mapMotion(canvas, tags, plan, fallback, onLost, inspect, onWideC
   const container=canvas.parentElement;
   const grid=container.querySelector(".map-grid div");
   let slowFrames=0, lowResolution=false;
-  let flight=null;
+  let flight=null, visible=true;
+  let occupied;
+  const point=[0,0];
   function cancelFlight() {
     if (!flight) return;
     flight=null;
@@ -38,7 +66,7 @@ export function mapMotion(canvas, tags, plan, fallback, onLost, inspect, onWideC
     schedule();
   }
   function schedule() {
-    if (!request) request = requestAnimationFrame(frame);
+    if (!request && (visible || flight)) request = requestAnimationFrame(frame);
   }
   function frame(now) {
     request=0;
@@ -58,7 +86,7 @@ export function mapMotion(canvas, tags, plan, fallback, onLost, inspect, onWideC
     if (flight) {
       const t=motion.matches ? 1 : clamp((now-flight.start)/520,0,1);
       const f=t*t*(3-2*t);
-      for (const key of Object.keys(flight.target)) {
+      for (const key of cameraKeys) {
         camera[key]=flight.from[key]+(flight.target[key]-flight.from[key])*f;
       }
       moving=true;
@@ -67,7 +95,7 @@ export function mapMotion(canvas, tags, plan, fallback, onLost, inspect, onWideC
         cancelFlight();
         arrive();
       }
-    } else for (const key of ["yaw","pitch","zoom","x","y"]) {
+    } else for (const key of cameraKeys) {
       const diff=goal[key]-camera[key];
       if (ease<1 && Math.abs(diff)>(key==="x" || key==="y" ? .06 : .0002)) {
         camera[key]+=diff*ease;
@@ -100,27 +128,31 @@ export function mapMotion(canvas, tags, plan, fallback, onLost, inspect, onWideC
     }
     // Only update projected silhouettes when the camera moves. CSS animates
     // opacity on the compositor, so idle alerts never restart the draw loop.
-    for (const {el,block} of pulses) {
-      const roof = block.displayHeight - (block.summaryType==="building" && block.stories ? .41 : 0);
-      const top = block.points.map(p=>view.screen(p,block.elevation+roof));
-      const base = block.points.map(p=>view.screen(p,block.elevation));
-      const left = top.reduce((a,b)=>a[0]<b[0]?a:b);
-      const right = top.reduce((a,b)=>a[0]>b[0]?a:b);
-      const shape = [left, top.reduce((a,b)=>a[1]<b[1]?a:b), right, base[top.indexOf(right)],
-        base.reduce((a,b)=>a[1]>b[1]?a:b), base[top.indexOf(left)]];
-      el.style.clipPath = "polygon("+shape.map(([x,y])=>x+"px "+y+"px").join(",")+")";
+    for (const {el,block,roof} of pulses) {
+      // Orthographic projection shifts the entire base by the same amount.
+      // Track the four extreme points without allocating two polygons.
+      let left=Infinity, right=-Infinity, upper=Infinity, lower=-Infinity;
+      let ly, ry, ux, lx;
+      for (const corner of block.points) {
+        view.screen(corner,block.elevation+roof,point);
+        const px=point[0], py=point[1];
+        if (px<=left) { left=px; ly=py; }
+        if (px>=right) { right=px; ry=py; }
+        if (py<=upper) { upper=py; ux=px; }
+        if (py>=lower) { lower=py; lx=px; }
+      }
+      const drop=roof*view.lift*view.scale;
+      el.style.clipPath = `polygon(${left}px ${ly}px,${ux}px ${upper}px,${right}px ${ry}px,${right}px ${ry+drop}px,${lx}px ${lower+drop}px,${left}px ${ly+drop}px)`;
     }
-    const occupied=[];
+    occupied.clear();
     for (const l of labels) {
-      const [x,base]=view.screen(l.anchor,l.z);
+      const [x,base]=view.screen(l.anchor,l.z,point);
       const y=layout.overview || plan ? base : base + (layout.stacked
         ? l.anchor.offset*view.scale*view.tilt + 9
         : Math.min(l.depth/Math.max(.001,Math.abs(c)),l.width/Math.max(.001,Math.abs(s)))*view.scale*tilt + 4);
-      const hide=x<0 || y<0 || x>width || y>height+14 ||
-        occupied.some(o=>Math.abs(o.x-x)<(width<500?80:108) && Math.abs(o.y-y)<30);
+      const hide=!occupied.place(x,y);
       if (l.el.hidden!==hide) l.el.hidden=hide;
       if (!hide) {
-        occupied.push({x,y});
         l.el.style.transform="translate3d("+x+"px,"+Math.min(y,height-17)+"px,0) translate(-50%,-50%)";
       }
     }
@@ -140,7 +172,11 @@ export function mapMotion(canvas, tags, plan, fallback, onLost, inspect, onWideC
     if (layout!==next || active!==id || alerts!==issues) gpu?.update(next,id,issues);
     layout=next; active=id; alerts=issues;
     const blocks=new Map(next.rooms.map(r=>[r._id,r]));
-    pulses=Array.from(container.querySelectorAll(".property-pulse"),el=>({el,block:blocks.get(el.dataset.block)}));
+    pulses=Array.from(container.querySelectorAll(".property-pulse"),el=>{
+      const block=blocks.get(el.dataset.block);
+      const roof=block.displayHeight-(block.summaryType==="building" && block.stories ? .41 : 0);
+      return {el,block,roof};
+    });
     labels=layout.rooms.filter(r=>tags.has(r._id)).map(r=>{
       const anchor=roomAnchor(r);
       return {
@@ -156,12 +192,27 @@ export function mapMotion(canvas, tags, plan, fallback, onLost, inspect, onWideC
   let gridRadius=0;
   const resize=new ResizeObserver(([entry])=>{
     width=entry.contentRect.width; height=entry.contentRect.height;
+    occupied=labelGrid(width,height);
     onWideChange(width > height * 2.25);
     gridRadius=Math.ceil(Math.hypot(width,height*2.25)/128)*64+64;
     grid.style.width=grid.style.height=gridRadius*2+"px";
     schedule();
   });
   resize.observe(canvas);
+  // Keep explicit navigation callbacks live even when the map has just
+  // scrolled out of view. Resume idle redraws on re-entry.
+  const visibility=new IntersectionObserver(entries=>{
+    const next=entries.at(-1).isIntersecting;
+    if (visible===next) return;
+    visible=next;
+    last=0;
+    if (visible) schedule();
+    else if (!flight) {
+      cancelAnimationFrame(request);
+      request=0;
+    }
+  });
+  visibility.observe(canvas);
   function reset(enter=false) {
     cancelFlight();
     spin=0;
@@ -248,10 +299,11 @@ export function mapMotion(canvas, tags, plan, fallback, onLost, inspect, onWideC
   const events={pointerdown:down,pointermove:move,pointerup:finish,pointercancel:finish,lostpointercapture:finish,wheel};
   canvas.addEventListener("keydown",key);
   canvas.addEventListener("webglcontextlost",onLost);
-  for(const [type,listener] of Object.entries(events)) container.addEventListener(type,listener,{passive:false});
+  for(const [type,listener] of Object.entries(events)) container.addEventListener(type,listener,{passive:type!=="wheel" && type!=="pointerdown"});
   return {update,reset,fly,cancelFlight,dispose(){
     cancelFlight();
     resize.disconnect();
+    visibility.disconnect();
     cancelAnimationFrame(request);
     canvas.removeEventListener("keydown",key);
     canvas.removeEventListener("webglcontextlost",onLost);

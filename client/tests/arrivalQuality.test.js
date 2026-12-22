@@ -13,7 +13,7 @@ test("room motion limits fill rate without reducing the final still image", () =
     const room = roomBudget(w,h,scene);
     assert.equal(room[0], scene[0]);
     assert.ok(room[1] ** 2 * w * h < 640001);
-    for (let i=1; i<4; i++) {
+    for (let i=1; i<room.length; i++) {
       assert.ok(room[i] <= scene[i] && room[i] <= room[i-1]);
     }
   }
@@ -58,6 +58,46 @@ test("a high refresh rate can still trigger pressure control below 4 ms per samp
   assert.equal(state.level, 3);
 });
 
+test("the live follower accelerates smoothly, reverses and comes to rest from 30 to 540 Hz", () => {
+  for (const hz of [30, 60, 90, 120, 240, 500, 540]) {
+    const motion = { velocity: 0 };
+    const dt = 1000 / hz;
+    let p = .47;
+    for (let i = 0; i < hz / 2; i++) {
+      const next = scrollPose(p, .73, dt, motion);
+      assert.ok(next > p && next - p <= .4 / hz + 1e-12);
+      if (!i) assert.ok(motion.velocity > 0 && motion.velocity < .4);
+      p = next;
+    }
+    // 0.4 progress/s, with a 9 ms time constant on the initial acceleration.
+    assert.ok(Math.abs(p - (.47 + .4 * (.5 - .009))) < 1e-6);
+    const reverse = scrollPose(p, .51, dt, motion);
+    assert.ok(reverse < p && motion.velocity < 0);
+    p = reverse;
+    for (let i = 0; i < hz; i++) {
+      const next = scrollPose(p, .51, dt, motion);
+      assert.ok(next <= p && next >= .51);
+      p = next;
+    }
+    assert.equal(p, .51);
+    assert.equal(motion.velocity, 0);
+    assert.ok(scrollPose(p, .98, 1000, motion) - p < .02);
+  }
+});
+
+test("uneven frame intervals cannot push the moving camera past a new target", () => {
+  const motion = { velocity: 0 };
+  let p = .79;
+  for (const target of [.82, .864, .91, .91, .898, .899, .965, .9651, 1, .84, .79, .05]) {
+    for (const dt of [8, 16, 3, 17, 0, 90, 45, 5, 2]) {
+      const next = scrollPose(p, target, dt, motion);
+      assert.ok(next >= Math.min(p, target) && next <= Math.max(p, target));
+      if (!dt) assert.equal(next, p);
+      p = next;
+    }
+  }
+});
+
 test("only sustained frame pressure can reuse a nearby floor reflection", () => {
   const stats = { level: 1, pressure: 0, steady: 0 };
   const last = { time: 200, z: 4, yaw: 0.19 };
@@ -71,6 +111,9 @@ test("only sustained frame pressure can reuse a nearby floor reflection", () => 
   assert.equal(refreshReflection(last, 217, 3.9, 0.23, true), true);
   for (let i = 0; i < 105; i++) sampleBudget(stats, 16.67, 16.67);
   assert.equal(stats.constrained, false);
+  assert.equal(stats.level, 3, "restore just one step after sustained pressure");
+  for (let i = 0; i < 200; i++) sampleBudget(stats, 16.67, 16.67);
+  assert.equal(stats.level, 1);
 });
 
 test("an on-time 30, 60 or 120 Hz stream keeps full motion resolution", () => {

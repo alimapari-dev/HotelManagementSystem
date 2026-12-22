@@ -6,8 +6,7 @@ import { HotelThemeProvider } from "./components/HotelTheme.jsx";
 import { ToastProvider } from "./components/ToastProvider.jsx";
 import { AuthProvider } from "./utils/auth.jsx";
 import "@fontsource-variable/manrope";
-import "./styles.css";
-import "./admin.css";
+import "./base.css";
 const Showcase = import.meta.env.VITE_HOTEL_REHEARSAL ? lazy(() => import("./showcase/Showcase.jsx")) : null;
 const PortalLayout = lazy(() => import("./components/PortalLayout.jsx"));
 

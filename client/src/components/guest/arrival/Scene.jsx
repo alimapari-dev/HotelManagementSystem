@@ -1,12 +1,17 @@
-import { Component, lazy, Suspense, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { Component, lazy, memo, Suspense, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Canvas, useFrame, useLoader, useThree } from "@react-three/fiber";
-import { Environment, useEnvironment, useGLTF, useTexture } from "@react-three/drei";
-import { renderBudget, roomBudget, sampleBudget } from "./quality.js";
+import { useGLTF, useTexture } from "@react-three/drei";
+import environmentUrl from "./sunrise.bin?url";
+import { sunriseTexture } from "./environment.js";
+import { warmScene } from "./warmup.js";
+import { motionScale, renderBudget, roomBudget, sampleBudget } from "./quality.js";
 import { polishedStone } from "./courtMaterials.js";
 import * as T from "three";
-import { createCameraPath, ease, lensAspect, SKY_END } from "./path.js";
+import { createFlightPath, ease, lensAspect, SKY_END } from "./path.js";
 import Flight from "./Flight.jsx";
-import { finishes, studio } from "./studio.js";
+import { compact, textureUrl } from "./assets.js";
+import { prepareRoads } from "./roads.js";
+import { canvasTexture, finishes, studio } from "./studio.js";
 import { arrivalCourt } from "./exterior.js";
 import { applyDaylight } from "./daylight.js";
 import { gallery, guestDoor, lobby } from "./lobby.js";
@@ -14,11 +19,14 @@ import { interiorView } from "./interiorView.js";
 import { chandelier } from "./chandelier.js";
 import { RoomMarkers } from "./RoomMarkers.jsx";
 
-const Suite = lazy(() => {
+function preloadFurnishings() {
   useGLTF.preload("/assets/arrival/packed/salon.glb");
   useLoader.preload(T.TextureLoader, "/assets/arrival/city.webp");
   useTexture.preload(["diff", "nor_gl", "arm"].map(id => "/assets/hotel/oak-" + id + ".jpg"));
   useGLTF.preload("/assets/hotel/furniture.glb");
+}
+const Suite = lazy(() => {
+  preloadFurnishings();
   return import("./Suite.jsx");
 });
 
@@ -28,25 +36,48 @@ const textures = [
   "court-day",
   "wings",
   "crowns",
+  "branches",
   "flats",
   "cloudbank",
   "cloud",
-  "treetops",
   "roofscape",
   "interiors",
   "ficus",
-  "frangipani",
   "bloom",
   "grass",
   ...finishes,
 ];
-const compact = navigator.connection?.saveData || (navigator.deviceMemory || 8) <= 4 ||
-  matchMedia("(max-width: 820px), (pointer: coarse) and (max-width: 1100px)").matches;
-const small = new Set(["calacatta", "grove", "runner", "cloud", "cloudbank", "court-day", "district", "wings", "crowns",
-  "flats", "heliconia", "interiors", "jasmine", "orchid", "outlook", "palm", "rain", "treetops"]);
-const urls = textures.map(id => "/assets/arrival/" + (compact && small.has(id) ? "compact/" : "") + id + ".webp");
-const environment = compact ? "/assets/arrival/compact/sunrise.hdr" : "/assets/hotel/sunrise.hdr";
-const models = ["oasis", "court-lantern", "lounge"].map(id => "/assets/arrival/packed/" + id + ".glb");
+const urls = textures.map(textureUrl);
+const environmentLoader = new T.FileLoader().setResponseType("arraybuffer");
+// Match the same-origin CSS poster request and let image decoding overlap
+// with model loading, well before the first texture upload.
+class ArrivalLoader extends T.TextureLoader {
+  load(url, onLoad, progress, onError) {
+    return super.load(url, texture => {
+      const image = texture.image;
+      const ready = () => onLoad(texture);
+      if (image.decode) image.decode().then(ready, ready);
+      else ready();
+    }, progress, onError);
+  }
+}
+const imageLoader = new ArrivalLoader().setCrossOrigin(undefined);
+// Start the road bake as soon as its single input is decoded, while the
+// other images and meshes are still in flight. Cache only the source canvases.
+const roadsLoader = {
+  load(url, onLoad, progress, onError) {
+    imageLoader.load(url, treetops => {
+      prepareRoads(treetops.image).then(roads => onLoad({ treetops, roads }), onError);
+    }, progress, onError);
+  },
+};
+const canopyUrl = textureUrl("treetops");
+const models = ["oasis", "court-lantern", "lounge", "avenue"].map(id => "/assets/arrival/packed/" + id + ".glb");
+useLoader.preload(roadsLoader, canopyUrl);
+useLoader.preload(imageLoader, urls);
+useLoader.preload(environmentLoader, environmentUrl);
+for (const url of models) useGLTF.preload(url);
+
 class Recovery extends Component {
   state = { failed: false };
   static getDerivedStateFromError() {
@@ -59,46 +90,63 @@ class Recovery extends Component {
     return this.state.failed ? null : this.props.children;
   }
 }
-function Building({ motion, plan, view, number, active, pins, pinLayer, onReady, setDpr }) {
-  const images = useLoader(T.TextureLoader, urls);
-  const maps = useMemo(() => Object.fromEntries(textures.map((id, i) => [id, images[i]])), [images]);
+function Building({ motion, plan, view, number, active, pins, pinLayer, onReady }) {
+  const { treetops, roads } = useLoader(roadsLoader, canopyUrl);
+  const images = useLoader(imageLoader, urls);
+  const lightData = useLoader(environmentLoader, environmentUrl);
+  const maps = useMemo(() => ({
+    treetops, ...Object.fromEntries(textures.map((id, i) => [id, images[i]])),
+  }), [images, treetops]);
   const { scene: oasis } = useGLTF(models[0]);
   const { scene: lantern } = useGLTF(models[1]);
   const { scene: salon } = useGLTF(models[2]);
-  const { invalidate, advance, gl, scene, camera, size } = useThree();
+  const { scene: street } = useGLTF(models[3]);
+  const environment = useMemo(() => sunriseTexture(lightData), [lightData]);
+  const { invalidate, gl, scene, camera, size } = useThree();
   const timing = useRef({});
   const [suiteRequested, setSuiteRequested] = useState(() => !!plan && motion.p >= 0.61);
+  useLayoutEffect(() => {
+    motion.plan = plan;
+    return () => { delete motion.plan; };
+  }, [motion, plan]);
   useLayoutEffect(() => {
     const rail = gl.domElement.closest(".mh-stage").offsetLeft;
     const stats = timing.current;
     stats.rail = rail;
-    stats.cameraPath = createCameraPath(lensAspect(size.width, size.height, rail), view || undefined);
+    stats.cameraPath = createFlightPath(lensAspect(size.width, size.height, rail), view || undefined);
     stats.cameraPose = [];
     invalidate();
   }, [gl, size.width, size.height, view, invalidate]);
   const world = useMemo(() => {
     const kit = studio(maps, true);
-    const court = arrivalCourt(kit, lantern, oasis);
+    const court = arrivalCourt(kit, lantern, oasis, street, {
+      paving: canvasTexture(roads.paving), asphalt: canvasTexture(roads.asphalt),
+    });
     applyDaylight(kit, maps, [court.facade, court.woods, court.portico, court.garden]);
     const hall = lobby(kit, salon);
     const { passage, passageDetails } = gallery(kit);
-    return { ...court, kit, ...hall, passage, passageDetails, canopy: chandelier(kit),
+    const canopy = chandelier(kit);
+    return { ...court, kit, ...hall, passage, passageDetails, canopy, fullCanopy: canopy.geometry,
+      frustum: new T.Frustum(), projection: new T.Matrix4(),
+      viewWoods: interiorView(court.woods, 32), viewFront: interiorView(court.facade, 32),
+      viewGarden: interiorView(court.garden, 16),
       viewPortico: interiorView(court.portico), viewHall: interiorView(hall.hall),
-      viewPassage: interiorView(passage) };
-  }, [maps, lantern, oasis, salon]);
+      viewPassage: interiorView(passage, 4, passageDetails) };
+  }, [maps, lantern, oasis, salon, street, roads]);
   const door = useMemo(() => {
     const kit = studio(maps);
     const mesh = guestDoor(kit, number);
     const details = mesh.children.filter(o => o.material !== kit.m.oak);
     return { kit, mesh, details };
   }, [maps, number]);
+  useEffect(() => () => environment.dispose(), [environment]);
   useEffect(() => () => world.kit.dispose(), [world]);
   useEffect(() => () => door.kit.dispose(), [door]);
   const sun = useRef(),
     ambient = useRef(),
     light = useRef(),
     accent = useRef();
-  const mirror = useMemo(() => polishedStone(compact), []);
+  const mirror = useMemo(() => polishedStone(compact, world.kit.m.stone.map), [world]);
   useEffect(
     () => () => {
       mirror.geometry.dispose();
@@ -109,69 +157,57 @@ function Building({ motion, plan, view, number, active, pins, pinLayer, onReady,
   useLayoutEffect(() => {
     if (motion.p >= 0.032 || !gl.extensions.has("KHR_parallel_shader_compile")) return;
     const stats = timing.current;
-    let frame;
     stats.compiling = true;
-    // Keep the cloud pass cheap while the driver links the material variants.
-    // A separate readiness poll lets route changes cancel the wait immediately
-    // without querying programs disposed after a guest signs out.
-    frame = requestAnimationFrame(() => {
-      gl.compile(scene, camera);
-      const started = performance.now();
-      function check() {
-        if (performance.now() - started < 6000 && gl.info.programs.some(program => program.isReady && !program.isReady())) {
-          frame = requestAnimationFrame(check);
-          return;
-        }
-        stats.compiling = false;
-        invalidate();
-      }
-      check();
+    const cancel = warmScene(gl, camera, scene, scene, mirror, () => {
+      stats.compiling = false;
+      invalidate();
     });
     return () => {
-      cancelAnimationFrame(frame);
+      cancel();
       stats.compiling = false;
     };
-  }, [gl, scene, camera, motion, invalidate]);
+  }, [gl, scene, camera, motion, mirror, invalidate]);
   useLayoutEffect(() => {
     motion.invalidate = invalidate;
-    // Draw immediately on the scroll follower's animation frame.
-    motion.draw = () => advance(performance.now(), false);
     camera.rotation.order = "YXZ";
     camera.layers.enable(1);
     sun.current.shadow.camera.layers.enable(1);
-    // Reveal the navigation by shifting the optical centre. Keep the canvas
-    // full bleed so no blank strip can appear between the sky and the building.
     const { width, height } = size;
-    const budget = renderBudget(width, height, window.devicePixelRatio || 1, compact,
-      Math.min(gl.capabilities.maxTextureSize, gl.getContext().getParameter(gl.getContext().MAX_RENDERBUFFER_SIZE)));
+    const stats = timing.current;
+    const ctx = gl.getContext();
+    stats.limit ??= Math.min(gl.capabilities.maxTextureSize,
+      ctx.getParameter(ctx.MAX_RENDERBUFFER_SIZE), ...ctx.getParameter(ctx.MAX_VIEWPORT_DIMS));
+    const budget = renderBudget(width, height, window.devicePixelRatio || 1, compact, stats.limit);
     Object.assign(timing.current, { budget, roomBudget: roomBudget(width, height, budget),
       level: 1, pressure: 0, steady: 0, busy: false, constrained: false });
-    setDpr(budget[0]);
     invalidate();
     return () => {
       cancelAnimationFrame(timing.current.readyFrame);
       timing.current.readyFrame = 0;
-      delete motion.draw;
       delete motion.invalidate;
+      motion.detach?.();
       clearTimeout(timing.current.id);
     };
-  }, [motion, advance, invalidate, size.width, size.height, setDpr]);
+  }, [motion, gl, camera, invalidate, size.width, size.height]);
   useFrame(() => {
-    const now = performance.now(),
+    // Use the browser's timestamp, shared by all callbacks in this refresh.
+    // Consume the pending input before culling or touching the drawing buffer.
+    const now = document.timeline?.currentTime ?? performance.now(),
       stats = timing.current,
       dt = now - stats.last;
+    motion.frame?.(now);
     stats.last = now;
     // Spring back to the route after a look around. The cutaway retains its angle.
     const wanted = motion.look || 0;
     const previous = stats.yaw || 0;
-    const factor = motion.reduced ? 1 : -Math.expm1(-Math.min(dt || 16, 45) / (wanted ? 48 : 100));
-    const yaw = Math.abs(previous - wanted) < 0.0005 ? wanted : previous + (wanted - previous) * factor;
+    const yaw = motion.reduced || Math.abs(previous - wanted) < 0.0005 ? wanted :
+      previous + (wanted - previous) * -Math.expm1(-Math.min(dt || 16, 45) / (wanted ? 48 : 100));
     stats.yaw = yaw;
     let settling = yaw !== wanted;
     // Keep the orbit in continuous radians, even across multiple full turns.
     // Interpolate on display frames instead of stepping on pointer events.
-    const dragFactor = motion.reduced ? 1 : -Math.expm1(-Math.min(dt || 16, 48) / 32);
     if (motion.p === 1) {
+      const dragFactor = motion.reduced ? 1 : -Math.expm1(-Math.min(dt || 16, 48) / 32);
       for (const axis of ["orbit", "tilt"]) {
         const target = motion[axis + "Goal"] ?? motion[axis];
         const gap = target - motion[axis];
@@ -190,57 +226,57 @@ function Building({ motion, plan, view, number, active, pins, pinLayer, onReady,
     stats.orbit = motion.orbit;
     stats.tilt = motion.tilt;
     if (moved) {
-      const prior = stats.level;
-      if (stats.busy) sampleBudget(stats, now - stats.lastMove, motion.interval);
+      if (stats.busy && stats.continuous) sampleBudget(stats, now - stats.lastMove, motion.interval);
       stats.lastMove = now;
-      const budget = motion.p >= .86 ? stats.roomBudget : stats.budget;
-      if (!stats.busy || stats.level !== prior || budget !== stats.motionBudget) setDpr(budget[stats.level]);
-      stats.motionBudget = budget;
       if (!stats.busy) {
         stats.busy = true;
         // A slow GPU frame can outlast an idle timer. Only restore the
         // larger drawing buffer when all camera movement has finished.
         stats.id = setTimeout(function restore() {
-          const remaining = 320 - (performance.now() - stats.lastMove);
+          const remaining = 400 - (performance.now() - stats.lastMove);
           if (remaining > 0 || motion.scrolling || stats.settling) {
             stats.id = setTimeout(restore, Math.max(48, remaining));
             return;
           }
           stats.busy = false;
           stats.pressure = 0;
-          setDpr(stats.budget[0]);
           invalidate();
-        }, 320);
+        }, 400);
       }
     }
+    stats.continuous = motion.scrolling || settling;
+    // The CSS size and the camera stay fixed. Change only the WebGL buffer,
+    // before the first moving draw, with no React commit or extra frame.
+    const budget = plan && motion.p >= .818 ? stats.roomBudget : stats.budget;
+    const dpr = motionScale(budget, stats, motion.interval);
+    if (gl.getPixelRatio() !== dpr) gl.setDrawingBufferSize(size.width, size.height, dpr);
     const p = motion.p,
       inside = ease(0.395, 0.48, p),
       reveal = ease(0.91, 0.956, p);
     if (scene.background?.isColor) {
       scene.background.setRGB(.79 - .782 * reveal, .76 - .738 * reveal, .68 - .643 * reveal);
     }
-    // Do not compete with the cloud pass for decode time or transfer a
-    // private room's shared furniture until the guest reaches the corridor.
+    // Fetch private-room furnishings only as the guest reaches the corridor.
     if (plan && !suiteRequested && p >= 0.61) setSuiteRequested(true);
     const dusk = 0.73 + 0.08 * ease(0.16, 0.36, p);
     world.dusk.value = dusk;
-    // A first draw beneath the opaque sky compiles the reflected variants of
-    // the materials. Otherwise that work lands at the edge of the garden.
+    // Submit the first shadow and reflection beneath the opaque sky.
     const preparing = stats.compiling && p < 0.032;
     const warmup = !preparing && !stats.shadow && p < 0.032;
+    stats.warmup = warmup;
     mirror.material.uniforms.strength.value = ease(0.305, 0.344, p) * (1 - ease(0.586, 0.64, p));
     mirror.visible = warmup || mirror.material.uniforms.strength.value > 0;
     mirror.userData.constrained = stats.busy && !warmup &&
-      (stats.constrained || stats.level >= 2 || motion.interval < 10);
-    const rail = stats.rail * (p >= SKY_END ? 1 : ease(.146, SKY_END, p));
-    stats.railOffset = rail;
-    // Do not shade pixels behind the opaque sidebar. Leave two pixels of
-    // overlap to cover the subpixel CSS translation of its leading edge.
-    const crop = Math.max(0, Math.floor(rail) - 2);
-    gl.setScissorTest(crop > 0);
-    if (crop) gl.setScissor(crop, 0, size.width - crop, size.height);
-    // A sliding rail shifts the principal point only. Recomputing the lens
-    // from the animated width made tablet views zoom out mid-descent.
+      (compact || stats.level >= 2 || motion.interval < 12);
+    // Fix the vanishing point before the clouds part. Skip the area
+    // behind the menu only after it has finished fading in.
+    const rail = stats.rail;
+    const crop = p >= SKY_END ? Math.max(0, rail - 2) : 0;
+    // The first draw under the opaque clouds needs buffers and programs,
+    // but only a few shaded pixels. Flight restores the full sky viewport.
+    gl.setScissorTest(warmup || crop > 0);
+    if (warmup) gl.setScissor(0, 0, 4, 4);
+    else if (crop) gl.setScissor(crop, 0, size.width - crop, size.height);
     const pose = stats.cameraPath(p, motion.orbit, motion.tilt, stats.cameraPose);
     camera.position.fromArray(pose);
     camera.lookAt(pose[3], pose[4], pose[5]);
@@ -253,19 +289,11 @@ function Building({ motion, plan, view, number, active, pins, pinLayer, onReady,
     if (wet) camera.rotation.x -= .35 * ease(1.54, 2.22, -turn);
     camera.fov = pose[6];
     camera.near = 0.035 + 0.78 * (1 - ease(0.26, 0.4, p));
-    // Ease the plaque into the free space beside the check-in card or above
-    // the bottom sheet. Keep that framing until the door starts to open.
+    // On narrow screens lift the plaque clear of the check-in sheet.
     const stage = size.width - rail;
     const atDoor = ease(0.762, 0.82, p) * (1 - ease(0.82, 0.873, p));
-    let shiftX = 0, shiftY = 0;
-    if (atDoor > 0) {
-      if (size.width > 800) {
-        const clearance = 0.45 * stage - Math.min(370, 0.42 * stage);
-        shiftX = T.MathUtils.clamp(0.2 * size.height - clearance, 0, stage * 0.21);
-      } else {
-        shiftY = size.height * (0.17 + 0.11 * (1 - ease(620, 820, size.height)));
-      }
-    }
+    const shiftY = size.width <= 1060 || size.width <= size.height * 1.25
+      ? size.height * (0.17 + 0.11 * (1 - ease(620, 820, size.height))) : 0;
     const stacked = plan?.ensuite && size.width <= 670 && size.height > 580;
     const phoneLift = stacked ? ease(.94,1,p) : 0;
     // The stacked space selector takes up the upper part of a phone.
@@ -273,7 +301,7 @@ function Building({ motion, plan, view, number, active, pins, pinLayer, onReady,
     const topSpace = size.height < 710 ? 47 : 62;
     const shortWindow = plan?.ensuite && size.height <= 580 ? ease(.94, 1, p) : 0;
     camera.zoom = 1 - phoneLift * .16 * (1 - ease(620, 812, size.height)) - .068 * shortWindow;
-    camera.setViewOffset(stage, size.height, shiftX * atDoor - rail, shiftY * atDoor - phoneLift * topSpace,
+    camera.setViewOffset(stage, size.height, -rail, shiftY * atDoor - phoneLift * topSpace,
       size.width, size.height);
     // Keep atmospheric contrast as the lens moves hundreds of metres.
     scene.fog.near = 115;
@@ -286,32 +314,52 @@ function Building({ motion, plan, view, number, active, pins, pinLayer, onReady,
     world.woods.visible = !aboveClouds && camera.position.z > 39;
     world.facade.visible = !aboveClouds && camera.position.z > 8.5;
     world.portico.visible = !aboveClouds && p < 0.47;
-    world.garden.visible = !aboveClouds && p < 0.391;
+    world.garden.visible = !aboveClouds && camera.position.z > 12;
     // The pool deck vanishes behind the front wing before street level.
     world.upper.visible = camera.position.y > 26;
     world.rear.visible = camera.position.y > 25.6;
-    if (world.portico.visible) {
-      world.lanterns.update(camera, gl.domElement.height);
-      if (!warmup) world.viewPortico(camera);
+    const shadowStage =
+      p < 0.34 ? "court" : p < 0.44 ? "canopy" :
+      camera.position.y < (plan?.height || 3) - 0.22 ? "inside" : p < 0.976 ? "lift" : "cutaway";
+    const shadowUpdate = stats.shadow !== shadowStage || stats.shadowPlan !== view;
+    const frustum = world.frustum;
+    const nearEntry = camera.position.z < 37;
+    if (world.portico.visible || (nearEntry && p < .922)) {
+      camera.updateMatrixWorld();
+      frustum.setFromProjectionMatrix(world.projection.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
     }
-    world.slides.forEach((o, i) => {
-      o.visible = world.portico.visible;
-      o.position.x = (i ? 1 : -1) * (1 + 2.04 * ease(0.401, 0.456, p));
-    });
-    world.hall.visible = warmup || (p > 0.296 && p < 0.658);
-    world.canopy.visible = warmup || (p > 0.305 && p < 0.521);
-    world.passage.visible = warmup || (p > 0.296 && p < 0.922);
+    if (world.portico.visible) {
+      world.lanterns.update(camera, gl.domElement.height, frustum);
+      if (!warmup) {
+        if (world.woods.visible) world.viewWoods(frustum, shadowUpdate);
+        if (world.facade.visible) world.viewFront(frustum, shadowUpdate);
+        if (world.garden.visible) world.viewGarden(frustum, shadowUpdate);
+        world.viewPortico(frustum, shadowUpdate);
+      }
+    }
+    const opening = 1 + 2.04 * ease(0.401, 0.456, p);
+    world.slides[0].visible = world.slides[1].visible = world.portico.visible;
+    world.slides[0].position.x = -opening;
+    world.slides[1].position.x = opening;
+    // Behind closed doors the foyer glass becomes reflective at long range.
+    // Restore the interior while the glass is still opaque, in both directions.
+    world.hall.visible = warmup || (nearEntry && p < .658);
+    world.canopy.visible = warmup || (nearEntry && p < .521);
+    // The suspension wires are subpixel behind the closed doors. Reuse
+    // the existing lightweight index buffer for the distant silhouette.
+    world.canopy.geometry = !warmup && camera.position.z > 18
+      ? world.canopy.children[0].geometry : world.fullCanopy;
+    world.passage.visible = warmup || (nearEntry && p < .922);
     door.mesh.visible = world.passage.visible;
     world.seating.visible = warmup || p > 0.361;
     if (!warmup && world.passage.visible) {
-      if (!world.portico.visible) camera.updateMatrixWorld();
-      if (world.hall.visible) world.viewHall(camera);
+      if (world.hall.visible) world.viewHall(frustum, shadowUpdate);
       const z = camera.position.z;
       // Keep the lit rooms visible through the opening. Door hardware,
       // frame edges and artwork are too small to see from the driveway.
       for (const detail of world.passageDetails) detail.visible = z < -10;
       for (const detail of door.details) detail.visible = z < -29;
-      world.viewPassage(camera);
+      world.viewPassage(frustum, shadowUpdate);
     }
     // The compact bed faces the entry. Swing the door closed behind
     // the guest once the camera has passed the full arc of the handle.
@@ -319,19 +367,16 @@ function Building({ motion, plan, view, number, active, pins, pinLayer, onReady,
     door.mesh.rotation.y = plan ? 1.53 * ease(0.823, 0.864, p) * (1 - close) : 0;
     if (preparing) return;
     if (!stats.readyFrame) stats.readyFrame = requestAnimationFrame(() => onReady(true));
-    const shadowStage =
-      p < 0.34 ? "court" : p < 0.44 ? "canopy" :
-      camera.position.y < (plan?.height || 3) - 0.22 ? "inside" : p < 0.976 ? "lift" : "cutaway";
-    if (stats.shadow !== shadowStage || stats.shadowPlan !== view) {
+    if (shadowUpdate) {
       const outside = p < 0.44,
         radius = shadowStage === "court" ? 115 : 13;
       const source = sun.current;
       const target = source.target;
       target.position.set(0, 0, shadowStage === "court" ? -42 : outside ? 5 : -59);
       target.updateMatrixWorld();
-      source.position
-        .copy(target.position)
-        .add(outside ? new T.Vector3(-116, 99, 59) : new T.Vector3(36, 57, -24));
+      if (outside) source.position.set(-116, 99, 59);
+      else source.position.set(36, 57, -24);
+      source.position.add(target.position);
       Object.assign(source.shadow.camera, { left: -radius, right: radius, top: radius, bottom: -radius });
       source.shadow.camera.updateProjectionMatrix();
       gl.shadowMap.autoUpdate = false;
@@ -360,7 +405,7 @@ function Building({ motion, plan, view, number, active, pins, pinLayer, onReady,
         accent.current.intensity = 4.7 * ease(.89, .901, p) * (1 - .65 * reveal);
       } else {
         accent.current.position.set(0, 2.9, -53.8);
-        accent.current.intensity = 7 * (1 - roomLight);
+        accent.current.intensity = 7 * ease(.62, .685, p) * (1 - roomLight);
       }
       light.current.position.set(view?.cx ?? 0, 2.62, (view?.cz ?? 0) - 55);
       light.current.intensity = 5.7 * roomLight;
@@ -373,14 +418,17 @@ function Building({ motion, plan, view, number, active, pins, pinLayer, onReady,
     }
     scene.environmentIntensity = 0.54 - 0.21 * evening - inside * 0.23 + reveal * 0.22;
     gl.toneMappingExposure = 0.86 + inside * 0.21;
-    gl.domElement.dataset.progress = p.toFixed(6);
+    if (stats.progress !== p) {
+      gl.domElement.dataset.progress = p.toFixed(6);
+      stats.progress = p;
+    }
   }, -1);
   return (
     <>
       <color attach="background" args={["#e6e2d7"]} />
       <fog attach="fog" args={["#ced4c6", 79, 344]} />
       <Flight motion={motion} timing={timing} maps={maps} />
-      <Environment files={environment} />
+      <primitive object={environment} attach="environment" />
       <hemisphereLight ref={ambient} color="#fff6eb" groundColor="#af896f" />
       <directionalLight
         ref={sun}
@@ -416,12 +464,20 @@ function Building({ motion, plan, view, number, active, pins, pinLayer, onReady,
     </>
   );
 }
-export default function Scene(props) {
+export default memo(Scene);
+
+function Scene(props) {
+  // Overlap shared furniture downloads with the authenticated stay lookup.
+  // The lazy entry above covers a cached stay and reuses the same loaders.
+  useEffect(() => {
+    if (props.awaitingRoom && props.motion.p >= .61) preloadFurnishings();
+  }, [props.awaitingRoom, props.motion]);
   const drag = useRef(null);
   const pinLayer = useRef(null);
-  // Keep the chosen resolution across chapter changes. A fixed Canvas dpr
-  // would override useThree's adaptive value each time the sidebar updates.
-  const [dpr, setDpr] = useState(1);
+  const canvas = useRef(null);
+  useLayoutEffect(() => () => {
+    canvas.current?.removeEventListener("webglcontextlost", props.onFallback);
+  }, [props.onFallback]);
   return (
     <Recovery onFallback={props.onFallback}>
       <div
@@ -435,16 +491,27 @@ export default function Scene(props) {
         onPointerMove={(e) => {
           const start = drag.current;
           if (!start || start.id !== e.pointerId || start.room !== props.active) return;
+          const dx = e.clientX - start.x;
+          const dy = e.clientY - start.y;
+          if (e.pointerType === "touch" && !start.horizontal) {
+            // Leave vertical and diagonal gestures to the browser for
+            // their entire duration, including before pointercancel.
+            if (Math.max(Math.abs(dx), Math.abs(dy)) < 9) return;
+            if (Math.abs(dx) <= Math.abs(dy) * 1.3) {
+              drag.current = null;
+              return;
+            }
+            start.horizontal = true;
+          }
           if (!props.active) {
-            const dx = e.clientX - start.x;
             props.motion.look = T.MathUtils.clamp(dx / Math.min(window.innerWidth * 0.4, 450), -1, 1);
             props.motion.invalidate?.();
             return;
           }
-          const orbit = start.orbit - (e.clientX - start.x) * 0.009;
+          const orbit = start.orbit - dx * 0.009;
           // Leave vertical swipes entirely to native page scrolling on phones.
           const tilt = e.pointerType === "touch" ? start.tilt
-            : T.MathUtils.clamp(start.tilt + (e.clientY - start.y) * 0.003, -0.32, 0.41);
+            : T.MathUtils.clamp(start.tilt + dy * 0.003, -0.32, 0.41);
           props.motion.orbitGoal = orbit;
           props.motion.tiltGoal = tilt;
           props.motion.invalidate?.();
@@ -460,22 +527,20 @@ export default function Scene(props) {
           shadows="soft"
           frameloop="demand"
           resize={{ scroll: false }}
-          dpr={dpr}
+          dpr={1}
           gl={{
             antialias: false,
             powerPreference: "high-performance",
             toneMapping: T.ACESFilmicToneMapping,
           }}
           onCreated={({ gl }) => {
+            canvas.current = gl.domElement;
             gl.domElement.addEventListener("webglcontextlost", props.onFallback, { once: true });
-            useLoader.preload(T.TextureLoader, urls);
-            useEnvironment.preload({ files: environment });
-            for (const url of models) useGLTF.preload(url);
           }}
           camera={{ position: [0, 50, 110], near: 0.035, far: 860 }}
         >
           <Suspense fallback={null}>
-            <Building {...props} pinLayer={pinLayer} setDpr={setDpr} />
+            <Building {...props} pinLayer={pinLayer} />
           </Suspense>
         </Canvas>
         {props.active && props.pins && props.plan && (

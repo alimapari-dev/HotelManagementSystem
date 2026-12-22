@@ -1,49 +1,54 @@
 // All distances are in metres. The entrance is z=0, the room threshold is z=-55.
 export const DOOR = 0.82;
 export const clamp = (t) => Math.max(0, Math.min(1, t));
-// One continuous follower avoids restarting a tween for every trackpad event.
-// Limit travel per frame so a fast swipe still passes through the doorways.
-export function followScroll(position, target, elapsedMs) {
-  const gap = target - position;
-  if (Math.abs(gap) < 0.000012) return target;
-  const dt = Math.max(0, Math.min(elapsedMs, 48)) / 1000;
-  // A short wheel burst covers a lot of altitude. Limit its speed in both
-  // directions through the cloud deck, including on slow refresh displays.
-  const flight = 1 - ease(0.25, 0.39, position);
-  // A continuous soft cap keeps a fling from suddenly changing gear when
-  // the remaining distance falls inside the wheel smoothing interval.
-  // More time for the door swing and crane, where a small change of
-  // progress moves nearby objects much farther across the screen.
-  const limit = 0.42 - 0.17 * flight - 0.245 * ease(0.8, 0.913, position);
-  const decay = -Math.expm1(-dt / (0.032 + 0.022 * flight));
-  const step = limit * dt;
-  if (!step) return position;
-  return position + step * Math.tanh((gap * decay) / step);
-}
-
-// Integrate wheel and touch motion in steps of at most 2 ms. This keeps
-// the response consistent across refresh rates. Only the final pose is
-// drawn, and no work is scheduled between browser frames.
-export function scrollPose(position, target, elapsedMs) {
-  const elapsed = Math.min(48, Math.max(0, elapsedMs));
-  if (!elapsed) return position;
-  const steps = Math.ceil(elapsed / 2);
-  const dt = elapsed / steps;
-  for (let i = 0; i < steps; i++) {
-    position = followScroll(position, target, dt);
+// Integrate a critically damped camera in closed form. Carry velocity between
+// wheel events, but discard it on reversal so we never coast past a doorway.
+export function scrollPose(position, target, elapsedMs, motion, cruise, response) {
+  const dt = Math.min(48, Math.max(0, elapsedMs)) * .001;
+  if (!dt) return position;
+  const distance = Math.abs(target - position);
+  const sign = Math.sign(target - position);
+  const limit = cruise ?? (.24 + .16 * ease(.25, .39, position) - .245 * ease(.8, .913, position));
+  const tau = response ?? (.028 - .01 * ease(.25, .39, position) + .006 * ease(.8, .913, position));
+  // Without a previous sample, start at the local terminal velocity.
+  const speed = Math.min(limit, distance / tau,
+    motion ? Math.max(0, sign * (motion.velocity || 0)) : distance / (2 * tau));
+  let step, nextSpeed;
+  if (distance > 2 * tau * limit) {
+    // Saturate the driving force during a fling, retaining smooth acceleration.
+    const approach = -Math.expm1(-2 * dt / tau);
+    nextSpeed = speed + (limit - speed) * approach;
+    step = limit * dt - (nextSpeed - speed) * tau * .5;
+  } else {
+    const decay = Math.exp(-dt / tau);
+    const slope = distance / tau - speed;
+    step = distance - (distance + slope * dt) * decay;
+    nextSpeed = (speed + slope * dt / tau) * decay;
   }
-  return Math.abs(position - target) < 0.000022 ? target : position;
+  if (distance - step < .000018) {
+    if (motion) motion.velocity = 0;
+    return target;
+  }
+  if (motion) motion.velocity = sign * nextSpeed;
+  return position + sign * step;
 }
+export { scrollPose as followScroll };
 export function ease(a, b, t) {
   const k = clamp((t - a) / (b - a));
   return k * k * (3 - 2 * k);
+}
+
+// Equal scroll inputs have the same response throughout the approach.
+// Allow more frames only for crossing the room threshold and lifting out.
+export function advanceFlight(p, target, dt, motion) {
+  return scrollPose(p, target, dt, motion, .24 - .14 * ease(DOOR, .86, p), .036);
 }
 
 export const chapters = [
   [0, "Above Mumbai"],
   [0.192, "The hotel"],
   [0.396, "Arrival"],
-  [0.49, "Grand lobby"],
+  [0.45, "Grand lobby"],
   [0.667, "Guest floor"],
   [DOOR, "Your door"],
   [0.901, "Inside"],
@@ -56,12 +61,11 @@ export function lensAspect(width, height, rail) {
   return (width - rail) / height;
 }
 
-export function skyAt(p) {
-  return {
-    title: 1 - ease(0.024, TITLE_END, p),
-    drift: ease(0, TITLE_END, p),
-    rail: ease(0.146, SKY_END, p),
-  };
+export function skyAt(p, out = {}) {
+  out.title = 1 - ease(0.024, TITLE_END, p);
+  out.drift = ease(0, TITLE_END, p);
+  out.rail = ease(0.146, SKY_END, p);
+  return out;
 }
 
 // Interpolate time as well as space so neighbouring spans share velocity.
@@ -80,8 +84,14 @@ function track(keys, p, pose) {
     u = (p - b[0]) / span;
   for (let j = 1; j < b.length; j++) {
     const v = b[j];
-    const start = (c[j] - a[j]) / (c[0] - a[0]),
-      end = (d[j] - b[j]) / (d[0] - b[0]);
+    // Keep a level or centred span exactly still. In particular the
+    // turn inside a compact suite must not pull the eye across the jamb.
+    if (v === c[j]) {
+      pose[j - 1] = v;
+      continue;
+    }
+    const start = a !== b && a[j] === v ? 0 : (c[j] - a[j]) / (c[0] - a[0]),
+      end = c !== d && c[j] === d[j] ? 0 : (d[j] - b[j]) / (d[0] - b[0]);
     pose[j - 1] = v + (c[j] - v) * u * u * (3 - 2 * u) + span * u * (1 - u) * ((1 - u) * start - u * end);
   }
 }
@@ -93,19 +103,21 @@ function fit(plan, aspect, fov, angle, rise, run) {
     c = Math.cos(angle),
     s = Math.sin(angle);
   let reach = 0;
-  for (const x of [-plan.width / 2, plan.width / 2])
-    for (const z of [-plan.depth / 2, plan.depth / 2])
-      for (const y of [-1.1, (plan.height || 3) - 1.1]) {
-        const axis = x * s + z * c,
-          forward = run * axis + rise * y;
-        const vertical = run * y - rise * axis;
-        const horizontal = x * c - z * s;
-        reach = Math.max(
-          reach,
-          forward + Math.abs(horizontal) / (0.88 * aspect * tan),
-          forward + Math.abs(vertical) / ((vertical > 0 ? 0.86 : 0.71) * tan),
-        );
-      }
+  for (let corner = 0; corner < 8; corner++) {
+    // Each bit selects one side of the room on an axis.
+    const x = (corner & 4 ? .5 : -.5) * plan.width;
+    const z = (corner & 2 ? .5 : -.5) * plan.depth;
+    const y = (corner & 1 ? plan.height || 3 : 0) - 1.1;
+    const axis = x * s + z * c;
+    const forward = run * axis + rise * y;
+    const vertical = run * y - rise * axis;
+    const horizontal = x * c - z * s;
+    reach = Math.max(
+      reach,
+      forward + Math.abs(horizontal) / (0.88 * aspect * tan),
+      forward + Math.abs(vertical) / ((vertical > 0 ? 0.86 : 0.71) * tan),
+    );
+  }
   return reach;
 }
 export function createCameraPath(aspect, room = { width: 5, depth: 7.6, cx: 0 }) {
@@ -122,7 +134,13 @@ export function createCameraPath(aspect, room = { width: 5, depth: 7.6, cx: 0 })
   const compact = room.key === "compact";
   // t, eye xyz, target xyz, vertical field of view
   const scope = ease(1.68, 2.35, aspect);
-  const baseLens = 44 + 35 * portrait - 7 * scope;
+  // Frame the entire 150 m frontage with a margin at the Hotel stop,
+  // including intermediate tablet widths with the menu already open.
+  const range = 108 + 74 * portrait;
+  const facadeLens = 360 / Math.PI * Math.atan2(81, aspect * range);
+  const baseLens = Math.max(44 + 35 * portrait - 7 * scope, Math.min(96, facadeLens) - 1);
+  const descentLens = Math.max((baseLens + f) * .5, f - 3 + 8 * portrait - 4.3 * scope);
+  const driveLens = Math.max(.2 * baseLens + .8 * f, f + 1 + 4 * portrait - 2.9 * scope);
   const lensShift = 3.9 * ease(1.4, 1.94, aspect);
   const keys = [
     // A stabilised descent. Hold a nearly fixed lens through the clouds,
@@ -131,16 +149,16 @@ export function createCameraPath(aspect, room = { width: 5, depth: 7.6, cx: 0 })
     [0.05, 0, 190 + 26 * portrait, 211 + 104 * portrait, 0, 52, -10, baseLens + 2 + 5 * portrait],
     [0.1, 0, 138 + 35 * portrait, 170 + 85 * portrait, 0, 36, -9, baseLens + 3 * portrait],
     [0.15, 0, 89 + 25 * portrait, 136 + 79 * portrait, 0, 23, -8, baseLens],
-    [0.195, 0, 55 + 9 * portrait, 108 + 74 * portrait, 0, 13.8, -5, baseLens + 1],
-    [0.225, 0, 35 + 2 * portrait, 87 + 62 * portrait, 0, 10.4, -4, f - 3 + 8 * portrait - 4.3 * scope],
-    [0.253, 0, 21.3 + 5.4 * portrait, 66 * wide, 0, 8.1, -2, f + 1 + 4 * portrait - 2.9 * scope],
+    [0.195, 0, 55 + 9 * portrait, range, 0, 13.8, -5, baseLens + 1],
+    [0.225, 0, 35 + 2 * portrait, 87 + 62 * portrait, 0, 10.4, -4, descentLens],
+    [0.253, 0, 21.3 + 5.4 * portrait, 66 * wide, 0, 8.1, -2, driveLens],
     [0.28, 0, 12.6 + 6 * portrait, 49 * wide, 0, 6.45, 0, f + 3 - scope],
     [0.307, 0, 6.82 + 5 * portrait, 37.6 * wide, 0, 4.73, 0, f + 4],
     [0.336, 0, 3.22 + 3.8 * portrait, 27.5 * wide, 0, 3.59, 0, f + 5],
     [0.366, 0, 1.86 + 1.56 * portrait, 18.3 * wide, 0, 2.93, 0, f + 6],
-    [0.397, 0, 1.63 + 0.38 * portrait, 10.52 + 5.86 * portrait, 0, 2.34, -1, f + 7],
-    [0.429, 0, 1.63 + 0.055 * portrait, 4.24 + 1.73 * portrait, 0, 2.21, -6, f + 8],
-    [0.454, 0, 1.63, 0, 0, 2.3, -11, f + 9],
+    [0.397, 0, 1.63 + 0.38 * portrait, 10.52 + 5.86 * portrait, 0, 2.33, -1, f + 7],
+    [0.429, 0, 1.63 + 0.055 * portrait, 4.24 + 1.73 * portrait, 0, 2.38, -6, f + 8],
+    [0.454, 0, 1.63, 0, 0, 2.49, -11, f + 9],
     [0.49, 0, 1.63, -5.4, 0, 2.46, -16, f + 10],
     [0.53, 0, 1.63, -11.4, 0, 2.4, -22, f + 10],
     [0.56, 0, 1.63, -15.9, 0, 2.04, -26, f + 10],
@@ -188,10 +206,6 @@ export function createCameraPath(aspect, room = { width: 5, depth: 7.6, cx: 0 })
       overhead[3] = z + dz;
     }
     track(keys, p, pose);
-    if (room.key && !compact && !bath && p > 0.87 && p < 0.925) {
-      const focus = room.key === "king" ? -0.95 : room.key === "twin" ? 0.88 : 0.57;
-      pose[3] += focus * ease(0.87, 0.9, p) * (1 - ease(0.9, 0.925, p));
-    }
     if (p < 0.225) {
       // Aim the gimbal by projection. The same roofline remains centred as
       // the tablet/phone lens and the available width behind the rail change.
@@ -209,6 +223,8 @@ export function createCameraPath(aspect, room = { width: 5, depth: 7.6, cx: 0 })
 export function cameraAt(p, aspect, room, orbit, tilt) {
   return createCameraPath(aspect, room)(p, orbit, tilt);
 }
+
+export { createCameraPath as createFlightPath };
 
 export function roomAngle(p, orbit, key, suiteAspect = 1) {
   // Retrace the short arc to the threshold even after several full drag turns.

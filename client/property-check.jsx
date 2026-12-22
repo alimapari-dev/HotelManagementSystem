@@ -6,8 +6,7 @@ import {ToastProvider} from "./src/components/ToastProvider.jsx";
 import PortalLayout from "./src/components/PortalLayout.jsx";
 import AdminMap from "./src/components/AdminMap.jsx";
 import "@fontsource-variable/manrope";
-import "./src/styles.css";
-import "./src/admin.css";
+import "./src/base.css";
 const mode=location.search.slice(1);
 if(mode.includes("small")) document.getElementById("root").style.width="382px";
 if(mode.includes("cpu")) {

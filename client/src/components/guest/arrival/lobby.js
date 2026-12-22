@@ -13,6 +13,28 @@ function pierLamp(g, x, y, z) {
   g.panel("light", x, y, z + 0.36, 2.04, 3.16);
 }
 
+// A recessed band at the ceiling catches the cove light. The stepped
+// dark plinth and metal corner guards wrap all four faces of each pier.
+function stonePier(g, x, z, width, depth, lampHeight) {
+  const course = (id, y, h, overhang) => g.box(id, x, y, z, width + overhang, h, depth + overhang);
+  course("sandstone", 3, 6, 0);
+  course("onyx", .15, .3, .068);
+  course("bronze", .044, .088, .135);
+  course("metal", .307, .031, .094);
+  for (const y of [1.2, 3.92, 5.36]) course("bronze", y, .012, .009);
+  course("metal", 5.43, .04, .065);
+  course("onyx", 5.54, .18, .052);
+  course("metal", 5.65, .046, .119);
+  course("oak", 5.79, .236, .18);
+  course("shade", 5.68, .023, .19);
+  for (const s of [-1, 1]) {
+    g.box("metal", x + s * (width / 2 - .053), 2.867, z + depth / 2, .015, 5.07, .016);
+    g.box("bronze", x + s * width / 2, 2.867, z + depth / 2 - .052, .015, 5.07, .019);
+  }
+  pierLamp(g, x, lampHeight, z + depth / 2 + .01);
+  g.foot(x, z, 4, 4);
+}
+
 // Brass inlay and a stepped base on the pair of onyx entrance planters.
 function planter(g, x) {
   const z = -8.1;
@@ -26,8 +48,12 @@ function planter(g, x) {
       g.box("metal", x + s * .083, .367 + d * .083, z + .59, .015, .242, .012, 0, 0, s * d * Math.PI / 4);
   }
   g.foot(x, z, 2.35, 2.42);
-  greenery(g, x, 0.707, z, 2.1 + Math.sign(x) * 0.11, 2 + Math.sign(x));
-  greenery(g, x, 0.71, z + .3, 0.95, 1);
+  const side = Math.sign(x);
+  greenery(g, x, 0.707, z, 1.94 + side * .09, 2 + side);
+  for (const s of [-1, 1]) {
+    greenery(g, x + .31 * s, .71, z + .28, .51 + .075 * s * side, s);
+    flowers(g, x + .27 * s, .71, z + .19, .83 + .13 * s * side, 1.36 * s + side);
+  }
 }
 
 // A smaller cluster of fluted pendants above each side lounge. Reuse
@@ -104,12 +130,7 @@ export function lobby(studio, salon) {
     for (let j = 0; j < 5; j++) {
       const z = -3 - j * 6,
         x = s * 5.15;
-      box("sandstone", x, 3, z, 1.28, 6, 1.4);
-      for (const y of [0.32, 3.8, 5.56]) box("bronze", x, y, z, 1.3, 0.014, 1.42);
-      box("onyx", x, 0.14, z, 1.34, 0.28, 1.46);
-      box("metal", x, 0.292, z, 1.36, 0.036, 1.47);
-      foot(x, z, 4, 4);
-      pierLamp(g, x, 2.32, z + 0.71);
+      stonePier(g, x, z, 1.28, 1.4, 2.32);
       panel("light", x, 0.017, z + 1.25, 3.8, 4, 0, -Math.PI / 2);
       if (j === 3 || (j === 4 && s < 0)) continue;
       const tx = s * 8.5;
@@ -126,11 +147,12 @@ export function lobby(studio, salon) {
       for (const y of [0.71, 1.15]) cyl("metal", tx, y, z, 0.53, 0.014, 0.53);
       panel("light", tx, 0.96, z + 0.28, 1.28, 1.28);
       foot(tx, z, 3, 2);
-      if (j !== 3) {
-        cyl("onyx", s * 5.14, 0.46, z + 1.4, 0.77, 0.95, 0.77);
-        for (const y of [0.13, 0.855, 0.926]) cyl("metal", s * 5.14, y, z + 1.4, .792, .024, .792);
-        greenery(g, s * 5.14, 0.87, z + 1.4, 1.86, j);
-      }
+      cyl("onyx", s * 5.14, 0.46, z + 1.4, 0.77, 0.95, 0.77);
+      for (const y of [0.13, 0.855, 0.926]) cyl("metal", s * 5.14, y, z + 1.4, .792, .024, .792);
+      if (j % 2) {
+        greenery(g, x, .91, z + 1.4, .8, j);
+        flowers(g, x, .92, z + 1.4, 1.25, j + s);
+      } else greenery(g, x, .91, z + 1.4, 1.35 + .24 * Math.sin(j + s), j + s);
     }
     box("stone", s * 8.3, 3, -30, 13.15, 6, 0.4);
     box("oak", s * 8.3, 3, -29.75, 11.6, 5.65, 0.17);
@@ -140,6 +162,12 @@ export function lobby(studio, salon) {
       box("metal", s * 8.3 + dx, 3.2, -29.596, 0.038, 4.44, 0.059);
     box("onyx", s * 3.15, 0.65, -26, 0.59, 1.3, 6);
     box("metal", s * 3.15, 1.28, -26, 0.612, 0.07, 6.025);
+    box("metal", s * 3.15, .114, -26, .62, .064, 6.03);
+    box("shade", s * 2.848, .159, -26, .012, .019, 5.92);
+    for (let i = 0; i < 5; i++) {
+      box("bronze", s * 2.847, .703, -23.58 - i * 1.21, .029, 1.08, .034);
+      flowers(g, s * 3.15, 1.28, -23.58 - i * 1.21, .56 + .11 * Math.cos(i), i + s);
+    }
     for (let i = 0; i < 11; i++)
       greenery(g, s * 3.15, 1.24, -23.28 - i * 0.53, 0.54 + 0.1 * Math.sin(4 * i), i);
   }
@@ -160,12 +188,14 @@ export function lobby(studio, salon) {
       }
     }
     box("metal", x, 0.062, -15, 1.315, 0.12, 5.3);
+    // The first pair of planters double as low wayfinding signs.
+    box("metal", x, .591, -12.351, 1.117, .318, .036);
+    box("onyx", x, .591, -12.326, 1.083, .283, .022);
+    g.print(side < 0 ? "‹  L O U N G E" : "R E C E P T I O N  ›", x, .594, -12.31, .94, .143);
     foot(x, -15, 2.75, 7.25);
     for (let i = 0; i < 8; i++)
       flowers(g, x, 1.12, -12.83 - i * 0.62, 0.74 + 0.13 * Math.cos(i * 3 + side), i * 1.35 + side);
-    box("sandstone", side * 3.8, 3, -18.75, 1.48, 6, 1.63);
-    for (const y of [0.32, 3.88, 5.56]) box("bronze", side * 3.8, y, -18.75, 1.5, 0.018, 1.65);
-    pierLamp(g, side * 3.8, 2.92, -17.92);
+    stonePier(g, side * 3.8, -18.75, 1.48, 1.63, 2.92);
     // Fluted walnut flanks catch the concealed uplight facing the path.
     for (let k = 0; k < 24; k++)
       box("oak", side * 2.676, 0.525, -12.53 - 0.214 * k, 0.045, 0.76, 0.162);
@@ -181,6 +211,13 @@ export function lobby(studio, salon) {
     box("metal", side * 2.73, 0.005, -14.93, 0.022, 0.01, 29.83);
   }
   box("glow", 0, 3.183, -18.1, 6.32, 0.029, 0.042);
+  // Coffer and pin lights on the underside of the bridge.
+  box("oak", 0, 3.187, -18.84, 6.14, .034, 1.17);
+  for (const depth of [-18.36, -19.31]) box("metal", 0, 3.164, depth, 6.13, .018, .025);
+  for (let i = -2; i <= 2; i++) {
+    cyl("bronze", i * 1.19, 3.15, -18.84, .192, .043, .192);
+    cyl("glow", i * 1.19, 3.123, -18.84, .112, .017, .112);
+  }
   // A warm, fluted light screen recessed behind the sculpture.
   box("oak", 0, 4.92, -19.57, 6.32, 2.13, 0.16);
   panel("diffuser", 0, 4.92, -19.45, 5.86, 1.96);
@@ -235,6 +272,16 @@ export function lobby(studio, salon) {
     cyl("metal", x, 1.46, -20.67, 0.042, 0.35, 0.042);
     box("iron", x, 1.68, -20.64, 0.61, 0.38, 0.05, 0, -0.15);
     box("metal", x, 1.32, -20.64, 0.39, 0.021, 0.24);
+    // Leather writing pad, card reader and brass desk lamp at each station.
+    box("onyx", x, 1.312, -20.12, .65, .014, .36);
+    box("iron", x + .49, 1.353, -20.18, .155, .078, .216, 0, .18);
+    box("glass", x + .49, 1.399, -20.208, .123, .016, .094, 0, .18);
+    const lampX = x < 7 ? 4.75 : 9.25;
+    cyl("metal", lampX, 1.334, -20.45, .32, .056, .32);
+    cyl("metal", lampX, 1.535, -20.45, .033, .38, .033);
+    cyl("opal", lampX, 1.76, -20.45, .45, .29, .45);
+    for (const y of [1.61, 1.91]) cyl("metal", lampX, y, -20.45, .46, .018, .46);
+    panel("light", lampX, 1.78, -20.19, 1.39, 1.22);
   }
   cyl("onyx", 7, 1.46, -20.38, 0.36, 0.35, 0.36);
   flowers(g, 7, 1.59, -20.38, 0.68, 0.37);
@@ -332,7 +379,7 @@ export function gallery(studio) {
       box("metal", s * 1.31, 3.43, z, 0.031, 0.03, 4.14);
       box("glow", s * 1.47, 3.41, z, 0.09, 0.09, 4.15);
     }
-    box("oak", 0, 3.54, z, 2.77, 0.2, 4.09);
+    box("soffit", 0, 3.54, z, 2.77, 0.2, 4.09);
     for (const j of [-1, 1]) {
       cyl("metal", 0, 3.425, z + j * 1.03, 0.219, 0.039, 0.219);
       cyl("glow", 0, 3.4, z + j * 1.03, 0.143, 0.023, 0.143);

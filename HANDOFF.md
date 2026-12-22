@@ -1,12 +1,42 @@
 # Project Handoff — Hotel 3D Operations Map
 
 **Workspace:** `c:\Users\Admin\Desktop\hotel-3d-setup`  
-**Date:** 2026-12-17<br>
+**Date:** 2026-12-21<br>
 **Runtime verified:** Node.js `v24.19.0`, npm `11.17.0` (`engines.node >= 22.12.0`)
 
 ---
 
 ## Recent changes
+
+### 2026-12-21 — Guest exterior and Mumbai avenue
+
+The [comparison](output/arrival/city-detail-comparison.jpg) pairs the previous approach on the left with the current render on the right. See the [wide sequence](output/arrival/city-detail-arrival.jpg) and [phone sequence](output/arrival/city-detail-phone.jpg). Run `npm run dev:arrival` and open [room 201](http://127.0.0.1:4307/guest?room=201) to review the straight scroll.
+
+The street uses local instanced models from the private Higgsfield scene. Near trees use fixed forks and textured leaves. Distant trees retain the lower-cost crown geometry. The [asset notes](client/tools/guest/ARRIVAL-ART.md) cover the editable source, the packer and the mobile texture. The road and buildings are illustrative.
+
+### 2026-12-21 — Straight guest approach
+
+Run `npm run dev:arrival` with local MongoDB and open [room 201](http://127.0.0.1:4307/guest?room=201). Compare the [desktop sequence](output/arrival/straight-arrival.jpg) and [mobile views](output/arrival/straight-mobile.jpg).
+
+- The guest camera stays on the centreline from the clouds to the room door. The menu fades in without changing the framing. Guests can still drag to look around. On touchscreens, a clear horizontal drag starts the turn.
+- Choose **The hotel** to see the glazing and window details after the clouds clear. Choose **Grand lobby** to see the chandelier, lotus floor inlay, marble piers, plants and reception lighting together.
+- The earlier flight notes and captures below describe the previous camera movement.
+
+### 2026-12-21 — Guest flight
+
+Run `npm run dev:arrival` with local MongoDB and open [room 201](http://127.0.0.1:4307/guest?room=201). The demo accounts below still apply. See the [nine views](output/arrival/flight-sequence.jpg) and [12K aerial](output/arrival/flight-aerial-12k.jpg). Both review files stay outside the web app. The still combines 36 views rendered through adjacent sections of a single camera projection at 1920 × 1080 each.
+
+- In `client/src/components/guest/arrival/path.js`, `createFlightPath` adds lateral travel, aim and roll around the centreline. `advanceFlight` sets the speed and damping for each part of the route. The hotel entrance, door login and final plan keep their original positions.
+- The skyline follows camera orientation. Nearby cloud layers move faster than the horizon. Glass etching, marble joints, window light, bedding and suite details use local materials. Compact clients keep the smaller texture set. The renderer scales down while moving, then restores detail after settling. The desktop ceiling of 11520 × 6480 pixels for stills requires a sufficiently large display and GPU limits.
+- Run `node --test --test-concurrency=1 client/tests/*.test.js` and `npm run build`. With the preview running, run `node client/tests/arrival.browser.js` and `node client/tests/arrival.startup.js`. Run each timing check separately with `node client/tests/arrival.perf.js` and the options below.
+
+| Run in 60 Hz headless Chrome | Camera updates/s | Median gap | 95th percentile | Longest gap |
+| --- | ---: | ---: | ---: | ---: |
+| Desktop 1366 × 768, aerial to corridor | 57 | 17 ms | 17 ms | 50 ms |
+| Emulated phone 390 × 844 at 2×, same route, `--phone` | 59 | 17 ms | 17 ms | 33 ms |
+| Desktop, unlocked door to cutaway, `--suite` | 58 | 17 ms | 17 ms | 83 ms |
+
+These are distinct camera changes observed on browser animation callbacks using Intel UHD graphics. The tests exclude cold startup and login. Physical phone performance, sustained 12K and 500 fps are unverified.
 
 ### 2026-12-17 — Guest walkthrough graphics and motion
 

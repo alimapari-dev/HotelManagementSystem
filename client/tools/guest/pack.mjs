@@ -3,6 +3,7 @@
 import assert from "node:assert/strict";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { MeshoptEncoder, MeshoptDecoder, MeshoptSimplifier } from "meshoptimizer";
+import { avenue } from "./avenue.mjs";
 
 const folder = new URL("../../public/assets/arrival/", import.meta.url);
 const sources = new URL("./models/", import.meta.url);
@@ -56,17 +57,18 @@ function simplifySeating(gltf, binary) {
 
 await Promise.all([MeshoptEncoder.ready, MeshoptDecoder.ready, MeshoptSimplifier.ready]);
 await mkdir(new URL("packed/", folder), { recursive: true });
-for (const name of ["canopy", "court-lantern", "oasis", "salon", "lounge"]) {
+for (const name of ["court-lantern", "oasis", "salon", "lounge", "avenue"]) {
+  if (process.argv.length > 2 && !process.argv.slice(2).includes(name)) continue;
   const file = await readFile(new URL((name === "lounge" ? "salon" : name) + ".glb", sources));
   const end = 20 + file.readUInt32LE(12);
-  const gltf = JSON.parse(file.toString("utf8", 20, end));
+  const { gltf, binary } = name === "avenue" ? await avenue(file) :
+    { gltf: JSON.parse(file.toString("utf8", 20, end)), binary: file.subarray(end + 8) };
   assert.equal(gltf.buffers.length, 1);
-  const binary = file.subarray(end + 8);
   if (name === "lounge") simplifySeating(gltf, binary);
   const parts = [];
   let offset = 0;
   for (const [index, view] of gltf.bufferViews.entries()) {
-    // All four exports have one tightly packed accessor per buffer view.
+    // The source exports have one tightly packed accessor per buffer view.
     const accessors = gltf.accessors.filter(a => a.bufferView === index);
     assert.equal(accessors.length, 1);
     const { count, type, componentType } = accessors[0];

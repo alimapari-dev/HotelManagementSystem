@@ -2,7 +2,6 @@ import { ownerModelPalette as ice } from "../../ownerModelPalette.js";
 import { useLayoutEffect, useRef } from "react";
 import { RoomMarkers } from "./RoomMarkers.jsx";
 import { positionMarkers } from "./markerLayout.js";
-import "./roomView.css";
 
 // Local coordinates are metres, with +Z pointing down the page. Beds and
 // cabinets face down at zero rotation, just as in the perspective view.

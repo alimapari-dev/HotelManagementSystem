@@ -9,7 +9,18 @@ const paths = {
   home: "/api/guest/my-room", food: "/api/dining/today", inbox: "/api/guest/notifications",
 };
 
-export function useStay() {
+// Only authenticated stays need the socket client. Keep this subscription
+// mounted as guest services open and close over the public camera.
+export default function StayFeed({ publish, session }) {
+  const data = useStay();
+  const { home, food, inbox, offline, errors, isReconnecting, mapRevision } = data;
+  useEffect(() => {
+    publish({ ...data, session });
+  }, [session, publish, home, food, inbox, offline, errors, isReconnecting, mapRevision]);
+  return null;
+}
+
+function useStay() {
   const { user, logout, token } = useAuth();
   const { showError } = useToast();
   const [home, setHome] = useState(null);
@@ -52,15 +63,18 @@ export function useStay() {
       } else {
         setInbox(data);
       }
-      setErrors((prev) => ({ ...prev, [section]: "" }));
+      setErrors((prev) => prev[section] ? { ...prev, [section]: "" } : prev);
     } catch (err) {
       if (!current() || controller.signal.aborted) return;
       if (err.response?.status === 401 || (section === "home" && err.response?.status === 403)) return expire();
       setErrors((prev) => ({ ...prev, [section]: getApiErrorMessage(err, "Could not refresh this section.") }));
+    } finally {
+      if (pending.current[section] === controller) delete pending.current[section];
     }
   }, [current, user, expire]);
 
   const sync = useCallback(() => {
+    clearTimeout(session.current.bootstrap);
     refresh("home");
     refresh("food");
     refresh("inbox");
@@ -79,13 +93,17 @@ export function useStay() {
     function visible() {
       if (!document.hidden) sync();
     }
-    sync();
+    // Normally take the first snapshot just after joining the stay channel.
+    // If the socket stalls, allow REST alone to unlock the room. A late
+    // session:ready must still resync to cover events before subscription.
+    session.current.bootstrap = setTimeout(sync, 150);
     const id = setInterval(visible, 30000);
     window.addEventListener("online", online);
     window.addEventListener("offline", lost);
     document.addEventListener("visibilitychange", visible);
     return () => {
       session.current.alive = false;
+      clearTimeout(session.current.bootstrap);
       Object.values(pending.current).forEach((controller) => controller.abort());
       clearInterval(id);
       window.removeEventListener("online", online);

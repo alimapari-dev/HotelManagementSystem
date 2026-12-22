@@ -27,7 +27,11 @@ export function projectView(layout, width, height, camera, plan) {
   const ox = box.x+box.width/2, oy = box.y+box.height/2;
   const cx = width/2+camera.x, cy = height/2+camera.y + scale*lift*(top-.24)/2;
   const depth = p => (p.x-ox)*s + (p.y-oy)*c;
-  const screen = (p,z=0) => [cx+scale*((p.x-ox)*c-(p.y-oy)*s),cy+scale*(depth(p)*tilt-z*lift)];
+  const screen = (p,z=0,out=[]) => {
+    out[0] = cx+scale*((p.x-ox)*c-(p.y-oy)*s);
+    out[1] = cy+scale*(depth(p)*tilt-z*lift);
+    return out;
+  };
   return {scale,c,s,tilt,lift,ox,oy,cx,cy,depth,screen,width,height};
 }
 

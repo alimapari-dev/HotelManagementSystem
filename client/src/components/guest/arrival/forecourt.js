@@ -33,8 +33,9 @@ export function porteCochere(g, lantern, owned) {
   for (const side of [-1, 1]) {
     for (let i = 0; i < 8; i++) {
       const x = side * (4.34 + i * 4.48);
-      box("limestone", x, 3.12, 1.18, 1.18, 6.24, 1.42);
+      box("limestone", x, 2.99, 1.18, 1.18, 5.98, 1.42);
       box("slate", x, 0.12, 1.18, 1.24, 0.24, 1.48);
+      box("metal", x, .257, 1.18, 1.246, .034, 1.49);
       for (let j = 1; j < 7; j++) box("stoneBand", x, 0.86 * j, 1.18, 1.19, 0.026, 1.43);
       // Raking blades rise away from the piers, never down to the paving.
       for (const offset of [-0.27, 0.27]) {
@@ -44,6 +45,10 @@ export function porteCochere(g, lantern, owned) {
       }
       box("bronze", x, 2.05, 1.92, 0.28, 1.6, 0.15);
       box("lamp", x, 2.05, 2.02, 0.154, 1.47, 0.075);
+      for (const d of [-1, 1]) {
+        box("metal", x + d * .114, 2.05, 2.04, .03, 1.53, .064);
+        box("metal", x, 2.05 + d * .779, 2.02, .307, .083, .172);
+      }
       panel("poolLight", x, 2.23, 2.17, 3.2, 5.7);
       foot(x, 1.2, 4, 4);
       floor(x, 2.48, 3.1, 5);
@@ -110,32 +115,41 @@ export function porteCochere(g, lantern, owned) {
       box("alloy", x, 5.63, z, span, 0.14, 0.077);
       if (j < 10) box("awning", x, 5.73, z + 0.514, span, 0.031, 0.966);
       if (!j) {
-        box("alloy", x, 5.65, 11.13, span, 0.33, 0.25);
-        box("lamp", x, 5.496, 11.23, span, 0.022, 0.04);
+        box("bronze", x, 5.65, 11.13, span, .33, .25);
+        box("pewter", x, 5.66, 11.26, span, .19, .032);
+        for (const y of [5.526, 5.793]) box("metal", x, y, 11.265, span, .039, .093);
+        box("lamp", x, 5.484, 11.23, span, .024, .072);
         for (const side of [-1, 1]) box("alloy", x + (side * span) / 2, 5.65, 5.87, 0.14, 0.27, 10.68);
       }
     }
   }
   box("darkBronze", 0, 4.55, 0, 8.96, 1.97, 0.36);
   for (const y of [3.62, 5.45]) box("metal", 0, y, 0.206, 8.6, 0.042, 0.05);
+  for (const side of [-1,1]) {
+    const x = side * 3.2;
+    box("metal", x, 4.532, .21, .057, 1.81, .079);
+    box("metal", side * 2.92, 4.56, .213, .144, .144, .057, 0, 0, Math.PI / 4);
+    // Bronze plates and side rails frame the recessed entry mat.
+    box("metal", side * 2.24, .022, 1.52, .043, .014, 2.55);
+    box("slate", side * 2.32, .02, 1.52, .11, .012, 2.55);
+  }
+  box("metal", 0, .021, .182, 6.52, .017, .154);
+  box("grille", 0, .02, 1.52, 4.44, .012, 2.52);
+  box("metal", 0, .022, 2.8, 4.52, .014, .046);
   print("G R A N D   H Y A T T", 0, 4.56, 0.226, 4.94, 0.72);
   box("lamp", 0, 3.585, 0.18, 4, 0.034, 0.12);
   floor(0, 0.15, 5.45, 2.73);
-  const frustum = new T.Frustum();
-  const projection = new T.Matrix4();
   const bounds = lanterns.map(matrix => new T.Sphere(
     new T.Vector3(matrix.elements[12], 0.62, matrix.elements[14]), 1.36,
   ));
   return {
-    update(camera, pixels) {
-      camera.updateMatrixWorld();
-      frustum.setFromProjectionMatrix(projection.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
+    update(camera, pixels, frustum) {
       const count = bounds.findLastIndex(sphere => frustum.intersectsSphere(sphere)) + 1;
       const distance = Math.hypot(camera.position.z - 5.15, camera.position.y - .5);
       const span = .78 * pixels * camera.projectionMatrix.elements[5] / Math.max(.01, distance);
       for (const { batch, far, full } of batches) {
         batch.count = count;
-        batch.geometry = far && span < 28 ? far : full;
+        batch.geometry = far && span < 64 ? far : full;
       }
     },
   };
@@ -145,9 +159,9 @@ export function porteCochere(g, lantern, owned) {
 export function approachGarden(g) {
   const { box, panel, foot, cyl } = g;
   function plant(id, x, y, z, w, h, spin) {
-    if (["frangipani", "ficus", "grass", "bloom", "rain", "palm"].includes(id)) {
-      // Each crown has an individual anchor, size and direction. Keep
-      // fine cutout detail without a second card crossing its trunk.
+    if (["frangipani", "ficus", "rain", "palm"].includes(id)) {
+      g.tree(id, x, y, z, w, h);
+    } else if (id === "grass" || id === "bloom") {
       panel(id, x, y + h * 0.46, z, w, h, spin);
     } else {
       for (const angle of [spin, spin + Math.PI / 2]) panel(id, x, y + h * 0.455, z, w, h, angle);
@@ -156,11 +170,12 @@ export function approachGarden(g) {
   }
   for (const s of [-1, 1]) {
     for (let j = 0; j < 3; j++) {
-      const x = s * (10.3 + j * 10.4);
+      // Keep the two vehicle entries (28–38 m from the axis) clear.
+      const x = s * [10.3, 21.4, 43.5][j];
       box("slate", x, 0.073, 28, 9.69, 0.24, 23.8);
       box("foliage", x, 0.19, 28, 9.22, 0.095, 23.41);
       for (let i = 0; i < 5; i++) {
-        const z = 18 + i * 4.9;
+        const z = 17.95 + i * 4.77;
         const offset = Math.sin(4.63 * i + 2.9 * j + s);
         const height = 5.6 + offset * 1.31 + 1.62 * Math.cos(7 * i + j + s);
         plant(
@@ -194,7 +209,7 @@ export function approachGarden(g) {
     // Recessed stone tree boxes and grazing uplights face the drive.
     // Leave a clear 8.4 m between the two rows as the camera lowers.
     for (let j = 0; j < 6; j++) {
-      const z = 17.4 + j * 5.17,
+      const z = 17.4 + j * 4.49,
         x = s * 5.92;
       box("slate", x, 0.25, z, 3.25, 0.5, 3.78);
       box("pewter", x, 0.51, z, 3.27, 0.066, 3.82);

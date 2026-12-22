@@ -2,17 +2,17 @@ import HotelBrand from "../../HotelBrand.jsx";
 import { ArrowDown, ArrowUpRight } from "lucide-react";
 import { skyAt } from "./path.js";
 
-export default function Sky({ number, onDoor, onScroll, hidden, poster, layer, progress }) {
+export default function Sky({ number, onDoor, onScroll, hidden, poster, posterLayer, welcome, layer, progress }) {
   const { title, drift } = skyAt(progress);
   return (
     <div className="mh-sky" aria-hidden={hidden} inert={hidden || undefined}>
-      {poster && <div className="mh-heaven" />}
-      <div ref={layer} className="mh-sky-type" style={{ opacity: title, "--drift": drift }}>
+      {poster && <div ref={posterLayer} className="mh-heaven" style={{ "--flight": Math.min(1, progress / .154) }} />}
+      <div ref={layer} className="mh-sky-type" style={{ opacity: title }}>
         <div className="mh-sign">
           <HotelBrand />
           <small>MUMBAI</small>
         </div>
-        <div className="mh-welcome">
+        <div ref={welcome} className="mh-welcome" style={{ "--drift": drift }}>
           <div className="mh-small">{number ? "Welcome to the guests of" : "Welcome to"}</div>
           <h1 className={!number || number.length > 4 ? "mh-long-title" : undefined}>
             {number ? (

@@ -1,3 +1,5 @@
+import "../styles.css";
+import "../admin.css";
 import { useEffect, useRef, useState } from "react";
 import { ArrowLeft, ArrowRight, ChevronDown, Expand, Minimize, Pencil, X } from "lucide-react";
 import { useRehearsal } from "./rehearsal.js";

@@ -98,6 +98,8 @@ export function furnish(kit, plan, chair) {
   kit.m.stone.color.setHex(0xe2d8cb);
   kit.m.linen.bumpMap = kit.m.sand.bumpMap;
   kit.m.linen.bumpScale = 0.006;
+  kit.m.ochre.bumpMap = kit.m.linen.bumpMap;
+  kit.m.ochre.bumpScale = .004;
   kit.m.sea.roughness = 0.23;
   kit.m.sea.metalness = 0.23;
   kit.m.cream.color.setHex(0xfff6ee);
@@ -327,15 +329,28 @@ export function furnish(kit, plan, chair) {
         z = B + 2.46;
       foot(x, z, 2.57, 4.25);
       round("sand", x, 0.28, z, 1, 0.48, 3.06);
+      box("oak", x, .089, z, 1.015, .065, 3.06);
+      box("metal", x, .126, z, 1.01, .009, 3.055);
       round("cream", x + 0.42, 0.65, z, 0.29, 0.95, 3.16);
       for (let i = -1; i <= 1; i++) {
         round("linen", x - 0.08, 0.56, z + i * 0.91, 0.79, 0.19, 0.87);
-        round(i ? "clay" : "ochre", x + 0.16, 0.87, z + i * 0.91, 0.28, 0.57, 0.66, 0, 0, -0.21);
+        // Tailored welt across the seat edge and individually tilted pillows.
+        box("sand", x-.475, .571, z+i*.91, .01, .012, .816);
+        round(i ? "clay" : "ochre", x + 0.16, 0.88, z + i * 0.91,
+          0.28, 0.57, 0.66, i*.09, i*.085, -.24+i*.046);
       }
       for (let s of [-1, 1]) round("cream", x, 0.55, z + 1.46 * s, 1.07, 0.67, 0.22);
       armchair(g, chair, L + 6.12, B + 1.14, 0.76);
       armchair(g, chair, L + 6.12, B + 3.62, 2.25);
       table(g, L + 7.28, B + 2.43, 1.16);
+      // Stacked books and a small tray along the near edge of the table.
+      box("sea", L+7.15, .565, B+2.769, .25, .038, .168, -.22);
+      box("ivory", L+7.15, .566, B+2.769, .251, .026, .169, -.22);
+      box("coffee", L+7.168, .598, B+2.76, .216, .028, .151, -.08);
+      box("metal", L+7.164, .613, B+2.76, .132, .002, .018, -.08);
+      cyl("metal", L+7.571, .556, B+2.577, .235, .022, .235);
+      cyl("ivory", L+7.571, .604, B+2.577, .103, .078, .103);
+      cyl("coffee", L+7.571, .644, B+2.577, .087, .003, .087);
       greenery(g, L + 9.31, 0, B + 4.98, 1.51);
       round("oak", L + 8.12, 0.78, B + 6.39, 1.37, 0.1, 2.03);
       cyl("bronze", L + 8.12, 0.39, B + 6.39, 0.49, 0.81, 0.49);
@@ -346,7 +361,13 @@ export function furnish(kit, plan, chair) {
           round("clay", dx, 0.43, dz, 0.53, 0.16, 0.53);
           round("velvet", dx + s * 0.21, 0.62, dz, 0.11, 0.72, 0.54);
           for (const k of [-1, 1]) cyl("bronze", dx + k * 0.16, 0.22, dz, 0.05, 0.47, 0.075);
-          cyl("ivory", dx - s * 0.49, 0.846, dz, 0.31, 0.03, 0.31);
+          const px = dx - s * .49;
+          cyl("metal", px, .836, dz, .344, .014, .344);
+          cyl("ivory", px, .85, dz, .31, .021, .31);
+          box("linen", px, .87, dz, .168, .018, .071, s * .08);
+          box("metal", px, .881, dz, .029, .008, .078, s * .08);
+          for (const side of [-1,1])
+            box("metal", px, .838, dz+side*.203, .202, .012, .016);
         }
     }
   }

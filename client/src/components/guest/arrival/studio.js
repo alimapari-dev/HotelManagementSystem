@@ -1,4 +1,5 @@
 import * as T from "three";
+import { nursery } from "./grove.js";
 import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
 
 const plants = ["palm", "rain", "heliconia", "jasmine", "orchid"];
@@ -20,6 +21,9 @@ export function painted(w, h, paint, options) {
   c.width = w;
   c.height = h;
   paint(c.getContext("2d", options), w, h);
+  return canvasTexture(c);
+}
+export function canvasTexture(c) {
   const texture = new T.CanvasTexture(c);
   texture.colorSpace = T.SRGBColorSpace;
   texture.anisotropy = 4;
@@ -165,6 +169,7 @@ export function studio(textures, exterior = false) {
     },
     true,
   );
+  const grow = exterior ? nursery(atlas, owned) : null;
   function group({ distant = false } = {}) {
     const root = new T.Group(),
       batches = new Map(),
@@ -182,6 +187,7 @@ export function studio(textures, exterior = false) {
     const box = (...args) => put("box", ...args),
       cyl = (...args) => put("tube", ...args);
     const panel = (id, x, y, z, w, h, ry = 0, rx = 0) => put("panel", id, x, y, z, w, h, 1, ry, rx);
+    const tree = (id, x, y, z, w, h) => put("tree", id, x, y, z, w, h, w);
     const round = (...args) => put("round", ...args);
     const foot = (x, z, w, d, y = 0.012) => panel("ao", x, y, z, w, d, 0, -Math.PI / 2);
     const print = (label, x, y, z, width, height, ry = 0) => {
@@ -201,6 +207,10 @@ export function studio(textures, exterior = false) {
     };
     function finish() {
       for (const { id, geo, items } of batches.values()) {
+        if (geo === "tree") {
+          grow(root, id, items);
+          continue;
+        }
         if (!geometries[geo]) {
           geometries[geo] =
             geo === "box"
@@ -279,7 +289,7 @@ export function studio(textures, exterior = false) {
       batches.clear();
       return root;
     }
-    return { box, cyl, panel, round, foot, print, finish, root };
+    return { box, cyl, panel, round, foot, print, tree: grow && tree, finish, root };
   }
   function dispose() {
     for (const root of groups)
@@ -296,6 +306,12 @@ export function greenery(g, x, y, z, h, seed = 0) {
   const w = h * (id === "rain" ? 1.27 : id === "palm" ? 0.85 : 1);
   if (id === "palm" || id === "rain") {
     const variation = 1 + 0.17 * Math.cos(x * 3.61 + z);
+    // A tall phone lens sees the trees across the street in the foreground.
+    const foreground = Math.abs(x) < 39 && z >= 88 && z < 182;
+    if (g.tree && ((Math.abs(x) < 84 && z > -110 && z < 88) || foreground)) {
+      g.tree(id, x, y, z, w * variation, h);
+      return;
+    }
     g.panel(id, x, y + h * 0.485, z, w * variation, h);
     return;
   }

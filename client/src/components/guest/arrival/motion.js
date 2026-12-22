@@ -1,9 +1,11 @@
 import { useLayoutEffect, useRef, useState } from "react";
-import { chapters, clamp, DOOR, ease, scrollPose, SKY_END, skyAt, TITLE_END } from "./path.js";
+import { advanceFlight, chapters, clamp, DOOR, ease, SKY_END, skyAt, TITLE_END } from "./path.js";
 
 export function useJourney(privateReady, restored, prepared, freshArrival = false) {
-  const surface = useRef(null);
+  const posterLayer = useRef(null);
+  const welcome = useRef(null);
   const skyLayer = useRef(null);
+  const shade = useRef(null);
   const railProgress = useRef(null);
   const guideProgress = useRef(null);
   // Keep the threshold at the same scroll position through login and toolbar resizes.
@@ -42,36 +44,42 @@ export function useJourney(privateReady, restored, prepared, freshArrival = fals
     };
   }, []);
   useLayoutEffect(() => {
-    const root = surface.current;
+    const sky = {};
     const scroll = document.scrollingElement;
     const motion = state.current;
     const end = privateReady ? 1 : DOOR;
     const distance = Math.round(end * travel);
-    const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const preference = matchMedia("(prefers-reduced-motion: reduce)");
+    let reduced = preference.matches;
     motion.reduced = reduced;
+    motion.velocity = 0;
     let lastUi = -1, navigation = null, frame = 0, lastTime = null;
     let target = 0;
 
-    function paint(p, draw = false) {
+    function paint(p, inFrame = false) {
       motion.p = p;
       if (p < 0.936) motion.orbit = motion.tilt = motion.orbitGoal = motion.tiltGoal = 0;
       if (p < SKY_END || motion.wasSky !== false) {
-        const { title, drift, rail } = skyAt(p);
+        const { title, drift, rail } = skyAt(p, sky);
         if (skyLayer.current && (p <= TITLE_END || motion.title !== title)) {
           skyLayer.current.style.opacity = title;
-          skyLayer.current.style.setProperty("--drift", drift);
+          welcome.current.style.setProperty("--drift", drift);
         }
         motion.title = title;
-        if (motion.rail !== rail) root.style.setProperty("--rail", rail);
+        if (motion.rail !== rail) {
+          railProgress.current.parentElement.style.setProperty("--mh-rail-opacity", rail);
+          shade.current.style.opacity = rail;
+        }
         motion.rail = rail;
-        if (!motion.prepared) root.style.setProperty("--flight", Math.min(1, p / 0.154));
+        if (posterLayer.current) posterLayer.current.style.setProperty("--flight", Math.min(1, p / 0.154));
         motion.wasSky = p < SKY_END;
       }
       // Only two strips change on every frame. Setting an inherited custom
       // property on the panel invalidated styles throughout the guest UI.
       if (railProgress.current) railProgress.current.style.transform = "scaleY(" + p + ")";
       if (guideProgress.current) guideProgress.current.style.transform = "scaleX(" + p + ")";
-      const chapter = chapters.findLastIndex(([t]) => p >= t - 0.022);
+      let chapter = chapters.length - 1;
+      while (chapter > 0 && p < chapters[chapter][0] - 0.022) chapter--;
       const atDoor = !privateReady && p === DOOR;
       const inRoom = privateReady && p === 1;
       const showSky = p < SKY_END;
@@ -82,15 +90,29 @@ export function useJourney(privateReady, restored, prepared, freshArrival = fals
         lastUi = key;
         setUi({ chapter, atDoor, inRoom, showSky, unlocked, skyPassed });
       }
-      if (draw && !motion.prepared && p < 0.032) return;
-      if (draw && motion.draw) motion.draw();
-      else motion.invalidate?.();
+      if (!inFrame) motion.invalidate?.();
     }
 
-    // Wheel, touch and keyboard events only change the destination. Resolve
-    // one pose and draw it on the same animation frame, also on high-Hz panels.
+    // Let Fiber own the only frame loop once the scene is ready. The poster
+    // and the no-WebGL fallback still work without a mounted renderer.
+    function schedule() {
+      if (motion.prepared && motion.invalidate) {
+        motion.frame = tick;
+        motion.invalidate();
+      } else frame = requestAnimationFrame(tick);
+    }
+    // A lost context can unmount Fiber while it owns the next tick. Transfer
+    // that tick to the DOM loop so the fallback remains navigable.
+    motion.detach = () => {
+      if (motion.frame) {
+        motion.frame = null;
+        schedule();
+      }
+    };
     function tick(now) {
+      const inRenderer = !!motion.frame;
       frame = 0;
+      motion.frame = null;
       const elapsed = lastTime === null ? (motion.interval || 1000 / 60) : now - lastTime;
       lastTime = now;
       if (navigation) {
@@ -103,11 +125,17 @@ export function useJourney(privateReady, restored, prepared, freshArrival = fals
       }
       // Allow a short, responsive push into the cloud poster during startup.
       // Stay above the first opening until WebGL has submitted its first draw.
-      const goal = !motion.prepared && motion.p < 0.032 && !reduced ? Math.min(target, 0.023) : target;
-      const next = scrollPose(motion.p, goal, elapsed);
-      if (next !== motion.p) paint(next, true);
+      let goal = target;
+      if (!motion.prepared && motion.p < 0.032 && !reduced) goal = Math.min(goal, 0.023);
+      // Never open onto missing furniture. Keep native scroll and the latest
+      // target, sleep at the threshold, and resume when the suite is ready.
+      if (motion.p <= DOOR && motion.plan && motion.readyPlan !== motion.plan) {
+        goal = Math.min(goal, DOOR);
+      }
+      const next = advanceFlight(motion.p, goal, elapsed, motion);
       motion.scrolling = !!navigation || next !== goal;
-      if (motion.scrolling) frame = requestAnimationFrame(tick);
+      if (next !== motion.p) paint(next, inRenderer || !motion.prepared);
+      if (motion.scrolling) schedule();
     }
     function progress(y) {
       // Scroll positions can be fractional on zoomed or high-density displays.
@@ -118,7 +146,7 @@ export function useJourney(privateReady, restored, prepared, freshArrival = fals
       // Read once in the passive scroll event. During programmatic moves
       // the unrounded position is already known, avoiding a layout read.
       if (!navigation) target = progress(scroll.scrollTop);
-      if (frame) return;
+      if (frame || motion.frame) return;
       if (!navigation && target === motion.p) return;
       if (reduced) paint(target);
       else {
@@ -126,7 +154,7 @@ export function useJourney(privateReady, restored, prepared, freshArrival = fals
         // Start with one measured tick instead of losing the first frame.
         lastTime = null;
         motion.scrolling = true;
-        frame = requestAnimationFrame(tick);
+        schedule();
       }
     }
     function stop() {
@@ -139,8 +167,10 @@ export function useJourney(privateReady, restored, prepared, freshArrival = fals
       if (reduced || duration === 0 || (!motion.prepared && goal >= DOOR)) {
         stop();
         cancelAnimationFrame(frame);
+        motion.frame = null;
         frame = 0;
         motion.scrolling = false;
+        motion.velocity = 0;
         scroll.scrollTop = to;
         paint(goal);
         return;
@@ -151,6 +181,12 @@ export function useJourney(privateReady, restored, prepared, freshArrival = fals
       };
       track();
     }
+    function updatePreference() {
+      reduced = motion.reduced = controls.current.reduced = preference.matches;
+      if (reduced) go(navigation ? progress(navigation.to) : progress(scroll.scrollTop), 0);
+    }
+    preference.addEventListener("change", updatePreference);
+    motion.resume = track;
     controls.current = { go, reduced, resume: track };
     go(freshArrival && !reduced ? 0 : privateReady ? (restored || reduced ? 1 : DOOR) : reduced ? DOOR : 0, 0);
     window.addEventListener("scroll", track, { passive: true });
@@ -159,10 +195,14 @@ export function useJourney(privateReady, restored, prepared, freshArrival = fals
     return () => {
       window.removeEventListener("scroll", track);
       cancelAnimationFrame(frame);
+      motion.frame = null;
       motion.scrolling = false;
+      delete motion.detach;
+      delete motion.resume;
+      preference.removeEventListener("change", updatePreference);
       for (const type of interruptions) window.removeEventListener(type, stop, true);
     };
   }, [privateReady, restored, freshArrival, travel]);
-  return { surface, skyLayer, railProgress, guideProgress,
+  return { posterLayer, welcome, skyLayer, shade, railProgress, guideProgress,
     distance: Math.round(travel * (privateReady ? 1 : DOOR)), state, ui, controls };
 }

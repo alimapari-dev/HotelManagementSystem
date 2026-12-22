@@ -28,25 +28,48 @@ const lighting = `
       float band=4.-abs(4.-u);
       // The atlas keeps only the outer 400 px of each shoulder.
       float column=sitePoint.x<0. ? 373.-83.*band : 427.+83.*band;
-      float row=66.+(23.65-y)*17.04;
+      float row=y>25.14 ? 28. : 66.+(23.65-y)*17.04;
       vec3 stone=texture2D(wings,vec2(column/800.,1.-row/400.)).rgb;
-      return mix(base,stone*vec3(.89,.957,1.),.88*smoothstep(2.,12.,height));
+      // Keep the stone course continuous. Blend the actual rooms through
+      // each opening to break the repeated pattern of illuminated windows.
+      vec2 bay=abs(fract(vec2(u,(y-7.95)/3.14+.5))-.5);
+      float pane=(1.-smoothstep(.22,.29,bay.x))*(1.-smoothstep(.27,.34,bay.y));
+      float warmth=smoothstep(0.,70.,-sitePoint.x)*smoothstep(8.,26.,y);
+      stone*=mix(vec3(.87,.928,1.),vec3(1.04,.98,.89),warmth);
+      // The stone parapet has no seventh row of window recesses.
+      if (y>25.14) return mix(base,stone,.76*smoothstep(2.,12.,height));
+      float head=1.-smoothstep(.26,.34,bay.y);
+      float reveal=smoothstep(.2,.28,bay.x)*head;
+      stone*=1.-.23*reveal*(1.-smoothstep(.28,.32,bay.x));
+      return mix(base,stone,(.81-.64*pane)*smoothstep(2.,12.,height));
     }
     // Let the curtain wall shade its own moving reflections. A projected
     // facade photograph here would pin trees and clouds onto the panes.
-    if(x<=36.01 && z>=-1.33 && z<3.92 && y>=6. && y<25.69) return base;
+    if(x<=36.01 && z>=-1.33 && z<3.92 && y>=6.) return base;
+    if(z>-.6 && z<5. && y<=6.) return base;
     if(height<=8.) return base;
     vec4 q=surveyCamera*vec4(sitePoint,1.);
     vec2 uv=q.xy/q.w*.5+.5;
     vec2 edge=min(uv,1.-uv);
-    float bounds=smoothstep(.002,.056,min(edge.x,edge.y));
+    // Wide displays can see beyond the photographic study. Ease
+    // into the real buildings over several blocks instead of one facade.
+    float bounds=smoothstep(.002,.143,min(edge.x,edge.y));
     float above=smoothstep(8.,44.,height);
     float front=(1.-smoothstep(3.7,6.,z))*smoothstep(-6.,-2.,z);
     uv.y-=front*(1.-smoothstep(0.,26.7,y))*.013;
     uv.x+=front*(uv.x-.5)*mix(.014,-.003,smoothstep(34.,74.,x));
     vec3 sunlit=texture2D(survey,uv,-.26).rgb;
     float street=smoothstep(41.,47.,z-.053*sitePoint.x);
-    return mix(base,sunlit,bounds*above*.94*(1.-street));
+    // Keep service equipment, garden walls and the entrance canopy in
+    // their own light. The survey is strongest over the distant city.
+    float grounds=smoothstep(3.,10.,z)*(1.-smoothstep(32.,38.,z));
+    float city=max(smoothstep(70.,108.,x),smoothstep(125.,162.,-z));
+    float weight=mix(y>25.9 ? .22 : .53,.68,city);
+    weight=mix(weight,.16,grounds*(1.-city));
+    vec3 lit=mix(base,sunlit,bounds*above*weight*(1.-street));
+    float distanceHaze=smoothstep(112.,306.,length(vec2(x,z*.86)));
+    vec3 air=mix(vec3(.69,.77,.87),vec3(.97,.822,.679),smoothstep(-120.,180.,-sitePoint.x));
+    return mix(lit,air,.22*above*distanceHaze);
   }`;
 
 // Most of the distant architecture is matte and already lit by the survey.
@@ -108,8 +131,9 @@ export function applyDaylight(studio, maps, groups) {
     group.traverse((obj) => {
       if (!obj.isInstancedMesh) return;
       const mat = obj.material;
+      if (mat.userData.localFinish) return;
       if ((group === facade || group === woods) && mat.isMeshStandardMaterial &&
-        !mat.transparent && mat.metalness < 0.5 && mat !== studio.m.water) {
+        !mat.transparent && mat.metalness < 0.5 && mat !== studio.m.water && mat !== studio.m.drive) {
         if (!cheap.has(mat)) {
           const surface = matte(mat, uniforms);
           cheap.set(mat, surface);

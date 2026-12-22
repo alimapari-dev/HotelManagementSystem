@@ -51,6 +51,10 @@ export function contactMap(kit, plan) {
       shade(seat - 0.85, plan.back + 1.08, 0.48, 0.51, 0.85);
       if (suite) {
         for (const z of [1.14, 3.62]) shade(plan.left + 6.12, plan.back + z, 0.78, 0.78, 0.9);
+        // The partition and sofa block part of the long window. Anchor
+        // their soft shadows to the oak and the rug during the overhead lift.
+        for (const z of [1.38, 5.28]) shade(plan.left + 4.64, plan.back + z, .37, 1.98, .92);
+        for (const z of [1.48, 2.46, 3.44]) shade(plan.left + 8.81, plan.back + z, .84, 1.05, .63);
         shade(plan.left + 7.28, plan.back + 2.43, 0.91, 0.91, 0.8);
         shade(plan.left + 8.98, plan.back + 2.46, 1.11, 2.35, 0.97);
         shade(plan.left + 8.12, plan.back + 6.39, 1.86, 1.67, 0.91);
@@ -69,7 +73,7 @@ const light = `
   vec3 p = roomPoint - roomOrigin;
   vec2 uvRoom = p.xz / roomSize.xy;
   float floorAO = texture2D(contact, uvRoom).r;
-  float low = 1. - smoothstep(.07, .83, p.y);
+  float low = 1. - smoothstep(.07, .71, p.y);
   float edges = min(min(p.x, roomSize.x - p.x), min(p.z, roomSize.y - p.z));
   float nearWall = smoothstep(0., .55, edges);
   float occlusion = mix(1., floorAO, low * .91);
@@ -92,13 +96,25 @@ const light = `
     sill = wet * .84;
     edges = min(edges,abs(p.x-5.5));
   #endif
-  float penumbra = .036 + p.z * .024;
+  float penumbra = .021 + max(0.,p.z) * .021;
   float open = min(min(windowX-leftTrim,bay-leftTrim-windowX),min(2.62-windowY,windowY-sill));
   float bar = abs(fract(windowX * paneCount / bay + .5) - .5) * bay / paneCount;
   float beam = smoothstep(-penumbra,penumbra,open) * smoothstep(0.,.32,p.z);
-  beam *= mix(.29,1.,smoothstep(.0,penumbra + .04,bar));
+  beam *= mix(.18,1.,smoothstep(.014,penumbra + .04,bar));
   float facing = max(0.,dot(n, normalize(vec3(.66,.61,-1.))));
-  vec3 sunlight = vec3(1.56,1.19,.72) * facing * beam;
+  vec3 sunlight = vec3(1.86,1.38,.83) * facing * beam;
+  #ifdef CORNER_SUITE
+    // The second bank of glass lights the sitting area. Clip the shaft at
+    // the partition so it cannot shine through the wall into the bedroom.
+    float reach = roomSize.x-p.x;
+    float glassZ = p.z-.43*reach;
+    float drop = p.y+.63*reach;
+    float edge = min(min(glassZ-.46,roomSize.y-.46-glassZ),2.6-drop);
+    float post = abs(fract(glassZ*ceil(roomSize.y/2.3)/roomSize.y+.5)-.5);
+    float side = smoothstep(-.09,.09,edge)*smoothstep(4.74,4.86,p.x);
+    float cosine = max(0.,dot(n,normalize(vec3(1.,.63,-.43))));
+    sunlight += vec3(.91,.64,.38)*side*cosine*mix(.17,1.,smoothstep(.01,.061,post));
+  #endif
   // The warm bedside light and the ceiling cove are fixed to the room,
   // including when the camera leaves the room and the walls retract.
   float across = bedSide > 0. ? p.x : roomSize.x-p.x;
@@ -122,7 +138,12 @@ const light = `
   #ifdef BED_LINEN
     // Pale fabrics retain shadow detail in direct light.
     float pressure = (1.-smoothstep(.63,.76,p.y)) * (1.-smoothstep(.82,1.31,across));
-    outgoingLight *= .61 - .16 * pressure;
+    outgoingLight *= .79 - .14 * pressure;
+    // Shallow wrinkles beside the draped edge. Fade out the ripples as
+    // their wavelength approaches a pixel during the overhead lift.
+    float folds = p.z*78. + sin(21.*across)*.61 + sin(33.*p.z)*1.8;
+    float detail = 1.-smoothstep(.75,3.1,fwidth(folds));
+    outgoingLight *= 1.+.078*sin(folds)*detail*(1.-abs(n.y));
   #endif
 `;
 
@@ -144,7 +165,16 @@ export function roomLight(root, plan, contact, kit) {
       const mat = base.clone();
       if (plan.ensuite) mat.defines.ENSUITE = 1;
 
-      if (base === kit.m.percale || base === kit.m.sham) mat.defines.BED_LINEN = 1;
+      if (plan.key === "suite") mat.defines.CORNER_SUITE = 1;
+      // Use the actual GLB material names. Reuse the woven swatch already
+      // resident for the drapes and keep the editor's shared model untouched.
+      if (["ivory", "linen", "olive"].includes(base.name)) {
+        mat.defines.BED_LINEN = 1;
+        mat.bumpMap = kit.m.linen.bumpMap;
+        mat.bumpScale = .0025;
+        mat.roughness = .89;
+        mat.color.setHex(base.name === "olive" ? 0x32635b : 0xfff8ea);
+      }
       if (base === kit.m.oak || base === kit.m.teak) mat.defines.WALNUT = 1;
       if (base.name === "oak-floor") {
         mat.color.setHex(0xffffff);
@@ -152,7 +182,7 @@ export function roomLight(root, plan, contact, kit) {
       }
       if (base.name === "Cinnamon leather") {
         mat.roughness = 0.75;
-        mat.color.setHex(0xc6a683);
+        mat.color.setHex(0xb16943);
       }
       mat.onBeforeCompile = shader => {
         shader.uniforms.contact = { value: contact };
@@ -169,7 +199,7 @@ export function roomLight(root, plan, contact, kit) {
             "#include <map_fragment>",
             "#include <map_fragment>\n" +
             "float grain = dot(diffuseColor.rgb, vec3(.3,.55,.15));\n" +
-            "diffuseColor.rgb = vec3(.113,.064,.031) + vec3(1.38,1.02,.64) * grain;",
+            "diffuseColor.rgb = vec3(.21,.125,.062) + vec3(1.24,.97,.72) * grain;",
           );
         }
         shader.uniforms.roomOrigin = { value: origin };

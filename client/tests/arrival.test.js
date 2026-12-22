@@ -97,7 +97,7 @@ test("the cloud opening frames a small hotel below centre before the approach le
   }
 });
 
-test("the drone loses height and the projected facade grows as the rail slides in", () => {
+test("the facade grows without drifting as the menu fades in", () => {
   for (const [width, height, rail] of [
     [1918, 835, 310],
     [1366, 768, 232],
@@ -114,12 +114,12 @@ test("the drone loses height and the projected facade grows as the rail slides i
       camera.position.fromArray(pose);
       camera.lookAt(...pose.slice(3, 6));
       camera.fov = pose[6];
-      const slide = skyAt(p).rail * rail;
-      camera.setViewOffset(width - slide, height, -slide, 0, width, height);
+      camera.setViewOffset(width - rail, height, -rail, 0, width, height);
       camera.updateMatrixWorld();
       const frame = (x) => new Vector3(x, 12, -7).project(camera);
       const projected = (frame(61).x - frame(-61).x) / 2;
-      assert.ok(Math.abs(frame(0).x - slide / width) < 1e-6);
+      assert.ok(Math.abs(frame(0).x - rail / width) < 1e-6);
+      if (i === 192) assert.ok(frame(75).x < 1 && frame(-75).x > 2 * rail / width - 1);
       assert.ok(projected > span && pose[1] < altitude, "keep descending without a zoom reversal");
       if (span > 0) assert.ok(projected / span < 1.023, "bound the apparent speed");
       if (i === 120 && width === 1918)
@@ -283,6 +283,13 @@ test("washroom camera reaches the vanity through the doorway without crossing th
 test("compact entry clears the jambs and the desk before turning towards the bed", () => {
   const plan = preparePlan(standardRoom());
   for (const aspect of [.46, 1.4, 2]) {
+    for (const route of [plan, plan.ensuite, plan.bedroom]) {
+      for (let i = 820; i <= 870; i++) {
+        const [x, , , tx] = cameraAt(i / 1000, aspect, route);
+        assert.equal(x, 0, "the room turn cannot start in the corridor");
+        assert.equal(tx, 0, "hold the view on the door through the threshold");
+      }
+    }
     for (let i = 870; i <= 920; i++) {
       const [x, , z] = cameraAt(i / 1000, aspect, plan);
       if (Math.abs(z + 55) < .2) assert.ok(Math.abs(x) < .5);

@@ -1,4 +1,5 @@
-import { lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { preload } from "react-dom";
 import { Link, Navigate, useLocation, useNavigate } from "react-router-dom";
 import {
   ArrowDown,
@@ -14,20 +15,22 @@ import {
   X,
 } from "lucide-react";
 import { useAuth } from "../../utils/auth.jsx";
-import { useStay } from "./stay.js";
 import { hotelPalette, ThemeToggle, useHotelTheme } from "../HotelTheme.jsx";
 import HotelBrand from "../HotelBrand.jsx";
+import { textureUrl } from "./arrival/assets.js";
 import Sky from "./arrival/Sky.jsx";
 import { DOOR, chapters, SKY_END } from "./arrival/path.js";
 import { useJourney } from "./arrival/motion.js";
 import DoorLogin from "./arrival/DoorLogin.jsx";
-import RoomPlan from "./arrival/RoomPlan.jsx";
 import { preparePlan } from "./arrival/plan.js";
 import "./app.css";
+import "./arrival/roomView.css";
 import "./arrival/sky.css";
 import "./arrival/journey.css";
 
 const Scene = lazy(() => import("./arrival/Scene.jsx"));
+const StayFeed = lazy(() => import("./stay.js"));
+const RoomPlan = lazy(() => import("./arrival/RoomPlan.jsx"));
 const IssueForm = lazy(() => import("./Requests.jsx").then((m) => ({ default: m.IssueForm })));
 const Tickets = lazy(() => import("./Requests.jsx").then((m) => ({ default: m.Tickets })));
 const Explore = lazy(() => import("./Explore.jsx"));
@@ -47,15 +50,6 @@ const services = {
 const aliases = { stay: "account", dashboard: "room", concierge: "room" };
 const roomLabel = (name) => name?.replace(/^room\s+/i, "");
 
-// This subtree alone opens a stay socket. Keep the public camera mounted across login.
-function StayFeed({ publish, session }) {
-  const data = useStay();
-  const { home, food, inbox, offline, errors, isReconnecting, mapRevision } = data;
-  useEffect(() => {
-    publish({ ...data, session });
-  }, [session, publish, home, food, inbox, offline, errors, isReconnecting, mapRevision]);
-  return null;
-}
 function Service({ page, data, initial }) {
   const { home } = data;
   switch (page) {
@@ -86,6 +80,9 @@ function Service({ page, data, initial }) {
 }
 
 function Arrival({ page }) {
+  preload(textureUrl("daybreak"), { as: "image", fetchPriority: "high" });
+  preload(textureUrl("treetops"), { as: "image" });
+  preload(textureUrl("court-day"), { as: "image" });
   const theme = useHotelTheme();
   const { isGuestStay, token, logout } = useAuth();
   const navigate = useNavigate(),
@@ -100,7 +97,9 @@ function Arrival({ page }) {
     room = home?.room;
   // Refreshing requests should not rebuild the 3D scene. Use the same
   // placements for the room, its accessible plan and the layout caption.
-  const signature = room && JSON.stringify([room.points, room.walls, room.amenities, room.wallHeight, room.arrival]);
+  const signature = useMemo(() => room && JSON.stringify([
+    room.points, room.walls, room.amenities, room.wallHeight, room.arrival,
+  ]), [room]);
   const plan = useMemo(() => room?.points?.length >= 3 ? preparePlan(room) : null, [signature]);
   const [menu, setMenu] = useState(false);
   const [pins, setPins] = useState(true);
@@ -108,6 +107,7 @@ function Arrival({ page }) {
   const [space, setSpace] = useState("suite");
   const [ready, setReady] = useState(false);
   const [fallback, setFallback] = useState(false);
+  const onFallback = useCallback(() => setFallback(true), []);
   const [freshArrival, setFreshArrival] = useState(() => location.state?.startArrival === true);
   const restored = useRef(isGuestStay && !freshArrival);
   useEffect(() => {
@@ -120,7 +120,7 @@ function Arrival({ page }) {
     return /^\d{1,6}$/.test(n) ? n : import.meta.env.VITE_ARRIVAL_DEMO === "true" ? "201" : "";
   });
   const number = roomLabel(room?.name) || hint;
-  const { surface, skyLayer, railProgress, guideProgress, distance, state, controls, ui } = useJourney(
+  const { posterLayer, welcome, skyLayer, shade, railProgress, guideProgress, distance, state, controls, ui } = useJourney(
     !!room,
     restored.current && !!room,
     ready || fallback,
@@ -154,9 +154,9 @@ function Arrival({ page }) {
   const showServices = room && (ui.inRoom || serviceOpen);
   const rail = !ui.showSky || menu || serviceOpen;
   const busy = isGuestStay && !room;
-  const report = (amenity, fixture) => navigate("/guest/report-issue", {
+  const report = useCallback((amenity, fixture) => navigate("/guest/report-issue", {
     state: { amenity, ...(fixture && { category: "Water · " + fixture }) },
-  });
+  }), [navigate]);
   const dialog = useRef(null);
   useEffect(() => {
     if (!isGuestStay) {
@@ -183,16 +183,22 @@ function Arrival({ page }) {
   return (
     <div className="mh-scroll" style={{ height: "calc(100% + " + distance + "px)" }}>
       <div
-        ref={surface} data-theme={theme} data-admin-theme={hotelPalette(theme)}
+        data-theme={theme} data-admin-theme={hotelPalette(theme)}
         className={
           "mh hotel-ui" + (ui.inRoom ? " mh-inside" : "") + (menu ? " mh-menu-open" : "") + (door ? " mh-door" : "")
         }
       >
-        {isGuestStay && token && <StayFeed key={token} publish={publish} session={token} />}
+        {isGuestStay && token && (
+          <Suspense fallback={null}>
+            <StayFeed key={token} publish={publish} session={token} />
+          </Suspense>
+        )}
         <div className="mh-stage">
+          <div ref={shade} className="mh-shade" aria-hidden="true" />
           {!fallback && (
             <Suspense fallback={null}>
               <Scene
+                awaitingRoom={busy}
                 motion={state.current}
                 plan={plan}
                 view={view}
@@ -202,7 +208,7 @@ function Arrival({ page }) {
                 pins={pins}
                 report={report}
                 onReady={setReady}
-                onFallback={() => setFallback(true)}
+                onFallback={onFallback}
               />
             </Suspense>
           )}
@@ -212,7 +218,9 @@ function Arrival({ page }) {
             </div>
           )}
           {floorPlan ? (
-            <RoomPlan plan={view} report={report} pins={pins} />
+            <Suspense fallback={null}>
+              <RoomPlan plan={view} report={report} pins={pins} />
+            </Suspense>
           ) : (
             fallback && (
               <div className="mh-fallback">
@@ -395,6 +403,8 @@ function Arrival({ page }) {
         {ui.showSky && (
           <Sky
             layer={skyLayer}
+            posterLayer={posterLayer}
+            welcome={welcome}
             progress={state.current.p}
             poster={!ready || fallback}
             hidden={ui.skyPassed}
