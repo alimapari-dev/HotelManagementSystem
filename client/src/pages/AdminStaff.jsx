@@ -1,9 +1,9 @@
-import { useVisibleClock } from "../utils/useVisibleClock.js";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { BellRing, ClipboardList, Inbox, MapPin, UserCheck } from "lucide-react";
 import WorkspaceMetrics from "../components/WorkspaceMetrics.jsx";
 import PortalLayout from "../components/PortalLayout.jsx";
+import { LiveSlaText } from "../components/LiveClockText.jsx";
 import { useToast } from "../components/ToastProvider.jsx";
 import { api, getApiErrorMessage } from "../utils/api.js";
 import { useAuth } from "../utils/auth.jsx";
@@ -62,7 +62,6 @@ export default function AdminStaff({ portal = "admin" }) {
   const [tasks, setTasks] = useState([]);
   const [deptFilter, setDeptFilter] = useState("all");
   const [progress, setProgress] = useState({});
-  const now = useVisibleClock(tasks.some(t => !t.resolvedAt));
   const alertText = ticket => [ticket.location?.name, ticket.issue, ticket.priority || ticket.severity,
     slaText(ticket, Date.now())].join(" · ");
   const [resolution, setResolution] = useState({});
@@ -275,7 +274,7 @@ export default function AdminStaff({ portal = "admin" }) {
         const visitRoomName = activeVisitTask.location?.name || activeVisitTask.room?.name || "Assigned Room";
         const visitFloor = activeVisitTask.location?.floor ?? activeVisitTask.room?.floor;
         const quickAction = ticketAction(activeVisitTask, user, isAdmin);
-        const overdue = activeVisitTask.slaDueAt && now >= Date.parse(activeVisitTask.slaDueAt);
+        const overdue = activeVisitTask.slaDueAt && Date.now() >= Date.parse(activeVisitTask.slaDueAt);
         return (
           <section
             className="glass-card"
@@ -296,7 +295,7 @@ export default function AdminStaff({ portal = "admin" }) {
                 </strong>
               </div>
               <span className={`pill ${overdue ? "pill-critical" : "pill-assigned"}`}>
-                {slaText(activeVisitTask, now)}
+                <LiveSlaText ticket={activeVisitTask} />
               </span>
             </div>
             <p style={{ margin: "6px 0" }}>
@@ -440,7 +439,7 @@ export default function AdminStaff({ portal = "admin" }) {
                     <small className="block-muted">
                       {ticket.ticketCode} · {ticket.status === "assigned" && ticket.assignmentAcceptedAt ? "Accepted" : ticketLabels[ticket.status]} · {departmentLabel(ticket.assignedTeam)} · {ticket.assignedTo?.name || ticket.assignedToName || "Unassigned"}
                     </small>
-                    <small className="block-muted">{ticket.priority || ticket.severity} · {ticket.slaTargetMinutes} min target · {slaText(ticket, now)}</small>
+                    <small className="block-muted">{ticket.priority || ticket.severity} · {ticket.slaTargetMinutes} min target · <LiveSlaText ticket={ticket} /></small>
                     {ticket.assignmentDecision?.estimatedTravelTimeSec != null && (
                       <small className="block-muted">
                         Smart Dispatch · ~{Math.max(1, Math.round(ticket.assignmentDecision.estimatedTravelTimeSec / 60))} min walk

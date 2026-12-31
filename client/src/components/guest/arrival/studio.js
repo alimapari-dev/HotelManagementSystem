@@ -40,6 +40,7 @@ export function weave(kit) {
     for (let j = 0; j < h; j += 4)
       for (let i = (j % 8) / 2; i < w; i += 4) c.fillRect(i, j, 2, 1);
   });
+  map.colorSpace = T.NoColorSpace;
   map.wrapS = map.wrapT = T.RepeatWrapping;
   map.repeat.set(4, 4);
   kit.owned.push(map);
@@ -272,8 +273,9 @@ export function studio(textures, exterior = false) {
             mesh.setColorAt(i, tint);
           });
         }
-        mesh.receiveShadow = !m[id].transparent;
-        mesh.castShadow = mesh.receiveShadow && !m[id].isMeshBasicMaterial;
+        const opaqueSurface = !m[id].transparent && !m[id].isMeshBasicMaterial;
+        mesh.castShadow = opaqueSurface && !exterior;
+        mesh.receiveShadow = opaqueSurface;
         root.add(mesh);
       }
       batches.clear();

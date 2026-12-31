@@ -5,9 +5,8 @@ import { useToast } from "../components/ToastProvider.jsx";
 import OwnerNavigation from "../components/OwnerNavigation.jsx";
 import PortalLayout from "../components/PortalLayout.jsx";
 import { api, getApiErrorMessage } from "../utils/api.js";
-import { formatDuration, slaText } from "../utils/operationsTime.js";
+import { LiveElapsedDuration, LiveSlaCell } from "../components/LiveClockText.jsx";
 import { useRoomSocket } from "../utils/useRoomSocket.js";
-import { useVisibleClock } from "../utils/useVisibleClock.js";
 
 export default function SuperAdminDashboard() {
   const { showError } = useToast();
@@ -16,7 +15,6 @@ export default function SuperAdminDashboard() {
   const [activities, setActivities] = useState([]);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(true);
-  const now = useVisibleClock(Boolean(summary?.ticketQueue?.length));
 
   const loadExecutive = useCallback(async () => {
     try {
@@ -196,7 +194,6 @@ export default function SuperAdminDashboard() {
                   </thead>
                   <tbody>
                     {summary.ticketQueue.slice(0, 10).map((t) => {
-                      const overdue = t.slaDueAt && now >= Date.parse(t.slaDueAt);
                       return (
                         <tr key={t.id}>
                           <td><Link to={`/super-admin/tickets?ticket=${t.id}`}>{t.reference || t.id.slice(-6)}</Link></td>
@@ -209,10 +206,8 @@ export default function SuperAdminDashboard() {
                           <td>{t.title}<small className="block-muted">{t.category}{t.source === "voice" ? " · Voice AI" : ""}</small></td>
                           <td>{t.assignee || <span className="ops-overdue">Unassigned</span>}<small className="block-muted">{t.team}</small></td>
                           <td><span className={`pill pill-${t.status}`}>{t.status.replaceAll("_", " ")}</span></td>
-                          <td><code>{formatDuration(Math.max(0, now - Date.parse(t.startedAt || t.createdAt)))}</code></td>
-                          <td className={overdue ? "ops-overdue" : ""}>
-                            {slaText(t, now)}<small className="block-muted">{t.slaTargetMinutes}m target</small>
-                          </td>
+                          <td><code><LiveElapsedDuration ticket={t} /></code></td>
+                          <LiveSlaCell ticket={t} />
                         </tr>
                       );
                     })}

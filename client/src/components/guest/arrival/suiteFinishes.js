@@ -1,12 +1,12 @@
 import * as T from "three";
-import { ownerModelPalette as ice } from "../../ownerModelPalette.js";
 import { painted } from "./studio.js";
+import { guestRoomPalette } from "./roomPalette.js";
 
 // A tufted wool field with inset borders and two intersecting arcs. The nap
 // is baked into one small map, so no per-pixel noise is needed on orbit.
 export function suiteFinishes(kit) {
   const wool = painted(512, 512, (ctx, w, h) => {
-    ctx.fillStyle = "#c9b89e";
+    ctx.fillStyle = guestRoomPalette.rug;
     ctx.fillRect(0, 0, w, h);
     for (const inset of [11, 14, 31]) {
       ctx.strokeStyle = inset === 14 ? "#f5e7d2" : "#9e8466";
@@ -35,17 +35,29 @@ export function suiteFinishes(kit) {
     ctx.putImageData(pixels, 0, 0);
   });
   kit.owned.push(wool);
+  const woolRelief = wool.clone();
+  woolRelief.colorSpace = T.NoColorSpace;
+  woolRelief.anisotropy = 8;
+  kit.owned.push(woolRelief);
   kit.m.rug.map = wool;
-  kit.m.rug.color.set(ice.selectedFloor);
-  kit.m.sand.color.set(ice.limestone);
-  kit.m.metal.color.set(ice.trim);
-  kit.m.glass.color.set(ice.glass);
-  kit.m.cream.color.set(ice.cream);
+  kit.m.rug.color.set("#ffffff");
+  kit.m.rug.roughness = 0.98;
+  kit.m.rug.bumpMap = woolRelief;
+  kit.m.rug.bumpScale = 0.014;
+  kit.m.sand.color.set(guestRoomPalette.sand);
+  kit.m.metal.color.set(guestRoomPalette.brass);
+  kit.m.glass.color.set(guestRoomPalette.glass);
   kit.m.cream.color.setHex(0xefe7dd);
-  kit.material("travertine", { map: kit.atlas("travertine"), color: 0xe9d8bd, roughness: .51 });
-  kit.material("boucle", { color: 0xe7d7bd, roughness: .94, vertexColors: true,
-    bumpMap: kit.m.linen.bumpMap, bumpScale: .004 });
-  kit.material("brushed", { color: 0xc99755, metalness: .71, roughness: .34 });
+  const travertine = kit.atlas("travertine");
+  const travertineRelief = travertine.clone();
+  travertineRelief.colorSpace = T.NoColorSpace;
+  travertineRelief.anisotropy = 8;
+  kit.owned.push(travertineRelief);
+  kit.material("travertine", { map: travertine, color: 0xefe2ce, roughness: .59,
+    bumpMap: travertineRelief, bumpScale: .012 });
+  kit.material("boucle", { color: guestRoomPalette.linen, roughness: .96, vertexColors: true,
+    bumpMap: kit.m.linen.bumpMap, bumpScale: .006 });
+  kit.material("brushed", { color: guestRoomPalette.brass, metalness: .71, roughness: .34 });
   kit.material("sconce", { color: 0xffd9a3, emissive: 0xffae57, emissiveIntensity: 1.25, roughness: .43 });
 }
 

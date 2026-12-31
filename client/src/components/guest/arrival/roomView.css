@@ -48,9 +48,77 @@
 .mh-plan-art .mh-markers { z-index: 2; }
 .mh-plan-art .mh-pin { background: #28302f; }
 .mh-plan-art .mh-pin.mh-needs { background: #9b3b23; }
+.mh-inside {
+  --rail-w: clamp(198px, 15vw, 286px);
+}
+.mh-inside .mh-rail {
+  padding-top: clamp(22px, 2.5vh, 30px);
+  padding-bottom: clamp(22px, 2.5vh, 30px);
+  border-right: 2px solid #258ac4;
+}
+.mh-inside .mh-bottom .admin-theme-toggle { min-height: 52px; }
+.mh-inside .mh-bottom button:not(.admin-theme-toggle) { min-height: 42px; }
+.mh-inside .mh-room-title .mh-small {
+  color: #f2d1a1;
+  font-size: 13px;
+  font-weight: 800;
+  letter-spacing: .27em;
+  text-transform: uppercase;
+}
+.mh-inside .mh-room-title h2,
+.mh-inside .mh-room-title > span { display: none; }
+.mh-inside .mh-views { margin-top: 8px; gap: 16px; }
+.mh-inside .mh-views button { font-size: 14px; }
+.mh-inside .mh-projection {
+  min-height: 50px;
+  gap: 3px;
+  padding: 4px;
+  border-radius: 12px;
+  border-color: #b7d6e9;
+  box-shadow: 0 4px 18px #0002;
+}
+.mh-inside .mh-projection button {
+  min-width: 72px;
+  min-height: 40px;
+  gap: 7px;
+  border-radius: 8px;
+  font-size: 14px;
+}
+.mh-inside .mh-spaces { right: calc(4% + 166px); }
+.mh-inside .mh-spaces button { min-width: 92px; padding-inline: 12px; }
+.mh-inside .mh-help {
+  bottom: 5%;
+  border-radius: 4px;
+  box-shadow: 0 5px 20px #06162242;
+}
+.mh-inside .mh-help .mh-voice {
+  display: flex;
+  min-width: 76px;
+  min-height: 52px;
+  padding-inline: 12px;
+  font-size: 13px;
+}
+.mh-inside .mh-help select {
+  width: 184px;
+  min-height: 52px;
+  padding-inline: 16px;
+  border-right: 1px solid #b7d6e9;
+  font-size: 14px;
+}
+.mh-inside .mh-help > a {
+  min-width: 184px;
+  min-height: 52px;
+  justify-content: space-between;
+  padding-inline: 16px;
+  font-size: 14px;
+  font-weight: 700;
+}
+.mh-inside .mh-plan {
+  background: radial-gradient(ellipse at center, #1b3747, #102432 82%);
+}
 .mh-stage:has(.mh-projection) .mh-network {
   top: auto;
-  bottom: calc(5% + 61px);
+  bottom: calc(5% + 42px);
   right: 4%;
   padding: 8px 12px;
   z-index: 3;
@@ -70,15 +138,53 @@ body:has(.mh-inside) .toast-success {
 @media (max-width: 1060px) {
   .mh-plan-art { inset: max(22%, 145px) 3% max(13%, 86px); }
 }
+@media (min-width: 801px) and (max-width: 1100px) {
+  .mh-inside .mh-spaces {
+    top: calc(6% + 76px);
+    left: auto;
+    right: 4%;
+  }
+  .mh-inside .mh-spaces button { min-width: 84px; padding-inline: 9px; }
+  .mh-inside .mh-projection button { min-width: 66px; }
+  .mh-inside .mh-help select { width: 164px; }
+  .mh-inside .mh-help > a { min-width: 164px; }
+}
 @media (max-width: 800px) {
-  .mh .mh-spaces { right: 200px; }
+  .mh .mh-spaces { right: 176px; }
   .mh .mh-spaces button { padding-inline: 9px; font-size: 12px; }
   .mh-projection { top: max(15px, env(safe-area-inset-top)); right: 70px; }
   .mh .mh-projection button { min-width: 54px; gap: 5px; min-height: 33px; }
+  .mh-inside .mh-spaces button { min-width: 78px; padding-inline: 8px; }
+  .mh-inside .mh-help {
+    width: min(94vw, 470px);
+    bottom: max(14px, env(safe-area-inset-bottom));
+  }
+  .mh-inside .mh-help select {
+    width: auto;
+    min-width: 0;
+    flex: 1 1 auto;
+    padding-inline: 10px;
+  }
+  .mh-inside .mh-help .mh-voice {
+    min-width: 68px;
+    flex: 0 0 auto;
+  }
+  .mh-inside .mh-help > a {
+    min-width: 0;
+    flex: 0 1 auto;
+    padding-inline: 12px;
+  }
   .mh-inside .mh-room-title { top: max(22px, env(safe-area-inset-top)); }
   .mh-inside .mh-room-title h2 { margin-top: 22px; font-size: 28px; }
   .mh-inside .mh-room-title .mh-small { letter-spacing: .1em; font-size: 9px; }
   .mh-plan-art { inset: 20% 1% 12%; }
+}
+@media (max-width: 420px) {
+  .mh-inside .mh-help .mh-voice {
+    min-width: 42px;
+    padding-inline: 0;
+    font-size: 0;
+  }
 }
 @media (max-height: 580px) {
   .mh-plan-art { inset: 16% 2% 17%; }
@@ -87,7 +193,7 @@ body:has(.mh-inside) .toast-success {
   .mh-inside .mh-help { bottom: 2%; }
 }
 @media (min-width: 801px) and (max-width: 979px) {
-  .mh .mh-spaces { top: calc(6% + 51px); right: 4%; }
+  .mh .mh-spaces { top: calc(6% + 76px); right: 4%; }
 }
 @media (max-width: 670px) {
   .mh .mh-spaces { top: calc(max(15px, env(safe-area-inset-top)) + 48px); right: 16px; }

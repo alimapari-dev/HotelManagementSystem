@@ -6,6 +6,7 @@ import WorkspaceMetrics from "../components/WorkspaceMetrics.jsx";
 import { ticketLabels as baseTicketLabels } from "../components/guest/serviceAdapter.js";
 import { servesTicketTeam, ticketAction } from "../utils/ticketWorkflow.js";
 import { elapsedFor, formatDuration, slaText } from "../utils/operationsTime.js";
+import { LiveElapsedDuration, LiveSlaBadge, LiveSlaText } from "../components/LiveClockText.jsx";
 import PortalLayout from "../components/PortalLayout.jsx";
 import { useToast } from "../components/ToastProvider.jsx";
 import { api, getApiErrorMessage } from "../utils/api.js";
@@ -51,7 +52,8 @@ function Assignment({ ticket, staff, busy, change }) {
   </select>;
 }
 
-function TicketInspector({ ticket, close, busy, isAdmin, staff, now, patch, move, aiAssign }) {
+function TicketInspector({ ticket, close, busy, isAdmin, staff, patch, move, aiAssign }) {
+  const now = useVisibleClock(ticket.status !== "resolved");
   const { user } = useAuth();
   const action = ticketAction(ticket, user, isAdmin);
   const dialog = useRef(null);
@@ -197,7 +199,7 @@ export default function AdminTickets({ portal = "admin" }) {
   const [staff, setStaff] = useState(null);
   const canDispatch = isAdmin || user.role === "frontdesk";
   const [viewMode, setViewMode] = useState("table");
-  const now = useVisibleClock(tickets.some(t => !t.resolvedAt));
+  const now = Date.now();
   const [busy, setBusy] = useState("");
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -434,10 +436,8 @@ export default function AdminTickets({ portal = "admin" }) {
             </td>
             <td data-label="Status"><span className={"pill pill-" + ticket.status}>{ticket.status === "assigned" && ticket.assignmentAcceptedAt ? "Accepted by staff" : ticketLabels[ticket.status]}</span></td>
             <td data-label={managerView ? "Time & SLA" : "SLA"}>
-              {managerView && formatDuration(elapsedFor(ticket, now))}
-              <span className={ticket.status !== "resolved" && now >= Date.parse(ticket.slaDueAt) ? "ops-overdue" : "ticket-sla"}>
-                {managerView ? slaText(ticket, now) : shortSla(ticket, now)}
-              </span>
+              {managerView && <LiveElapsedDuration ticket={ticket} />}
+              <LiveSlaBadge ticket={ticket} short={!managerView} />
             </td>
             <td><div className="row-actions">
               <button type="button" className="btn-ghost-sm" aria-label={(managerView ? "Inspect ticket " : "View ticket ") + referenceOf(ticket)} onClick={() => setFilter("ticket", ticket._id)}>{managerView ? "Inspect" : "View"}</button>
@@ -462,11 +462,11 @@ export default function AdminTickets({ portal = "admin" }) {
           <small className="block-muted">{referenceOf(ticket)} · {nameOf(ticket)}</small>
           <strong>{ticket.issue}</strong>
           <small className="block-muted">{teamNames[ticket.assignedTeam] || ticket.assignedTeam} · {ticket.assignedTo?.name || ticket.assignedToName || "Unassigned"}</small>
-          <small className="block-muted">{slaText(ticket, now)}</small>
+          <small className="block-muted"><LiveSlaText ticket={ticket} /></small>
         </button>)}</div>
       </section>;
     })}</div>)}
-    {selected && <TicketInspector key={selected._id} ticket={selected} isAdmin={isAdmin} staff={staff} now={now}
+    {selected && <TicketInspector key={selected._id} ticket={selected} isAdmin={isAdmin} staff={staff}
       busy={Boolean(busy)} patch={patch} move={move} aiAssign={aiAssign} close={() => setFilter("ticket", "")} />}
     {!selected && params.has("ticket") && !loading && !error && <p role="status">This ticket is unavailable in your queue.</p>}
   </PortalLayout>;

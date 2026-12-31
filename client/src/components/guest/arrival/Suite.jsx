@@ -10,8 +10,9 @@ import { furnish } from "./furnish.js";
 import { washroom } from "./washroom.js";
 import { contactMap, roomLight } from "./roomLight.js";
 import { ease, roomAngle } from "./path.js";
+import { guestBedFinishes, guestRoomPalette } from "./roomPalette.js";
 
-const style = { wood: ice.limestone, fabric: ice.selectedFloor, bath: false };
+const style = { wood: ice.limestone, fabric: guestRoomPalette.bedBase, bath: false };
 const height = {
   bed: 1,
   TV: 1.56,
@@ -109,7 +110,7 @@ export default function Suite({ plan, view, maps, motion, active, pinLayer }) {
         <Floor points={floor} ownerColors />
         {bedroom.items.filter(item => item.type === "bed").map(({ _id, x, z, ry }, i) => (
           <group key={_id || i} position={[x, 0, z]} rotation-y={ry}>
-            <Equipment type="bed" style={style} small={twinBeds} ownerColors />
+            <Equipment type="bed" style={style} small={twinBeds} ownerColors finishes={guestBedFinishes} />
           </group>
         ))}
         {[objects.base, objects.cut, objects.roof].map(o => <primitive key={o.uuid} object={o} />)}
@@ -123,8 +124,9 @@ export default function Suite({ plan, view, maps, motion, active, pinLayer }) {
           <primitive key={o.uuid} object={o} />
         ))}
       </group>}
-      {!isolated && plan.key !== "compact" && plan.items.map(({ _id, type, x, z, ry }, i) =>
-        type !== "bed" && !(plan.ensuite && type === "washroom unit") && (!plan.key || type !== "TV") && (
+      {!isolated && plan.items.map(({ _id, type, x, z, ry }, i) =>
+        type !== "bed" && !(plan.ensuite && type === "washroom unit") &&
+        (plan.key === "compact" ? type === "minibar" : (!plan.key || type !== "TV")) && (
           <group key={_id || type + i} position={[x, 0, z]} rotation-y={ry}
             ref={plan.key && type === "AC" ? ceiling : undefined}>
             <Equipment type={type} style={style} ownerColors />

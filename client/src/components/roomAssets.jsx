@@ -92,13 +92,13 @@ function Panel({ at, size, color, glass, round = 0 }) {
   );
 }
 
-export function Equipment({ type, style, small, ownerColors = false }) {
+export function Equipment({ type, style, small, ownerColors = false, finishes }) {
   const wood = style.wood;
   if (type === "bed")
     return (
       <>
         <Panel size={[small ? 1.22 : 2.19, 0.02, 2.37]} at={[0, 0.015, 0.14]} color={style.fabric} />
-        <Model name={small ? "Twin" : "King"} finishes={ownerColors ? ownerBedFinishes : undefined} />
+        <Model name={small ? "Twin" : "King"} finishes={finishes || (ownerColors ? ownerBedFinishes : undefined)} />
       </>
     );
   if (type === "washroom unit" && style.bath)

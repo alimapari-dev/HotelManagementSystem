@@ -8,7 +8,7 @@ import {
 import { useAuth } from "../utils/auth.jsx";
 import { useOperationsBase } from "../utils/useOperationsBase.js";
 import { slaText } from "../utils/operationsTime.js";
-import { useVisibleClock } from "../utils/useVisibleClock.js";
+import { LiveSlaBadge } from "./LiveClockText.jsx";
 import { groupBuildings, propertyAlerts, propertyLayout } from "../utils/propertyLayout.js";
 import { hotelLayout } from "../utils/floorLayout.js";
 import {
@@ -169,7 +169,6 @@ export default function AdminMap({ facilityAlerts = [], overviewTitle, dashboard
   changeStatus, updating, report, resolve, resolving, elapsed, reportForm, staffPositions = [], liveStaffSim = false, onToggleLiveStaffSim }) {
   const { user, role, canUpdateStatus, isAdmin, isStrictAdmin, canBuildStructure } = useAuth();
   const base = useOperationsBase();
-  const mapNow = useVisibleClock(Boolean(alerts?.size));
   const managerView = true;
   const expandButton = useRef(null);
   const focusExpandButton = useRef(false);
@@ -394,12 +393,11 @@ export default function AdminMap({ facilityAlerts = [], overviewTitle, dashboard
         <div className="inspect-row">Open tickets <strong>{tickets.length}</strong></div>
         {tickets.map(t => {
           const isMine = (t.assignedTo?._id || t.assignedTo) === user?.id;
-          const overdue = t.slaDueAt && mapNow >= Date.parse(t.slaDueAt);
           return <div className="map-ticket" key={t._id}>
             {t.redacted ? t.issue : <Link to={base+"/tickets?ticket="+t._id}>{t.issue} ↗</Link>}
             {!t.redacted && <small>{isMine ? "Assigned to you" : (t.assignedTo?.name || t.assignedToName || "Unassigned")}</small>}
             <small>{formatStatus(t.status)} · {elapsed(t)}</small>
-            {t.slaDueAt && <small className={overdue ? "ops-overdue" : ""}>{slaText(t, mapNow)}</small>}
+            {t.slaDueAt && <small><LiveSlaBadge ticket={t} /></small>}
             <small>{[t.category, formatPriority(t.severity), formatDepartment(t.assignedTeam), t.escalated && "Escalated"].filter(Boolean).join(" · ")}</small>
             {isAdmin && !isStrictAdmin && !t.stay && <button disabled={!!resolving} onClick={() => resolve(t._id)}>Resolve</button>}
           </div>;

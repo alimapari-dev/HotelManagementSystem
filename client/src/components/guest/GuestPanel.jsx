@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link, Navigate, useLocation, useNavigate } from "react-router-dom";
 import {
   ArrowDown,
@@ -156,9 +156,10 @@ function Arrival({ page }) {
   const showServices = room && (ui.inRoom || serviceOpen);
   const rail = !ui.showSky || menu || serviceOpen;
   const busy = isGuestStay && !room;
-  const report = (amenity, fixture) => navigate("/guest/report-issue", {
+  const report = useCallback((amenity, fixture) => navigate("/guest/report-issue", {
     state: { amenity, ...(fixture && { category: "Water · " + fixture }) },
-  });
+  }), [navigate]);
+  const handleFallback = useCallback(() => setFallback(true), []);
   const dialog = useRef(null);
   useEffect(() => {
     if (!isGuestStay) {
@@ -204,7 +205,7 @@ function Arrival({ page }) {
                 pins={pins}
                 report={report}
                 onReady={setReady}
-                onFallback={() => setFallback(true)}
+                onFallback={handleFallback}
               />
             </Suspense>
           )}

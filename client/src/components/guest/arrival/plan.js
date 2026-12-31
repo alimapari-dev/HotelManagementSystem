@@ -365,14 +365,14 @@ function isCompactTemplate({ height, items, edges }) {
       items.some(item => item.type === type && close(item.x, x) && close(item.z, z) && close(item.ry, degrees * Math.PI / 180)));
 }
 
-// Newer seeded rooms keep the same compact guest inventory but use a 4.4 m
-// depth and omit the socket. Recognize that exact room family so it retains
-// the connected bedroom and ensuite illustration used by the guest panel.
+// Newer seeded rooms keep the compact guest layout with a deeper footprint.
+// Optional wardrobe and minibar records should not force a plain-room fallback.
 function isGuestSuiteTemplate({ height, width, depth, items, edges }) {
   const close = (a, b, tolerance = .001) => Math.abs(a - b) < tolerance;
   const types = items.map(item => item.type);
   const required = ["bed", "AC", "TV", "WiFi router", "washroom unit"];
-  const allowed = new Set([...required, "socket"]);
+  const optional = ["socket", "wardrobe", "minibar"];
+  const allowed = new Set([...required, ...optional]);
   return close(height, 3) && close(width, 5.5, .03) &&
     (close(depth, 4, .03) || close(depth, 4.4, .03)) &&
     edges.length === 4 &&
@@ -380,5 +380,6 @@ function isGuestSuiteTemplate({ height, width, depth, items, edges }) {
     edges.some(edge => edge.type === "window" && close(edge.length, 5.5, .03)) &&
     edges.some(edge => edge.type === "washroom side" && close(edge.length, depth, .03)) &&
     required.every(type => types.filter(item => item === type).length === 1) &&
-    types.every(type => allowed.has(type)) && items.length <= allowed.size;
+    optional.every(type => types.filter(item => item === type).length <= 1) &&
+    types.every(type => allowed.has(type));
 }

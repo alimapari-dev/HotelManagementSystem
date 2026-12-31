@@ -54,10 +54,12 @@
 .mh-heaven {
   background: #b8ddfa url("/assets/arrival/daybreak.webp") center/cover;
   transform: scale(calc(1 + var(--flight, 0) * 0.79)) translateY(calc(var(--flight, 0) * -17%));
+  will-change: transform;
 }
 .mh-sky-type {
   color: #102f48;
   text-align: center;
+  will-change: opacity;
 }
 .mh-sky-type button {
   pointer-events: auto;

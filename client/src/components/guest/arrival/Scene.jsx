@@ -1,4 +1,4 @@
-import { Component, lazy, Suspense, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { Component, lazy, memo, Suspense, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Canvas, useFrame, useLoader, useThree } from "@react-three/fiber";
 import { Environment, useEnvironment, useGLTF, useTexture } from "@react-three/drei";
 import { renderBudget, roomBudget, sampleBudget } from "./quality.js";
@@ -59,13 +59,16 @@ class Recovery extends Component {
     return this.state.failed ? null : this.props.children;
   }
 }
-function Building({ motion, plan, view, number, active, pins, pinLayer, onReady, setDpr }) {
+const _sunOutsideOffset = new T.Vector3(-116, 99, 59);
+const _sunInsideOffset = new T.Vector3(36, 57, -24);
+
+function Building({ motion, plan, view, number, active, pins, pinLayer, onReady }) {
   const images = useLoader(T.TextureLoader, urls);
   const maps = useMemo(() => Object.fromEntries(textures.map((id, i) => [id, images[i]])), [images]);
   const { scene: oasis } = useGLTF(models[0]);
   const { scene: lantern } = useGLTF(models[1]);
   const { scene: salon } = useGLTF(models[2]);
-  const { invalidate, advance, gl, scene, camera, size } = useThree();
+  const { invalidate, advance, gl, scene, camera, size, setDpr } = useThree();
   const timing = useRef({});
   const [suiteRequested, setSuiteRequested] = useState(() => !!plan && motion.p >= 0.61);
   useLayoutEffect(() => {
@@ -331,7 +334,7 @@ function Building({ motion, plan, view, number, active, pins, pinLayer, onReady,
       target.updateMatrixWorld();
       source.position
         .copy(target.position)
-        .add(outside ? new T.Vector3(-116, 99, 59) : new T.Vector3(36, 57, -24));
+        .add(outside ? _sunOutsideOffset : _sunInsideOffset);
       Object.assign(source.shadow.camera, { left: -radius, right: radius, top: radius, bottom: -radius });
       source.shadow.camera.updateProjectionMatrix();
       gl.shadowMap.autoUpdate = false;
@@ -422,12 +425,9 @@ function Building({ motion, plan, view, number, active, pins, pinLayer, onReady,
     </>
   );
 }
-export default function Scene(props) {
+const Scene = memo(function Scene(props) {
   const drag = useRef(null);
   const pinLayer = useRef(null);
-  // Keep the chosen resolution across chapter changes. A fixed Canvas dpr
-  // would override useThree's adaptive value each time the sidebar updates.
-  const [dpr, setDpr] = useState(1);
   return (
     <Recovery onFallback={props.onFallback}>
       <div
@@ -466,7 +466,7 @@ export default function Scene(props) {
           shadows="soft"
           frameloop="demand"
           resize={{ scroll: false }}
-          dpr={dpr}
+          dpr={[1, 2]}
           gl={{
             antialias: false,
             powerPreference: "high-performance",
@@ -481,7 +481,7 @@ export default function Scene(props) {
           camera={{ position: [0, 50, 110], near: 0.035, far: 860 }}
         >
           <Suspense fallback={null}>
-            <Building {...props} pinLayer={pinLayer} setDpr={setDpr} />
+            <Building {...props} pinLayer={pinLayer} />
           </Suspense>
         </Canvas>
         {props.active && props.pins && props.plan && (
@@ -490,4 +490,6 @@ export default function Scene(props) {
       </div>
     </Recovery>
   );
-}
+});
+
+export default Scene;

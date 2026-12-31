@@ -1,7 +1,7 @@
 // Inputs are screen pixels. Move close targets apart symmetrically, then
 // constrain their centres to the visible stage, including on narrow phones.
 export function spreadMarkers(points, width, height, left = 0) {
-  const spacing = width - left < 800 ? 38 : 46;
+  const spacing = width - left < 800 ? 46 : 58;
   for (let pass = 0; pass < 8; pass++) {
     let moved = false;
     for (let i = 0; i < points.length; i++) {

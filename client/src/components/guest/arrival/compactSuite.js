@@ -119,6 +119,15 @@ export function compactSuite(kit, g, cap, roof, table) {
   cyl("coffee",2.195,.879,-.457,.085,.002,.085);
   for (const y of [.812,.861]) round("ivory",2.255,y,-.457,.046,.011,.015);
   round("ivory",2.277,.837,-.457,.014,.056,.015);
+  // A small carafe and cup add a lived-in hospitality detail to the desk.
+  round("travertine",1.76,.792,-.58,.40,.02,.23);
+  cyl("clear",1.64,.895,-.58,.058,.15,.058);
+  cyl("water",1.64,.875,-.58,.048,.06,.048);
+  cyl("clear",1.64,.99,-.58,.034,.055,.034);
+  cyl("brushed",1.64,1.018,-.58,.038,.012,.038);
+  cyl("ivory",1.92,.806,-.58,.09,.018,.09);
+  cyl("ivory",1.92,.845,-.58,.045,.06,.045);
+  cyl("coffee",1.92,.876,-.58,.041,.003,.041);
   for (const s of pair) for (const d of pair)
     round("coffee",1.521+s*.188,.223,-1.015+d*.171,.037,.44,.038,0,d*.141,-s*.127);
   round("sand",1.521,.45,-1.015,.499,.11,.478);

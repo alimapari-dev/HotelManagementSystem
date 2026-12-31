@@ -1,8 +1,0 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="InnSight">
-  <rect width="64" height="64" rx="13" fill="#082c35"/>
-  <path d="M12 46V19H22V6H42V19H52V46Z" fill="#f1d49a"/>
-  <path d="M18 46V25H28V12H36V25H46V46Z" fill="#164653"/>
-  <path d="M25 47V35a7 7 0 0 1 14 0v12Z" fill="#f5fbff"/>
-  <path d="M5 32C7 49 22 47 32 60 30 43 15 43 5 32Z" fill="#91d9ff"/>
-  <path d="M59 32C57 49 42 47 32 60 34 43 49 43 59 32Z" fill="#55e3cf"/>
-</svg>

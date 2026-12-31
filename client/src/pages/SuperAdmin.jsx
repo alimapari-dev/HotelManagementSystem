@@ -1,7 +1,7 @@
-import { useVisibleClock } from "../utils/useVisibleClock.js";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { AuthBar, NavLinks, ReconnectingBanner } from "../components/AuthBar.jsx";
+import { LiveSuperAdminRowCells } from "../components/LiveClockText.jsx";
 import { useToast } from "../components/ToastProvider.jsx";
 import { api, getApiErrorMessage } from "../utils/api.js";
 import { useAuth } from "../utils/auth.jsx";
@@ -69,7 +69,7 @@ export default function SuperAdmin() {
   const [assignees, setAssignees] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
-  const nowMs = useVisibleClock(issues.some(t => !t.resolvedAt));
+  const nowMs = Date.now();
   const [resolvingId, setResolvingId] = useState(null);
   const [assignBusyId, setAssignBusyId] = useState(null);
 
@@ -503,24 +503,7 @@ export default function SuperAdmin() {
                             ? new Date(item.resolvedAt).toLocaleString()
                             : "Active"}
                         </td>
-                        <td>
-                          <code className={isResolved ? "" : "live-timer-pill"}>
-                            {formatDuration(durationMs)}
-                          </code>
-                        </td>
-                        <td>
-                          {(() => {
-                            const targetMins = item.slaTargetMinutes || 30;
-                            const dueMs = item.slaDueAt ? Date.parse(item.slaDueAt) : (startMs + targetMins * 60000);
-                            const endMs = isResolved && item.resolvedAt ? Date.parse(item.resolvedAt) : nowMs;
-                            const late = endMs > dueMs;
-                            return (
-                              <span className={`pill ${late ? "pill-critical" : "pill-resolved"}`}>
-                                {isResolved ? (late ? "SLA Missed" : "SLA Met") : (late ? "OVERDUE" : "On Track")} · {targetMins}m
-                              </span>
-                            );
-                          })()}
-                        </td>
+                        <LiveSuperAdminRowCells item={item} />
                         <td>
                           {!isResolved && isAdmin && !item.stay ? (
                             <button
