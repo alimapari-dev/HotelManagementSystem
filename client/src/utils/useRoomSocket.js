@@ -25,6 +25,7 @@ export function useRoomSocket({
   onIssueQueueChanged,
   onRoomIssuesChanged,
   onStaffChanged,
+  onStaffLocationChanged,
 } = {}) {
   const { token, refreshIdentity } = useAuth();
   const [isConnected, setIsConnected] = useState(false);
@@ -58,6 +59,7 @@ export function useRoomSocket({
     onIssueQueueChanged,
     onRoomIssuesChanged,
     onStaffChanged,
+    onStaffLocationChanged,
   };
 
   useEffect(() => {
@@ -99,6 +101,7 @@ export function useRoomSocket({
     socket.on("issue:queue_changed", () => handlersRef.current.onIssueQueueChanged?.());
     socket.on("issue:map_changed", () => handlersRef.current.onRoomIssuesChanged?.());
     socket.on("staff:changed", () => handlersRef.current.onStaffChanged?.());
+    socket.on("staff:location_changed", (payload) => handlersRef.current.onStaffLocationChanged?.(payload));
     socket.on("disconnect", () => {
       setIsConnected(false);
       wasDisconnectedRef.current = true;

@@ -45,6 +45,43 @@ const hotelSettingSchema = new mongoose.Schema(
       default: "System",
       trim: true,
     },
+    aiVoiceEnabled: {
+      type: Boolean,
+      default: true,
+    },
+    aiAutoAssignEnabled: {
+      type: Boolean,
+      default: true,
+    },
+    locationStaleSeconds: {
+      type: Number,
+      default: 300,
+      min: 30,
+    },
+    acceptanceTimeoutSeconds: {
+      type: Number,
+      default: 300,
+      min: 30,
+    },
+    scoringWeights: {
+      type: new mongoose.Schema(
+        {
+          skillMatch: { type: Number, default: 35 },
+          travelTime: { type: Number, default: 25 },
+          workload: { type: Number, default: 20 },
+          aiSuitability: { type: Number, default: 15 },
+          locationFreshness: { type: Number, default: 5 },
+        },
+        { _id: false },
+      ),
+      default: () => ({
+        skillMatch: 35,
+        travelTime: 25,
+        workload: 20,
+        aiSuitability: 15,
+        locationFreshness: 5,
+      }),
+    },
   },
   { timestamps: true },
 );

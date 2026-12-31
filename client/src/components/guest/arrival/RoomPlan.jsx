@@ -2,6 +2,7 @@ import { ownerModelPalette as ice } from "../../ownerModelPalette.js";
 import { useLayoutEffect, useRef } from "react";
 import { RoomMarkers } from "./RoomMarkers.jsx";
 import { positionMarkers } from "./markerLayout.js";
+import "./roomView.css";
 
 // Local coordinates are metres, with +Z pointing down the page. Beds and
 // cabinets face down at zero rotation, just as in the perspective view.
@@ -112,9 +113,11 @@ function Details({ plan }) {
           transform={`rotate(${i * 36})`} fill={i%2 ? "#46583a" : "#7e8a5d"}/>)}
       </g>
     </> : <>
-      {rect(suite ? 2.96 : twin ? 2.61 : 2.43, suite ? 2.16 : twin ? 2.26 : 2.78,bathX,bathZ,"#e0d9cb")}
-      {rect(.91,1.65,tub,bathZ,"#fffaf1",.17)}
-      {rect(.72,1.44,tub,bathZ,"#cfdfdc",.13)}
+      {!plan.hasEnsuite && <>
+        {rect(suite ? 2.96 : twin ? 2.61 : 2.43, suite ? 2.16 : twin ? 2.26 : 2.78,bathX,bathZ,"#e0d9cb")}
+        {rect(.91,1.65,tub,bathZ,"#fffaf1",.17)}
+        {rect(.72,1.44,tub,bathZ,"#cfdfdc",.13)}
+      </>}
       <Lounge x={seat} z={b+.93} rotation={twin ? -30 : 30}/>
       <TeaTable x={seat-.85} z={b+1.08}/>
     </>}
@@ -140,20 +143,28 @@ function Details({ plan }) {
   </>;
 }
 
-function WashroomDrawing() {
+function WashroomDrawing({ bathtub = true }) {
   return <>
     {rect(2.95,5.4,4.225,-2.7,"url(#rp-tile)",0)}
     {rect(.641,1.596,4.514,-2.79,"url(#rp-linen)",.04)}
     {pair.map(s => <g key={s}>{rect(.6,.027,4.514,-2.79+s*.684,"#b99c73")}</g>)}
     <g filter="url(#rp-depth)">
-      {rect(1.848,.885,4.18,-4.49,"#fffdf8",.42)}
-      {rect(1.709,.756,4.18,-4.49,"url(#rp-bowl)",.37)}
-      <circle cx="4.18" cy="-4.49" r=".042" fill="#a78249"/>
-      <circle cx="3.13" cy="-4.51" r=".078" fill="#a78249"/>
-      {rect(.35,.05,3.29,-4.51,"#b69158")}
-      {Array.from({length:7},(_,i) => <g key={i}>{rect(.046,.932,4.489+i*.051,-4.49,"#76523a")}</g>)}
-      {pair.map(s => <g key={s}>{rect(.284,.136,4.65,-4.49+.079*s,"url(#rp-linen)")}</g>)}
-      {rect(.395,.484,5.352,-4.398,"#966d50")}
+      {bathtub ? <>
+        {rect(1.848,.885,4.18,-4.49,"#fffdf8",.42)}
+        {rect(1.709,.756,4.18,-4.49,"url(#rp-bowl)",.37)}
+        <circle cx="4.18" cy="-4.49" r=".042" fill="#a78249"/>
+        <circle cx="3.13" cy="-4.51" r=".078" fill="#a78249"/>
+        {rect(.35,.05,3.29,-4.51,"#b69158")}
+        {Array.from({length:7},(_,i) => <g key={i}>{rect(.046,.932,4.489+i*.051,-4.49,"#76523a")}</g>)}
+        {pair.map(s => <g key={s}>{rect(.284,.136,4.65,-4.49+.079*s,"url(#rp-linen)")}</g>)}
+        {rect(.395,.484,5.352,-4.398,"#966d50")}
+      </> : <>
+        {rect(1.72,.52,4.225,-4.73,"#96724f",.04)}
+        {rect(1.79,.07,4.225,-4.39,"url(#rp-stone)",.025)}
+        {rect(1.5,.04,4.225,-4.455,"#9b805f",.015)}
+        {pair.map(s => <g key={s}>{rect(1.4,.035,4.225,-4.455+s*.23,"#f1e9dc",.01)}</g>)}
+        {rect(.395,.484,5.352,-4.398,"#966d50")}
+      </>}
       <g transform="translate(5.335 -5.016)">
         {[0,56,121,185,246,314].map(a =>
           <ellipse key={a} cy="-.108" rx=".057" ry=".151" transform={`rotate(${a})`} fill="#61704a"/>)}
@@ -186,11 +197,23 @@ function WashroomDrawing() {
 
 function Wall({ edge }) {
   const { x, z, angle, type, length, entry } = edge;
-  if (type === "partition") return <>
-    {rect(.137,3.46,x,-3.67,ice.cream,0)}
-    {rect(.137,.9,x,-.45,ice.cream,0)}
-    {rect(.046,1.04,x,-1.42,"#b59262",0)}
-  </>;
+  if (type === "partition") {
+    const opening = Math.min(edge.opening || 1.04, length * .42);
+    const door = edge.doorOffset ?? length * .24;
+    const start = -length / 2, end = length / 2;
+    const leftWidth = Math.max(0, door - opening / 2 - start);
+    const rightWidth = Math.max(0, end - door - opening / 2);
+    const leaf = door - opening * .77;
+    return <g transform={`translate(${x} ${z}) rotate(${-angle*180/Math.PI})`}>
+      {leftWidth > .04 && rect(leftWidth,.137,start+leftWidth/2,0,ice.cream,0)}
+      {rightWidth > .04 && rect(rightWidth,.137,door+opening/2+rightWidth/2,0,ice.cream,0)}
+      {rect(.04,1.8,door-opening/2,0,"#b59262",0)}
+      {rect(.04,1.8,door+opening/2,0,"#b59262",0)}
+      {rect(opening*.48,.09,leaf,0,"#96724f",.015)}
+      {Array.from({length:5},(_,i) =>
+        <g key={i}>{rect(.014,.075,leaf+(i-2)*opening*.06,0,"#c9aa7b",0)}</g>)}
+    </g>;
+  }
   const width = Math.min(length,1.24);
   return <g transform={`translate(${x} ${z}) rotate(${-angle*180/Math.PI})`}>
     {entry ? <>
@@ -210,6 +233,8 @@ export default function RoomPlan({ plan, pins, report }) {
   const width = plan.width + 2 * margin, depth = plan.depth + 2 * margin;
   const outline = plan.outline.map(p => p.x + "," + p.z).join(" ");
   const door = plan.edges.find(e => e.entry);
+  const bathTransform = plan.key === "washroom" ? plan.bathTransform : plan.ensuite?.bathTransform;
+  const hasBathtub = plan.key === "washroom" ? plan.bathtub !== false : plan.ensuite?.bathtub !== false;
   useLayoutEffect(() => {
     if (!pins) return;
     const observer = new ResizeObserver(([{ contentRect: box }]) => {
@@ -259,7 +284,12 @@ export default function RoomPlan({ plan, pins, report }) {
           <polygon points={outline} fill="url(#rp-oak)"/>
           <polygon points={outline} stroke="#6d4b28" strokeOpacity=".14" strokeWidth=".37" fill="none"/>
           <Details plan={plan}/>
-          {(plan.ensuite || plan.key === "washroom") && <WashroomDrawing/>}
+          {bathTransform ? (
+            <g transform={`translate(${bathTransform.position[0]} ${bathTransform.position[2]}) scale(${bathTransform.scale[0]} ${bathTransform.scale[2]})`}>
+              <WashroomDrawing bathtub={hasBathtub}/>
+            </g>
+          ) : (plan.ensuite || plan.key === "washroom") &&
+            <WashroomDrawing bathtub={hasBathtub}/>}
           <g filter="url(#rp-depth)">
             {plan.items.map((item,i) => item.type === "washroom unit" && (plan.ensuite || item.fixture) ? null :
               <Fixture item={item} key={i} twin={twin} fitted={!!plan.key}/>)}

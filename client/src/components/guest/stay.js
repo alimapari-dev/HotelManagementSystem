@@ -20,9 +20,10 @@ export default function StayFeed({ publish, session }) {
   return null;
 }
 
-function useStay() {
+export function useStay() {
   const { user, logout, token } = useAuth();
-  const { showError } = useToast();
+  const { showError, showSuccess } = useToast();
+  const lastIssueToast = useRef("");
   const [home, setHome] = useState(null);
   const [food, setFood] = useState(null);
   const [inbox, setInbox] = useState(null);
@@ -129,7 +130,25 @@ function useStay() {
     onGuestMapChanged: () => setMapRevision((version) => version + 1),
     onComplaintChanged: () => { refresh("home"); refresh("inbox"); },
     onIssueCreated: (ticket) => changed("home", ticket),
-    onIssueUpdated: (ticket) => changed("home", ticket),
+    onIssueUpdated: (ticket) => {
+      if (ticket?.stay === user.stayId && current()) {
+        const staffName = ticket.assignedToName || "A staff member";
+        const key = [ticket._id, ticket.status, ticket.acceptedAt || "", ticket.assignedToName || ""].join(":");
+        if (key !== lastIssueToast.current) {
+          lastIssueToast.current = key;
+          if (ticket.status === "on_the_way" || (ticket.status === "assigned" && ticket.acceptedAt)) {
+            showSuccess(`${staffName} accepted your request and is on the way to solve your problem.`);
+          } else if (ticket.status === "in_progress") {
+            showSuccess(`${staffName} has started working on your issue.`);
+          } else if (ticket.status === "resolved") {
+            showSuccess(`Your issue (${ticket.issue}) has been resolved.`);
+          } else if (ticket.status === "assigned" && ticket.assignedToName) {
+            showSuccess(`${staffName} has been assigned to solve your issue.`);
+          }
+        }
+      }
+      changed("home", ticket);
+    },
     onPreorderCreated: (order) => changed("food", order),
     onPreorderUpdated: (order) => changed("food", order),
   });

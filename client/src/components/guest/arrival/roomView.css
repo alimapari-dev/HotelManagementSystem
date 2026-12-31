@@ -7,13 +7,9 @@
   padding: 4px;
   background: var(--surface);
   border: 1px solid var(--line-strong);
-  /* A flat keyline avoids a new blur raster on the first frame inside. */
-  outline: 1px solid #0002;
+  box-shadow: 0 4px 18px #0002;
   border-radius: 10px;
   z-index: 3;
-}
-@media (prefers-reduced-motion: no-preference) {
-  .mh-projection { animation: mh-controls-in .28s ease-out; }
 }
 .mh .mh-projection button {
   display: flex;

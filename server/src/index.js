@@ -13,10 +13,12 @@ import mongoose from "mongoose";
 import { Server } from "socket.io";
 import { escalateOverdueIssues } from "./controllers/issueController.js";
 import { setupGuestRequestCatalog } from "./services/guestRequestRouting.js";
+import { startLiveStaffSimulation, stopLiveStaffSimulation } from "./services/indoorPositioningService.js";
 import { operationsPermissions } from "./utils/permissions.js";
 import { issueWorkers, workerTeams, managesIssues } from "./utils/issueOperations.js";
 import { getJwtSecret, resolveUserFromToken } from "./middleware/authMiddleware.js";
 import authRoutes from "./routes/authRoutes.js";
+import aiRoutes from "./routes/aiRoutes.js";
 import catalogRoutes from "./routes/catalogRoutes.js";
 import dashboardRoutes from "./routes/dashboardRoutes.js";
 import diningRoutes from "./routes/diningRoutes.js";
@@ -28,6 +30,7 @@ import roomRoutes from "./routes/roomRoutes.js";
 import staffRoutes from "./routes/staffRoutes.js";
 import stayRoutes from "./routes/stayRoutes.js";
 import superAdminRoutes from "./routes/superAdminRoutes.js";
+import voiceRoutes from "./routes/voiceRoutes.js";
 
 const port = Number(process.env.PORT || 5000);
 const origin = process.env.CLIENT_ORIGIN || "http://localhost:3000";
@@ -49,6 +52,8 @@ app.use("/api/catalog", catalogRoutes);
 app.use("/api/issues", issueRoutes);
 app.use("/api/stays", stayRoutes);
 app.use("/api/guest", guestRoutes);
+app.use("/api/guest/voice", voiceRoutes);
+app.use("/api/ai", aiRoutes);
 app.use("/api/dashboard", dashboardRoutes);
 app.use("/api/floorplans", floorplanRoutes);
 app.use("/api/dining", diningRoutes);
@@ -151,6 +156,10 @@ async function start() {
     escalateOverdueIssues(io);
   }, 30000);
 
+  if (process.env.NODE_ENV !== "test" && process.env.ENABLE_LIVE_STAFF_SIMULATION !== "false") {
+    startLiveStaffSimulation(io, 6000);
+  }
+
   httpServer.listen(port, process.env.HOST || "127.0.0.1", () => {
     console.log("API listening on http://localhost:" + port);
   });
@@ -158,6 +167,7 @@ async function start() {
   httpServer.on("error", async (error) => {
     console.error("Could not start the API:", error.code || error.name);
     if (escalationTimer) clearInterval(escalationTimer);
+    stopLiveStaffSimulation();
     await mongoose.disconnect();
     process.exitCode = 1;
   });

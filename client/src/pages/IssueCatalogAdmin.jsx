@@ -4,6 +4,7 @@ import { AuthBar, NavLinks } from "../components/AuthBar.jsx";
 import { useToast } from "../components/ToastProvider.jsx";
 import { api, getApiErrorMessage } from "../utils/api.js";
 import { useAuth } from "../utils/auth.jsx";
+import { formatDepartment, formatPriority } from "../utils/displayLabels.js";
 
 const SEVERITY_OPTIONS = ["low", "medium", "high", "critical"];
 const TEAM_OPTIONS = [
@@ -190,7 +191,7 @@ export default function IssueCatalogAdmin() {
               >
                 {SEVERITY_OPTIONS.map((sev) => (
                   <option key={sev} value={sev}>
-                    {sev}
+                    {formatPriority(sev)}
                   </option>
                 ))}
               </select>
@@ -206,7 +207,7 @@ export default function IssueCatalogAdmin() {
               >
                 {TEAM_OPTIONS.map((team) => (
                   <option key={team} value={team}>
-                    {team}
+                    {formatDepartment(team)}
                   </option>
                 ))}
               </select>
@@ -272,10 +273,10 @@ export default function IssueCatalogAdmin() {
                     <td data-label="Issue">{entry.issue}</td>
                     <td data-label="Severity">
                       <span className={`sev-pill sev-${entry.severity}`}>
-                        {entry.severity}
+                        {formatPriority(entry.severity)}
                       </span>
                     </td>
-                    <td data-label="Team">{entry.responsibleTeam}</td>
+                    <td data-label="Team">{formatDepartment(entry.responsibleTeam)}</td>
                     <td data-label="Limit">{entry.timeLimitMinutes} min</td>
                     <td data-label="Status">{entry.active ? "Active" : "Inactive"}</td>
                     <td data-label="Actions">

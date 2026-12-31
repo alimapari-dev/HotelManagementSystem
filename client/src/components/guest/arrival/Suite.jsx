@@ -1,5 +1,4 @@
 import { useEffect, useLayoutEffect, useMemo, useRef } from "react";
-import { warmScene } from "./warmup.js";
 import { positionMarkers } from "./markerLayout.js";
 import { useGLTF } from "@react-three/drei";
 import { useFrame, useLoader, useThree } from "@react-three/fiber";
@@ -10,7 +9,7 @@ import { studio } from "./studio.js";
 import { furnish } from "./furnish.js";
 import { washroom } from "./washroom.js";
 import { contactMap, roomLight } from "./roomLight.js";
-import { DOOR, ease, roomAngle } from "./path.js";
+import { ease, roomAngle } from "./path.js";
 
 const style = { wood: ice.limestone, fabric: ice.selectedFloor, bath: false };
 const height = {
@@ -30,50 +29,34 @@ export default function Suite({ plan, view, maps, motion, active, pinLayer }) {
   const city = useLoader(TextureLoader, "/assets/arrival/city.webp");
   const ceiling = useRef();
   const room = useRef();
-  const linked = useRef(false);
   const main = useRef();
   const bathGroup = useRef();
   const projected = useMemo(() => view.items.map(() => new Vector3()), [view]);
   const isolated = view.key === "washroom";
+  const structuralView = !!plan.ensuite && (view === plan || view === plan.ensuite);
   const bedroom = plan.bedroom || plan;
   const twinBeds = bedroom.key === "twin" || bedroom.items.filter(item => item.type === "bed").length > 1;
   const objects = useMemo(() => {
     const kit = studio({ ...maps, city });
     const furnishings = furnish(kit, bedroom, chair);
-    const bath = plan.ensuite ? washroom(kit) : null;
+    const bath = plan.ensuite ? washroom(kit, {
+      bathtub: plan.ensuite.bathtub !== false,
+      window: plan.key === "compact",
+    }) : null;
     return { kit, contact: contactMap(kit, plan), ...furnishings, bath };
   }, [maps, plan, bedroom, chair, city]);
+  const bathTransform = plan.bathTransform || { position: [0, 0, 0], scale: [1, 1, 1] };
   useLayoutEffect(() => roomLight(room.current, plan, objects.contact, objects.kit), [objects, plan]);
   useLayoutEffect(() => {
-    // Keep the closed door in view while the room programs link. Never
-    // defer a visible room on restored sessions or reduced-motion entry.
-    const ready = () => {
-      motion.readyPlan = plan;
-      motion.resume?.();
-      invalidate();
-    };
-    let cancel, frame;
-    if (motion.p <= DOOR && gl.extensions.has("KHR_parallel_shader_compile")) {
-      // Only the bedroom mirror can appear on entry. The bathroom mirror
-      // is exclusive to its own view. Submit the room behind the closed
-      // door once so the driver can prepare buffers before the next move.
-      cancel = warmScene(gl, camera, scene, room.current, objects.mirrors[0], () => {
-        linked.current = true;
-        invalidate();
-        frame = requestAnimationFrame(ready);
-      });
-    } else ready();
-    return () => {
-      cancel?.();
-      cancelAnimationFrame(frame);
-      linked.current = false;
-      delete motion.readyPlan;
-    };
-  }, [gl, camera, scene, motion, plan, objects, invalidate]);
+    // The suite mounts only after unlock. Warm the shaders for objects
+    // outside the doorway's narrow field of view before the overhead lift.
+    if (motion.p >= 0.032 && motion.p < 0.87 && gl.extensions.has("KHR_parallel_shader_compile"))
+      gl.compile(room.current, camera, scene);
+  }, [gl, camera, scene, motion, objects]);
   useEffect(() => () => objects.kit.dispose(), [objects]);
   const floor = useMemo(() => bedroom.outline.map((p) => ({ x: p.x, y: p.z })), [bedroom]);
   useFrame(({ camera, size }) => {
-    room.current.visible = motion.p >= 0.818 && (linked.current || motion.readyPlan === plan || motion.p > DOOR);
+    room.current.visible = motion.p >= 0.818;
     if (!room.current.visible) return;
     if (active && pinLayer.current) {
       camera.updateMatrixWorld();
@@ -85,28 +68,29 @@ export default function Suite({ plan, view, maps, motion, active, pinLayer }) {
       }
       positionMarkers(pinLayer.current, projected, size.width, size.height, -camera.view.offsetX);
     }
-    objects.cut.scale.y = 1 - 0.735 * ease(0.91, 0.975, motion.p);
+    objects.cut.scale.y = 1 - (structuralView ? 0.42 : 0.735) * ease(0.91, 0.975, motion.p);
     // Keep the adjoining room visible through the doorway at eye level.
     const cutaway = isolated && motion.p > .936;
     main.current.visible = !cutaway;
     const angle = roomAngle(motion.p, motion.orbit, view.key,
       view.ensuite ? camera.view.fullWidth / size.height : undefined);
     const reveal = ease(.915,.973,motion.p);
-    const sin = Math.sin(angle), cos = Math.cos(angle);
     for (const edge of objects.perimeter) {
-      edge.layer.visible = !cutaway || edge.type === "partition";
+      edge.layer.visible = !cutaway;
       const face =
-        (edge.x * sin + edge.z * cos) / Math.hypot(edge.x, edge.z || 0.001);
-      edge.layer.scale.y = 1 - .81 * reveal * ease(-.24, .23, isolated ? -face : face);
+        (edge.x * Math.sin(angle) + edge.z * Math.cos(angle)) / Math.hypot(edge.x, edge.z || 0.001);
+      edge.layer.scale.y = 1 - (structuralView ? .34 : .81) * reveal *
+        ease(-.24, .23, isolated ? -face : face);
     }
     objects.roof.visible = camera.position.y < plan.height - 0.22;
     const bath = objects.bath;
     if (bath) {
       bathGroup.current.visible = view !== plan.bedroom || motion.p <= .936;
       const [east, front, back, divider] = bath.walls;
-      east.scale.y = 1 - .79 * reveal * ease(-.24, .23, sin);
-      front.scale.y = 1 - .90 * reveal * ease(-.24, .23, cos);
-      back.scale.y = 1 - .79 * reveal * ease(-.24, .23, -cos);
+      front.visible = divider.visible = !cutaway;
+      east.scale.y = 1 - (structuralView ? .38 : .79) * reveal * ease(-.24, .23, Math.sin(angle));
+      front.scale.y = 1 - (structuralView ? .48 : .90) * reveal * ease(-.24, .23, Math.cos(angle));
+      back.scale.y = 1 - (structuralView ? .38 : .79) * reveal * ease(-.24, .23, -Math.cos(angle));
       divider.scale.y = objects.perimeter.find(edge => edge.type === "partition").layer.scale.y;
       bath.screen.scale.y = 1 - .39 * reveal;
       bath.roof.visible = objects.roof.visible;
@@ -122,7 +106,7 @@ export default function Suite({ plan, view, maps, motion, active, pinLayer }) {
   return (
     <group ref={room} position={[0, 0, -55]}>
       <group ref={main}>
-        <Floor points={floor} />
+        <Floor points={floor} ownerColors />
         {bedroom.items.filter(item => item.type === "bed").map(({ _id, x, z, ry }, i) => (
           <group key={_id || i} position={[x, 0, z]} rotation-y={ry}>
             <Equipment type="bed" style={style} small={twinBeds} ownerColors />
@@ -134,13 +118,13 @@ export default function Suite({ plan, view, maps, motion, active, pinLayer }) {
         <primitive key={layer.uuid} object={layer} />
       ))}
       <primitive object={objects.outside} />
-      {objects.bath && <group ref={bathGroup}>
+      {objects.bath && <group ref={bathGroup} position={bathTransform.position} scale={bathTransform.scale}>
         {[objects.bath.base, objects.bath.roof, objects.bath.screen, ...objects.bath.walls].map((o) => (
           <primitive key={o.uuid} object={o} />
         ))}
       </group>}
-      {plan.key !== "compact" && plan.items.map(({ _id, type, x, z, ry }, i) =>
-        type !== "bed" && (!plan.key || type !== "TV") && (
+      {!isolated && plan.key !== "compact" && plan.items.map(({ _id, type, x, z, ry }, i) =>
+        type !== "bed" && !(plan.ensuite && type === "washroom unit") && (!plan.key || type !== "TV") && (
           <group key={_id || type + i} position={[x, 0, z]} rotation-y={ry}
             ref={plan.key && type === "AC" ? ceiling : undefined}>
             <Equipment type={type} style={style} ownerColors />

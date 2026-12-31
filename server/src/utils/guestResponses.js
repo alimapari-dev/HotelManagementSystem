@@ -21,6 +21,12 @@ export function guestIssue(issue) {
     _id, ticketCode, category, issue: title, amenity, status, note,
     room: issue.room?._id || issue.room || null, stay: issue.stay, location: issueLocation(issue),
     assignedToName: issue.assignedTo?.name || issue.assignedToName,
+    assignmentDecision: issue.assignmentDecision ? {
+      mode: issue.assignmentDecision.mode,
+      estimatedTravelTimeSec: issue.assignmentDecision.estimatedTravelTimeSec ?? null,
+      estimatedTravelDistanceM: issue.assignmentDecision.estimatedTravelDistanceM ?? null,
+      reasonCodes: issue.assignmentDecision.reasonCodes || [],
+    } : null,
     resolutionNotes: status === "resolved" ? guestResolution || "" : "",
     createdAt, ...issueTiming(issue, 30), assignedAt, resolvedAt, resolutionDurationMs, history,
     acceptedAt: assignedAt ? issue.assignmentAcceptedAt : acceptedAt,

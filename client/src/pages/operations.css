@@ -23,6 +23,7 @@
 .ops-counts li span:first-child { text-transform: capitalize; }
 .ops-notice { border: 1px solid rgb(245 158 11 / 45%); padding: .65rem .8rem; border-radius: .5rem; margin: 0; }
 .ops-overdue { color: #fda4af; font-weight: 650; }
+[data-theme="light"] .ops-overdue { color: var(--danger, #a82838); }
 .ops-ticket-details { display: grid; grid-template-columns: repeat(auto-fit, minmax(145px, 1fr)); gap: .65rem; margin: .85rem 0; }
 .ops-ticket-details div { min-width: 0; overflow-wrap: anywhere; }
 .ops-ticket-details dt { font-size: .8rem; color: var(--muted); }
@@ -41,6 +42,8 @@
 .ops-dashboard td:first-child a { white-space: nowrap; }
 .ops-ticket-details div { display: block; }
 .ops-ticket-details dt { margin-bottom: .2rem; }
-.ops-ticket-dialog select { color-scheme: dark; }
+.ops-ticket-dialog select { color-scheme: inherit; }
 .ops-kitchen-table { overflow-x: auto; }
 .ops-kitchen-table table { min-width: 790px; }
+.workspace-metrics + .filter-bar { margin-top: 1rem; }
+.workspace-metrics + .glass-card { margin-top: 1rem; }

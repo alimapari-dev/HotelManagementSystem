@@ -65,6 +65,37 @@ const userSchema = new mongoose.Schema(
       type: Boolean,
       default: true,
     },
+    skills: {
+      type: [String],
+      default: [],
+    },
+    maxConcurrentTasks: {
+      type: Number,
+      default: 3,
+      min: 1,
+    },
+    currentLocation: {
+      type: new mongoose.Schema(
+        {
+          buildingId: { type: String, default: "main" },
+          floor: { type: Number, default: 1 },
+          zone: { type: String, default: "lobby", trim: true },
+          coordinates: {
+            x: { type: Number, default: 0 },
+            y: { type: Number, default: 0 },
+          },
+          updatedAt: { type: Date, default: Date.now },
+          accuracyMeters: { type: Number, default: null },
+          source: {
+            type: String,
+            enum: ["simulated", "ble", "esp32", "uwb", "qr", "wifi", "manual"],
+            default: "simulated",
+          },
+        },
+        { _id: false },
+      ),
+      default: null,
+    },
   },
   { timestamps: true, optimisticConcurrency: true },
 );

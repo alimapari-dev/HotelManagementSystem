@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import PortalLayout from "../components/PortalLayout.jsx";
 import { useToast } from "../components/ToastProvider.jsx";
 import { api, getApiErrorMessage } from "../utils/api.js";
+import { formatPermission } from "../utils/displayLabels.js";
 
 export default function SuperAdminPermissions() {
   const { showSuccess, showError } = useToast();
@@ -60,7 +61,7 @@ export default function SuperAdminPermissions() {
             <div className="card-header-row">
               <div>
                 <h3>{r.label}</h3>
-                <small className="muted-text">Role key: {r.role}</small>
+                <small className="muted-text">{r.locked ? "Full property access (locked)" : "Configurable team access"}</small>
               </div>
               {r.locked && <span className="role-chip">Fixed permissions</span>}
             </div>
@@ -77,7 +78,7 @@ export default function SuperAdminPermissions() {
                         checked={checked}
                         onChange={() => togglePermission(r, perm)}
                       />
-                      <span>{perm}</span>
+                      <span>{formatPermission(perm)}</span>
                     </label>
                   );
                 })}

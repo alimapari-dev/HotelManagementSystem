@@ -168,7 +168,17 @@ button.workspace-metric { cursor: pointer; }
 }
 .portal-super_admin[data-theme="light"] :is(.editor-btn-danger,.btn-danger-sm,.ticket-error,.ops-overdue) { color: var(--danger); }
 .portal-super_admin[data-theme="light"] :is(.pill-resolved,.pill-ready,.pill-served) { color: var(--ok); background: var(--ok-bg); }
-.portal-super_admin[data-theme="light"] :is(.role-chip,.count-badge,.ticket-code,.pill-assigned) { color: var(--link-ink); }
+.portal-super_admin[data-theme="light"] :is(.pill-open,.pill-pending,.pill-critical,.pill-maintenance,.pill-declined) { color: var(--danger); background: var(--danger-bg); }
+.portal-super_admin[data-theme="light"] :is(.role-chip,.count-badge,.ticket-code,.pill-assigned,.pill-accepted,.pill-on_the_way,.pill-in_progress,.pill-preparing,.pill-confirmed) { color: var(--link-ink); background: var(--accent-bg); }
+.portal-super_admin[data-theme="light"] :is(.kanban-card,.clean-list-item) { color: var(--text); background: var(--surface); border-color: var(--line-strong); }
+.portal-super_admin[data-theme="light"] .kanban-card:hover { border-color: var(--accent); background: var(--surface-2); }
+.hotel-ui[data-theme="light"] .sev-low { color: #713f12; background: #fef08a; }
+.hotel-ui[data-theme="light"] .sev-medium { color: #7c2d12; background: #fed7aa; }
+.hotel-ui[data-theme="light"] .sev-high { color: #991b1b; background: #fecaca; }
+.hotel-ui[data-theme="light"] .sev-critical { color: #7f1d1d; background: #fca5a5; }
+.portal-super_admin .workspace-content .page-container { display: grid; gap: 1rem; }
+.portal-super_admin .workspace-content .page-container > * { min-width: 0; margin-top: 0; margin-bottom: 0; }
+.portal-super_admin .workspace-content :is(.panel-card,.metric-grid) + :is(.panel-card,.metric-grid) { margin-top: 1rem; }
 .portal-super_admin[data-theme="light"] .modal-card { color: var(--text); background: var(--surface); }
 .portal-super_admin .occupancy-meter::-webkit-meter-bar { background: var(--line-strong); }
 .portal-super_admin .occupancy-meter::-webkit-meter-optimum-value { background: var(--ok); }

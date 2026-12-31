@@ -56,6 +56,7 @@ export function preparePlan(room) {
     cx: (left + right) / 2,
     cz: (front + back) / 2,
     height: room.wallHeight || 3,
+    roomType: room.roomType || "",
     key: room.arrival?.key,
     left,
     right,
@@ -65,14 +66,209 @@ export function preparePlan(room) {
   };
   // Only restage the original compact fixture arrangement. A room number
   // alone cannot identify a layout, and editor changes must take precedence.
-  if (!plan.key && isCompactTemplate(plan)) {
+  if (!plan.key && (isCompactTemplate(plan) || isGuestSuiteTemplate(plan))) {
     const styled = items.map(item => {
-      const [x, z, degrees, markerHeight] = compactFittings[item.type].display;
+      const display = compactFittings[item.type]?.display;
+      if (!display) return item;
+      const [x, z, degrees, markerHeight] = display;
       return { ...item, x, z, ry: degrees * Math.PI / 180, markerHeight };
     });
     return illustratedSuite(styled);
   }
-  return plan;
+  if (!plan.key && isKingTemplate(plan)) {
+    return withEnsuite({ ...plan, key: "king" }, {
+      left: plan.left,
+      right: plan.left + 2.76,
+      front: plan.front,
+      back: plan.front - 4,
+      mirror: true,
+      bathtub: true,
+    });
+  }
+  if (plan.key === "king") {
+    return withEnsuite(plan, {
+      left: plan.left,
+      right: plan.left + 2.76,
+      front: plan.front,
+      back: plan.front - 4,
+      mirror: true,
+      bathtub: true,
+    });
+  }
+  if (plan.key === "twin") {
+    return withEnsuite(plan, {
+      left: plan.right - 1.96,
+      right: plan.right,
+      front: plan.front - 1,
+      back: plan.front - 3.7,
+      bathtub: false,
+    });
+  }
+  if (plan.key === "suite") {
+    return withEnsuite(plan, {
+      left: plan.left,
+      right: plan.left + 3,
+      front: plan.front - 2,
+      back: plan.front - 5.45,
+      mirror: true,
+      bathtub: true,
+    });
+  }
+  return withMarkedEnsuite(plan);
+}
+
+function withEnsuite(plan, region) {
+  const { left, right, front, back, mirror = false, bathtub = true } = region;
+  const width = right - left;
+  const depth = front - back;
+  const scaleX = (mirror ? -1 : 1) * width / 2.95;
+  const scaleZ = depth / 5.4;
+  const x = mirror ? right - scaleX * 2.75 : left - scaleX * 2.75;
+  const transform = { position: [x, 0, front], scale: [scaleX, 1, scaleZ] };
+  const partitionX = mirror ? right : left;
+  const opening = Math.min(1.04, depth * 0.38);
+  const doorOffset = Math.max(0, depth / 2 - Math.min(1.1, depth * 0.3));
+  const partition = {
+    type: "partition", x: partitionX, z: (front + back) / 2,
+    angle: Math.PI / 2, length: depth, opening, doorOffset,
+  };
+  const edges = [...plan.edges, partition];
+  const bedroomItems = plan.items.filter(item => item.type !== "washroom unit");
+  const bedroom = { ...plan, items: bedroomItems, edges, hasEnsuite: true };
+  const fixtures = [
+    ["Bathtub", 4.18, -4.49, .64],
+    ["Basin", 5.32, -2.79, 1.04],
+    ["Shower", 5.05, -.98, 1.62],
+    ["Toilet", 3.75, -.47, .5],
+  ];
+  const items = fixtures.map(([fixture, sourceX, sourceZ, markerHeight]) => ({
+    ...plan.items.find(item => item.type === "washroom unit"),
+    _id: "washroom-" + fixture.toLowerCase(),
+    type: "washroom unit",
+    fixture,
+    x: x + scaleX * sourceX,
+    z: front + scaleZ * sourceZ,
+    ry: 0,
+    markerHeight,
+  }));
+  const ensuite = {
+    key: "washroom", width, depth, height: plan.height,
+    cx: (left + right) / 2, cz: (front + back) / 2,
+    left, right, front, back,
+    partitionX,
+    outline: [
+      { x: left, z: back }, { x: right, z: back },
+      { x: right, z: front }, { x: left, z: front },
+    ],
+    edges: [
+      { type: "plain", x: (left + right) / 2, z: back, angle: 0, length: width },
+      { type: "plain", x: right, z: (front + back) / 2, angle: -Math.PI / 2, length: depth },
+      { type: "plain", x: (left + right) / 2, z: front, angle: Math.PI, length: width },
+      { type: "plain", x: left, z: (front + back) / 2, angle: Math.PI / 2, length: depth },
+    ],
+    items,
+    hasDoor: true,
+    ensuite: true,
+    bathtub,
+    bathTransform: transform,
+  };
+  return {
+    ...plan,
+    edges,
+    hasEnsuite: true,
+    bedroom,
+    ensuite,
+    bathTransform: transform,
+  };
+}
+
+// Preserve each saved bedroom layout. Add a bath only when the room marks its
+// washroom side, or when a suite footprint needs that side inferred.
+function withMarkedEnsuite(plan) {
+  const item = plan.items.find(entry => entry.type === "washroom unit");
+  const vertical = plan.edges.filter(edge => Math.abs(Math.sin(edge.angle)) > .88 && edge.length >= 2.75);
+  const tagged = vertical.find(edge => edge.type === "washroom side");
+  const nearest = item && vertical.reduce((best, edge) => {
+    const span = Math.abs(Math.sin(edge.angle) * edge.length);
+    const z = Math.max(edge.z - span / 2, Math.min(edge.z + span / 2, item.z));
+    const distance = Math.hypot(edge.x - item.x, z - item.z);
+    return !best || distance < best.distance ? { edge, distance } : best;
+  }, null)?.edge;
+  const isSuite = String(plan.roomType).toLowerCase().includes("suite");
+  const side = tagged || (isSuite ? nearest : null);
+  if (!side || plan.width < 4.2) return plan;
+
+  const wallDepth = Math.abs(Math.sin(side.angle) * side.length);
+  const width = Math.min(2.95, plan.width * .4);
+  const depth = Math.min(3.7, wallDepth * .82);
+  if (width < 2.1 || depth < 2.3) return plan;
+
+  const sourceZ = item?.z ?? side.z;
+  const low = side.z - wallDepth / 2 + depth / 2;
+  const high = side.z + wallDepth / 2 - depth / 2;
+  const clamp = (value, min, max) => Math.max(min, Math.min(max, value));
+  const centers = [...new Set([sourceZ, side.z, low, high, (low + high) / 2]
+    .map(value => Number(clamp(value, low, high).toFixed(4))))];
+  const contains = (x, z) => {
+    let inside = false;
+    for (let i = 0, j = plan.outline.length - 1; i < plan.outline.length; j = i++) {
+      const a = plan.outline[i], b = plan.outline[j];
+      if ((a.z > z) !== (b.z > z) &&
+          x < ((b.x - a.x) * (z - a.z)) / (b.z - a.z) + a.x) inside = !inside;
+    }
+    return inside;
+  };
+
+  const candidates = [];
+  for (const direction of [-1, 1]) {
+    const left = direction < 0 ? side.x - width : side.x;
+    const right = direction < 0 ? side.x : side.x + width;
+    for (const center of centers) {
+      const front = center + depth / 2, back = center - depth / 2;
+      let covered = 0;
+      for (const u of [.08, .28, .5, .72, .92])
+        for (const v of [.08, .28, .5, .72, .92])
+          if (contains(left + (right - left) * u, back + (front - back) * v)) covered++;
+      if (covered < 23) continue;
+
+      let collisions = 0;
+      for (const fixture of plan.items) {
+        if (fixture.type === "washroom unit") continue;
+        const rx = fixture.type === "bed" ? 1.05 : .58;
+        const rz = fixture.type === "bed" ? 1.5 : .58;
+        if (fixture.x > left - rx && fixture.x < right + rx &&
+            fixture.z > back - rz && fixture.z < front + rz) collisions++;
+      }
+      candidates.push({
+        left, right, front, back, direction,
+        score: covered - collisions * 12 - Math.abs(center - sourceZ) * .08,
+      });
+    }
+  }
+
+  candidates.sort((a, b) => b.score - a.score);
+  const best = candidates[0];
+  if (!best) return plan;
+  return withEnsuite(plan, {
+    left: best.left,
+    right: best.right,
+    front: best.front,
+    back: best.back,
+    mirror: best.direction < 0,
+    bathtub: plan.width >= 5.2 && depth >= 3.15,
+  });
+}
+
+// Restore the Room 201 king-suite presentation from its saved footprint and
+// fixture inventory when the API response does not include arrival metadata.
+function isKingTemplate({ width, depth, edges, items }) {
+  const close = (a, b) => Math.abs(a - b) < .025;
+  const expected = [1, 1.24, 2.76, 5, 7.6, 7.6];
+  const lengths = edges.map(edge => edge.length).sort((a, b) => a - b);
+  const required = ["bed", "TV", "wardrobe", "washroom unit", "minibar", "AC", "WiFi router"];
+  return close(width, 5) && close(depth, 7.6) && lengths.length === expected.length &&
+    expected.every((length, i) => close(lengths[i], length)) &&
+    required.every(type => items.filter(item => item.type === type).length === 1) && items.length === required.length;
 }
 
 // Metres relative to the entrance. Keep the working inventory and status
@@ -107,7 +303,10 @@ function illustratedSuite(items) {
   const washroom = items.find(item => item.type === "washroom unit");
   const ensuite = {
     key: "washroom", width: 2.95, depth: 5.4, height: 3, cx: 4.225, cz: -2.7,
-    left: 2.75, right: 5.7, front: 0, back: -5.4, outline: outline(2.75,5.7),
+    left: 2.75, right: 5.7, front: 0, back: -5.4, partitionX: 2.75, outline: outline(2.75,5.7),
+    ensuite: true,
+    bathtub: true,
+    bathTransform: { position: [0, 0, 0], scale: [1, 1, 1] },
     edges: [
       { type:"window", x:4.225, z:-5.4, angle:0, length:2.95 },
       { type:"plain", x:5.7, z:-2.7, angle:-Math.PI/2, length:5.4 },
@@ -122,7 +321,8 @@ function illustratedSuite(items) {
     ].map(([fixture,x,z,markerHeight]) => ({ ...washroom, fixture, x, z, markerHeight })),
   };
   return {
-    ...bedroom, bedroom, ensuite, items, width: 8.45, cx: 1.475, right: 5.7,
+    ...bedroom, bedroom: { ...bedroom, hasEnsuite: true }, hasEnsuite: true,
+    ensuite, bathTransform: ensuite.bathTransform, items, width: 8.45, cx: 1.475, right: 5.7,
     outline: outline(-2.75,5.7), edges: [...bedroom.edges,...ensuite.edges.slice(0,3)],
   };
 }
@@ -137,4 +337,22 @@ function isCompactTemplate({ height, items, edges }) {
     items.length === Object.keys(compactFittings).length &&
     Object.entries(compactFittings).every(([type, { original: [x, z, degrees] }]) =>
       items.some(item => item.type === type && close(item.x, x) && close(item.z, z) && close(item.ry, degrees * Math.PI / 180)));
+}
+
+// Newer seeded rooms keep the same compact guest inventory but use a 4.4 m
+// depth and omit the socket. Recognize that exact room family so it retains
+// the connected bedroom and ensuite illustration used by the guest panel.
+function isGuestSuiteTemplate({ height, width, depth, items, edges }) {
+  const close = (a, b, tolerance = .001) => Math.abs(a - b) < tolerance;
+  const types = items.map(item => item.type);
+  const required = ["bed", "AC", "TV", "WiFi router", "washroom unit"];
+  const allowed = new Set([...required, "socket"]);
+  return close(height, 3) && close(width, 5.5, .03) &&
+    (close(depth, 4, .03) || close(depth, 4.4, .03)) &&
+    edges.length === 4 &&
+    edges.some(edge => edge.entry && close(edge.length, 5.5, .03)) &&
+    edges.some(edge => edge.type === "window" && close(edge.length, 5.5, .03)) &&
+    edges.some(edge => edge.type === "washroom side" && close(edge.length, depth, .03)) &&
+    required.every(type => types.filter(item => item === type).length === 1) &&
+    types.every(type => allowed.has(type)) && items.length <= allowed.size;
 }

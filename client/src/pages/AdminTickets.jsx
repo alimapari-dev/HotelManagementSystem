@@ -1,6 +1,8 @@
 import { useVisibleClock } from "../utils/useVisibleClock.js";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
+import { AlertTriangle, ClipboardList, UserX } from "lucide-react";
+import WorkspaceMetrics from "../components/WorkspaceMetrics.jsx";
 import { ticketLabels as baseTicketLabels } from "../components/guest/serviceAdapter.js";
 import { servesTicketTeam, ticketAction } from "../utils/ticketWorkflow.js";
 import { elapsedFor, formatDuration, slaText } from "../utils/operationsTime.js";
@@ -11,6 +13,7 @@ import { useAuth } from "../utils/auth.jsx";
 import { useBuildingNames } from "../utils/useBuildingNames.js";
 import { useOperationsBase } from "../utils/useOperationsBase.js";
 import { useRoomSocket } from "../utils/useRoomSocket.js";
+import { formatDispatchMode, formatLanguage, formatPriority, formatReasonCodes } from "../utils/displayLabels.js";
 import "./operations.css";
 
 const ticketLabels = { ...baseTicketLabels, assigned: "Assigned", on_the_way: "En route", in_progress: "In progress" };
@@ -38,7 +41,6 @@ function Assignment({ ticket, staff, busy, change }) {
   return <select className="dispatch-select" aria-label={"Assign " + referenceOf(ticket)} disabled={busy || (!present && !eligible.length)} value={present}
     title={present ? assignedLabel : undefined}
     onChange={(event) => change({ assignedTo: event.target.value || null })}>
-    <button type="button"><selectedcontent /></button>
     <option value="">{present ? "Unassign" : eligible.length ? "Assign…" : "No staff"}</option>
     {present && !current && (
       <option value={present}>{assignedLabel}</option>
@@ -49,7 +51,7 @@ function Assignment({ ticket, staff, busy, change }) {
   </select>;
 }
 
-function TicketInspector({ ticket, close, busy, isAdmin, staff, now, patch, move }) {
+function TicketInspector({ ticket, close, busy, isAdmin, staff, now, patch, move, aiAssign }) {
   const { user } = useAuth();
   const action = ticketAction(ticket, user, isAdmin);
   const dialog = useRef(null);
@@ -81,7 +83,7 @@ function TicketInspector({ ticket, close, busy, isAdmin, staff, now, patch, move
       {ticket.location?.details && <div><dt>Location details</dt><dd>{ticket.location.details}</dd></div>}
       {ticket.amenity && <div><dt>Amenity</dt><dd>{ticket.amenity}</dd></div>}
       <div><dt>Reported</dt><dd>{new Date(ticket.createdAt).toLocaleString()}</dd></div>
-      <div><dt>Priority</dt><dd>{ticket.priority || ticket.severity}</dd></div>
+      <div><dt>Priority</dt><dd>{formatPriority(ticket.priority || ticket.severity)}</dd></div>
       <div><dt>Status</dt><dd>{ticket.status === "assigned" && ticket.assignmentAcceptedAt ? "Accepted by staff" : ticketLabels[ticket.status]}</dd></div>
       <div><dt>Team</dt><dd>{teamNames[ticket.assignedTeam] || ticket.assignedTeam}</dd></div>
       <div><dt>Assignee</dt><dd>{ticket.assignedTo?.name || ticket.assignedToName || "Unassigned"}</dd></div>
@@ -90,7 +92,25 @@ function TicketInspector({ ticket, close, busy, isAdmin, staff, now, patch, move
       {ticket.workMs != null && ticket.status === "resolved" && <div><dt>Waiting / working</dt>
         <dd>{formatDuration(ticket.waitingMs)} / {formatDuration(ticket.workMs)}</dd></div>}
       <div><dt>SLA target</dt><dd>{ticket.slaTargetMinutes} min · {slaText(ticket, now)}</dd></div>
+      <div><dt>Source</dt><dd>{ticket.source === "voice" ? "Voice (AI)" : "Text"}</dd></div>
+      {ticket.voiceMetadata?.detectedLanguage && (
+        <div><dt>Detected language</dt><dd>{formatLanguage(ticket.voiceMetadata.detectedLanguage)}</dd></div>
+      )}
+      {ticket.assignmentDecision?.mode && (
+        <div><dt>Smart Dispatch</dt><dd>{formatDispatchMode(ticket.assignmentDecision.mode)}{ticket.assignmentDecision.estimatedTravelTimeSec != null ? ` · ~${Math.max(1, Math.round(ticket.assignmentDecision.estimatedTravelTimeSec / 60))} min walk` : ""}</dd></div>
+      )}
     </dl>
+    {ticket.assignmentDecision?.reasonCodes?.length > 0 && (
+      <p className="ticket-note">
+        <strong>Dispatch factors:</strong> {formatReasonCodes(ticket.assignmentDecision.reasonCodes)}
+        {ticket.assignmentDecision.summary ? ` — ${ticket.assignmentDecision.summary}` : ""}
+      </p>
+    )}
+    {ticket.voiceMetadata?.originalTranscript && (
+      <p className="ticket-note">
+        <strong>Original transcript:</strong> {ticket.voiceMetadata.originalTranscript}
+      </p>
+    )}
     {ticket.note && <p className="ticket-note">{ticket.note}</p>}
     {ticket.imageUrl && /^data:image\/(webp|jpeg|png);base64,/.test(ticket.imageUrl) && (
       <p><a href={ticket.imageUrl} download="ticket-photo">Download attachment</a></p>
@@ -110,6 +130,9 @@ function TicketInspector({ ticket, close, busy, isAdmin, staff, now, patch, move
           <Assignment ticket={ticket} staff={staff} busy={busy}
             change={(payload) => patch(ticket, payload, "Staff assignment updated.")} />
         </label>
+        <button type="button" className="btn-primary-sm" disabled={busy} onClick={() => aiAssign(ticket)}>
+          AI Auto-Assign
+        </button>
       </div>}
     {guestResolution && <div className="modal-form-grid">
       <label>Guest-visible resolution
@@ -262,11 +285,17 @@ export default function AdminTickets({ portal = "admin" }) {
     if (params.has("status") && ticket.status !== params.get("status")) return false;
     if (params.has("priority") && (ticket.priority || ticket.severity) !== params.get("priority")) return false;
     if (params.get("employee") && assigneeId(ticket) !== params.get("employee")) return false;
+    if (params.get("source") && (ticket.source || "text") !== params.get("source")) return false;
     if (params.has("unassigned") && assigneeId(ticket)) return false;
     if (params.has("mine") && assigneeId(ticket) !== user.id) return false;
     if ((params.has("active") || params.has("overdue")) && ticket.status === "resolved") return false;
     return !params.has("overdue") || now >= Date.parse(ticket.slaDueAt);
   });
+
+  const openCount = tickets.filter((t) => t.status !== "resolved").length;
+  const overdueCount = tickets.filter((t) => t.status !== "resolved" && now >= Date.parse(t.slaDueAt)).length;
+  const unassignedCount = tickets.filter((t) => t.status !== "resolved" && !assigneeId(t)).length;
+  const voiceCount = tickets.filter((t) => t.source === "voice").length;
 
   async function mutate(ticket, suffix, body, message) {
     setBusy(ticket._id);
@@ -286,6 +315,25 @@ export default function AdminTickets({ portal = "admin" }) {
   const patch = (ticket, payload, message) => mutate(ticket, "", payload, message);
   const move = (ticket, status, extra = {}) => mutate(ticket, "/status", { expectedStatus: ticket.status, status, ...extra },
     status === "open" ? "Ticket reopened." : status === "assigned" ? "Ticket assigned to you." : "Ticket progress updated.");
+  async function aiAssign(ticket) {
+    setBusy(ticket._id);
+    try {
+      const { data } = await api.post("/api/ai/issues/" + ticket._id + "/ai-assign", { useAi: true }, { timeout: 120000 });
+      if (data?.issue) {
+        setTickets((prev) => prev.map((item) => (item._id === ticket._id ? data.issue : item)));
+      }
+      showSuccess(
+        data?.selected
+          ? `${data.selected.name} has been assigned to solve this issue${data.decision?.reasonCodes?.length ? ` (${formatReasonCodes(data.decision.reasonCodes)})` : ""}`
+          : "No eligible staff available. Supervisor review required.",
+      );
+      refresh();
+    } catch (err) {
+      showError(getApiErrorMessage(err, "AI assignment failed."));
+    } finally {
+      setBusy("");
+    }
+  }
 
   return <PortalLayout panel={portal} title={portal === "admin" ? "Tickets" : "Ticket Management"}
     subtitle={portal === "admin" ? null : canDispatch ? "Review service requests, assign staff, and monitor SLA deadlines" : "Claim requests for your team and update your work"}
@@ -293,6 +341,27 @@ export default function AdminTickets({ portal = "admin" }) {
       <button type="button" aria-pressed={viewMode === "table"} onClick={() => setViewMode("table")}>Table</button>
       <button type="button" aria-pressed={viewMode === "kanban"} onClick={() => setViewMode("kanban")}>Board</button>
     </div>}>
+    <WorkspaceMetrics
+      label="Ticket monitoring summary"
+      selected={
+        params.has("overdue") ? "overdue" :
+        params.has("unassigned") ? "unassigned" :
+        params.get("source") === "voice" ? "voice" :
+        params.has("active") ? "active" : "all"
+      }
+      onSelect={(key) => {
+        if (key === "overdue") setParams({ active: "true", overdue: "true" }, { replace: true });
+        else if (key === "unassigned") setParams({ active: "true", unassigned: "true" }, { replace: true });
+        else if (key === "voice") setParams({ source: "voice" }, { replace: true });
+        else if (key === "active") setParams({ active: "true" }, { replace: true });
+        else setParams({}, { replace: true });
+      }}
+      items={[
+        { key: "active", label: "Open tickets", value: openCount, Icon: ClipboardList },
+        { key: "overdue", label: "Overdue SLA", value: overdueCount, Icon: AlertTriangle },
+        { key: "unassigned", label: "Unassigned / Needs staff", value: unassignedCount, Icon: UserX },
+      ]}
+    />
     <div className="filter-bar glass-card ticket-filters">
       <div className="ticket-search" style={portal !== "admin" ? { display: "contents" } : undefined}>
         <input aria-label="Filter by location" placeholder={managerView ? "Room or public facility" : "Search location"} value={params.get("location") || ""}
@@ -303,13 +372,18 @@ export default function AdminTickets({ portal = "admin" }) {
           {[...new Map([...tickets.filter(assigneeId).map(t => [assigneeId(t), t.assignedToName || t.assignedTo?.name]),
             ...(staff || []).map(s => [s._id, s.name])])].map(([id, name]) => <option key={id} value={id}>{name}</option>)}
         </select>}
+        <select aria-label="Source" value={params.get("source") || ""} onChange={(event) => setFilter("source", event.target.value)}>
+          <option value="">All sources ({voiceCount} voice)</option>
+          <option value="voice">Voice (AI)</option>
+          <option value="text">Text</option>
+        </select>
         {[
           ["floor", "All floors", floors], ["category", "All categories", categories],
           ["priority", "All priorities", priorities], ["team", "All teams", teams], ["status", "All statuses", Object.keys(ticketLabels)],
         ].map(([field, label, options]) => <select key={field} aria-label={label} value={params.get(field) || ""}
           onChange={(event) => setFilter(field, event.target.value)}>
           <option value="">{managerView ? label : label.replace("All ", "").replace(/^./, character => character.toUpperCase())}</option>
-          {options.map((option) => <option key={option} value={option}>{field === "floor" ? "Floor " + option : field === "status" ? ticketLabels[option] : field === "team" ? teamNames[option] || option : option}</option>)}
+          {options.map((option) => <option key={option} value={option}>{field === "floor" ? "Floor " + option : field === "status" ? ticketLabels[option] : field === "team" ? teamNames[option] || option : field === "priority" ? formatPriority(option) : option}</option>)}
         </select>)}
       </div>
       <div className={managerView ? "manager-ticket-shortcuts" : "ticket-quick-filters"}>
@@ -341,18 +415,18 @@ export default function AdminTickets({ portal = "admin" }) {
             {managerView ? <>
             <td data-label="Ticket"><strong>{referenceOf(ticket)}</strong><small className="block-muted">{new Date(ticket.createdAt).toLocaleString(undefined, { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" })}</small></td>
             <td data-label="Location">{nameOf(ticket)}<small className="block-muted">{floorOf(ticket) != null && "Floor " + floorOf(ticket)}</small></td>
-            <td data-label="Issue">{ticket.issue}<small className="block-muted">{ticket.category}</small></td>
+            <td data-label="Issue">{ticket.issue}<small className="block-muted">{ticket.category}{ticket.source === "voice" ? " · Voice AI" : ""}</small></td>
             </> : <>
             <td data-label="Ticket" className="ticket-summary-cell">
               <strong className="ticket-issue">{ticket.issue}</strong>
-              <small className="block-muted ticket-reference">{referenceOf(ticket)}</small>
+              <small className="block-muted ticket-reference">{referenceOf(ticket)}{ticket.source === "voice" ? " · Voice AI" : ""}</small>
             </td>
             <td data-label="Location">{nameOf(ticket)}</td>
             </>}
             <td data-label="Priority">{isAdmin && ticket.status !== "resolved" ? <select aria-label={"Priority for " + referenceOf(ticket)} disabled={Boolean(busy)} value={priority}
               onChange={(event) => patch(ticket, { priority: event.target.value }, "Priority updated.")}>
-              {priorities.map((value) => <option value={value} key={value}>{value}</option>)}
-            </select> : <span className={"pill pill-" + priority}>{priority}</span>}</td>
+              {priorities.map((value) => <option value={value} key={value}>{formatPriority(value)}</option>)}
+            </select> : <span className={"pill pill-" + priority}>{formatPriority(priority)}</span>}</td>
             <td data-label={managerView ? "Assignment" : "Assignee"}><small className="block-muted">{teamNames[ticket.assignedTeam] || ticket.assignedTeam}</small>
               {staff && ticket.status !== "resolved" ?
                 <Assignment ticket={ticket} staff={staff} busy={Boolean(busy)} change={(payload) => patch(ticket, payload, "Staff assignment updated.")} /> :
@@ -367,6 +441,11 @@ export default function AdminTickets({ portal = "admin" }) {
             </td>
             <td><div className="row-actions">
               <button type="button" className="btn-ghost-sm" aria-label={(managerView ? "Inspect ticket " : "View ticket ") + referenceOf(ticket)} onClick={() => setFilter("ticket", ticket._id)}>{managerView ? "Inspect" : "View"}</button>
+              {canDispatch && ticket.status !== "resolved" && (
+                <button type="button" className="btn-ghost-sm" disabled={Boolean(busy)} onClick={() => aiAssign(ticket)} title="Auto-assign the nearest available team specialist">
+                  AI Assign
+                </button>
+              )}
               {action && (action[0] === "resolved" && (ticket.stay || ticket.isGuestReport) ?
                 <button type="button" className="btn-primary-sm" onClick={() => setFilter("ticket", ticket._id)}>Resolve…</button> :
                 <button type="button" className="btn-primary-sm" disabled={Boolean(busy)} onClick={() => move(ticket, action[0])}>{action[1]}</button>)}
@@ -382,13 +461,13 @@ export default function AdminTickets({ portal = "admin" }) {
           onClick={() => setFilter("ticket", ticket._id)}>
           <small className="block-muted">{referenceOf(ticket)} · {nameOf(ticket)}</small>
           <strong>{ticket.issue}</strong>
-          <small className="block-muted">{ticket.assignedTeam} · {ticket.assignedTo?.name || ticket.assignedToName || "Unassigned"}</small>
+          <small className="block-muted">{teamNames[ticket.assignedTeam] || ticket.assignedTeam} · {ticket.assignedTo?.name || ticket.assignedToName || "Unassigned"}</small>
           <small className="block-muted">{slaText(ticket, now)}</small>
         </button>)}</div>
       </section>;
     })}</div>)}
     {selected && <TicketInspector key={selected._id} ticket={selected} isAdmin={isAdmin} staff={staff} now={now}
-      busy={Boolean(busy)} patch={patch} move={move} close={() => setFilter("ticket", "")} />}
+      busy={Boolean(busy)} patch={patch} move={move} aiAssign={aiAssign} close={() => setFilter("ticket", "")} />}
     {!selected && params.has("ticket") && !loading && !error && <p role="status">This ticket is unavailable in your queue.</p>}
   </PortalLayout>;
 }

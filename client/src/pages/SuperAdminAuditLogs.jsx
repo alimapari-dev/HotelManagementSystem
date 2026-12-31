@@ -2,6 +2,7 @@ import { useSearchParams } from "react-router-dom";
 import { useCallback, useEffect, useState } from "react";
 import PortalLayout from "../components/PortalLayout.jsx";
 import { api, getApiErrorMessage } from "../utils/api.js";
+import { formatAuditAction, formatRole } from "../utils/displayLabels.js";
 
 export default function SuperAdminAuditLogs() {
   const [loading, setLoading] = useState(true);
@@ -37,23 +38,23 @@ export default function SuperAdminAuditLogs() {
       <div className="filter-bar glass-card">
         <select aria-label="Action type" value={actionFilter} onChange={(e) => setActionFilter(e.target.value)}>
           <option value="all">All Action Types</option>
-          <option value="LAYOUT_PUBLISHED">LAYOUT_PUBLISHED</option>
-          <option value="ROOM_CREATED">ROOM_CREATED</option>
-          <option value="ROOM_UPDATED">ROOM_UPDATED</option>
-          <option value="ROOM_ARCHIVED">ROOM_ARCHIVED</option>
-          <option value="ROOM_DELETED">ROOM_DELETED</option>
-          <option value="USER_CREATED">USER_CREATED</option>
-          <option value="USER_UPDATED">USER_UPDATED</option>
-          <option value="ROLE_PERMISSION_UPDATED">ROLE_PERMISSION_UPDATED</option>
-          <option value="SETTINGS_UPDATED">SETTINGS_UPDATED</option>
-          <option value="TICKET_OVERRIDDEN">Ticket overridden</option>
-          <option value="TICKET_PROGRESS">Ticket progress</option>
-          <option value="TICKET_ASSIGNED">Ticket assigned</option>
+          <option value="LAYOUT_PUBLISHED">3D Layout Published</option>
+          <option value="ROOM_CREATED">Room Created</option>
+          <option value="ROOM_UPDATED">Room Updated</option>
+          <option value="ROOM_ARCHIVED">Room Archived</option>
+          <option value="ROOM_DELETED">Room Deleted</option>
+          <option value="USER_CREATED">Team Member Added</option>
+          <option value="USER_UPDATED">Team Member Updated</option>
+          <option value="ROLE_PERMISSION_UPDATED">Role Permissions Updated</option>
+          <option value="SETTINGS_UPDATED">Property Settings Updated</option>
+          <option value="TICKET_OVERRIDDEN">Request Overridden</option>
+          <option value="TICKET_PROGRESS">Task Progress Updated</option>
+          <option value="TICKET_ASSIGNED">Staff Assigned</option>
         </select>
         <select aria-label="Staff role" value={roleFilter} onChange={(e) => setRoleFilter(e.target.value)}>
           <option value="all">All Actor Roles</option>
-          <option value="super_admin">Super admin</option>
-          <option value="admin">Manager</option>
+          <option value="super_admin">Owner / Super Admin</option>
+          <option value="admin">Hotel Manager</option>
         </select>
       </div>
 
@@ -77,9 +78,9 @@ export default function SuperAdminAuditLogs() {
                 <td>{new Date(log.createdAt).toLocaleString()}</td>
                 <td>
                   <strong>{log.actorName}</strong>
-                  <small className="block-muted">{log.actorRole === "admin" ? "Manager" : log.actorRole === "super_admin" ? "Super admin" : log.actorRole?.replaceAll("_", " ")}</small>
+                  <small className="block-muted">{formatRole(log.actorRole)}</small>
                 </td>
-                <td><span className="role-chip">{log.actionType.toLowerCase().replaceAll("_", " ")}</span></td>
+                <td><span className="role-chip">{formatAuditAction(log.actionType)}</span></td>
                 <td>{log.resourceType}</td>
                 <td>
                   <span>{log.summary}</span>

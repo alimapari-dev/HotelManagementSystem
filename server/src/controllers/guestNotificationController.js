@@ -19,7 +19,7 @@ async function notificationsForStay(stay) {
       { date: hotelNow.date, published: true }, { "publications.timestamp": { $gte: stay.checkIn } },
     ] }).select("date service published publishedAt publications updatedAt").lean(),
     Issue.find({ stay: stay._id, "history.guestEventId": { $exists: true } })
-      .select("issue ticketCode history.status history.timestamp history.guestEventId history.action").lean(),
+      .select("issue ticketCode assignedToName history.status history.timestamp history.guestEventId history.action history.assignee").lean(),
     MealPreorder.find({ stay: stay._id, "guestEvents.0": { $exists: true } }).select("dishName guestEvents").lean(),
     GuestNotificationRead.find({ stay: stay._id }).select("notificationId readAt").lean(),
     OwnerComplaint.find({ stay: stay._id }).select("acknowledgedAt answeredAt").lean(),
@@ -55,9 +55,26 @@ async function notificationsForStay(stay) {
   for (const issue of issues) {
     for (const event of issue.history) {
       if (!event.guestEventId) continue;
+      const staffName = event.assignee || issue.assignedToName || "";
+      let title = issueStatusLabels[event.status];
+      let detail = [issue.ticketCode, issue.issue].filter(Boolean).join(" · ");
+      if (event.action === "reopened") {
+        title = "Request reopened";
+      } else if (event.action === "assignment_accepted" || (event.action === "accepted" && staffName)) {
+        const who = staffName || "A staff member";
+        title = `${who} accepted — on the way to solve your problem`;
+        detail = `${who} is on the way to solve your problem · ${detail}`;
+      } else if (event.action === "accepted") {
+        title = "Accepted";
+      } else if (event.status === "on_the_way") {
+        const who = staffName || "A staff member";
+        title = `${who} is on the way to solve your problem`;
+      } else if (event.status === "assigned" && staffName) {
+        title = `${staffName} assigned to solve your issue`;
+      }
       notices.push({
         id: "issue:" + event.guestEventId, type: "issue", createdAt: event.timestamp,
-        title: event.action === "reopened" ? "Request reopened" : ["accepted", "assignment_accepted"].includes(event.action) ? "Accepted" : issueStatusLabels[event.status], detail: [issue.ticketCode, issue.issue].filter(Boolean).join(" · "),
+        title, detail,
       });
     }
   }

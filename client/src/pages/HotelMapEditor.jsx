@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { RoomDimensions, SnapControl, usePaneSize } from "../components/BuilderTools.jsx";
 import { arrangeRooms, bounds, hasOverlap, translateRoom } from "../utils/floorLayout.js";
+import { autoFurnishRoomPolygon, classifyFloorWalls, polygonAreaSqMeters, inferRoomType } from "../../../shared/roomAutoFurnish.js";
 import BuildingSelect from "../components/BuildingSelect.jsx";
 import { Link, useSearchParams } from "react-router-dom";
 import {
@@ -337,18 +338,27 @@ export default function HotelMapEditor() {
             { x: 2 + offset, y: 5 + offset },
           ];
     const newKey = `new-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
+    const baseName = kind === "corridor" ? `Corridor F${activeFloor}` : `Room ${activeFloor}0${idx}`;
+    const defaultWalls = computeWallsFromPoints(defaultPoints).map((w, i) => ({
+      ...w,
+      type: kind === "room" ? (i === 0 ? "window" : i === 2 ? "door" : "plain") : "plain",
+    }));
+    const roomType = kind === "corridor" ? "corridor" : "standard";
     const newRoom = {
       clientKey: newKey,
-      name: kind === "corridor" ? `Corridor F${activeFloor}` : `Room ${activeFloor}0${idx}`,
+      name: baseName,
       buildingId,
       floor: activeFloor,
       kind,
+      roomType,
       wallHeight: 3,
       status: "ready",
       uncertain: false,
       points: defaultPoints,
-      walls: computeWallsFromPoints(defaultPoints),
-      amenities: [],
+      walls: defaultWalls,
+      amenities: kind === "room"
+        ? autoFurnishRoomPolygon({ points: defaultPoints, walls: defaultWalls, kind, roomType, name: baseName })
+        : [],
     };
     const rightEdge = Math.max(0, ...floorRooms.flatMap(r => r.points.map(p => p.x)));
     const placed = translateRoom(newRoom, rightEdge + .5 - defaultPoints[0].x, .5 - defaultPoints[0].y);
@@ -467,6 +477,7 @@ export default function HotelMapEditor() {
         name: r.name.trim(),
         floor: Number(r.floor),
         kind: r.kind || "room",
+        roomType: r.roomType || inferRoomType({ name: r.name, kind: r.kind || "room", areaSqM: polygonAreaSqMeters(r.points) }),
         wallHeight: Number(r.wallHeight) || 3,
         points: r.points,
         walls: computeWallsFromPoints(r.points, r.walls),
@@ -480,6 +491,7 @@ export default function HotelMapEditor() {
         buildingId,
         rooms: payload,
         updateAmenityPositions: true,
+        replaceAmenities: floorRooms.some((r) => r._furnishReplaced),
       });
       // The commit response is in submission order. Keep the editor's stable keys
       // even for new rooms, including in undo snapshots, to avoid duplicate saves.
@@ -673,6 +685,33 @@ export default function HotelMapEditor() {
             onClick={() => handleAddStructure("corridor")}
           >
             + Corridor
+          </button>
+          <button
+            type="button"
+            className="editor-btn"
+            title="Auto-tag exterior perimeter windows, corridor doors, and missing 3D furniture"
+            onClick={() => {
+              const classified = classifyFloorWalls(floorRooms).map((r) =>
+                r.kind !== "corridor" && (!r.amenities || r.amenities.length === 0)
+                  ? {
+                      ...r,
+                      _furnishReplaced: true,
+                      amenities: autoFurnishRoomPolygon({
+                        points: r.points,
+                        walls: r.walls,
+                        kind: r.kind || "room",
+                        roomType: r.roomType || inferRoomType({ name: r.name, areaSqM: polygonAreaSqMeters(r.points) }),
+                        name: r.name,
+                      }),
+                    }
+                  : r,
+              );
+              const byKey = new Map(classified.map((r) => [r.clientKey, r]));
+              commitRooms(allRooms.map((r) => byKey.get(r.clientKey) || r));
+              showSuccess(`Tagged exterior windows/doors & furnished Floor ${activeFloor}.`);
+            }}
+          >
+            Auto-3D Floor
           </button>
           <SnapControl value={snap} onChange={setSnap}/>
           <button
@@ -1162,6 +1201,45 @@ export default function HotelMapEditor() {
                   <option value="corridor">Corridor</option>
                 </select>
               </label>
+
+              <label className="form-field">
+                <span>Room Class / Tier</span>
+                <select
+                  value={selectedRoom.roomType || (selectedRoom.kind === "corridor" ? "corridor" : "standard")}
+                  onChange={(e) =>
+                    updateRoomCommitted(selectedRoom.clientKey, (r) => ({
+                      ...r,
+                      roomType: e.target.value,
+                    }))
+                  }
+                >
+                  <option value="standard">Standard</option>
+                  <option value="deluxe">Deluxe</option>
+                  <option value="suite">Suite</option>
+                  <option value="common">Common Zone</option>
+                  <option value="corridor">Corridor</option>
+                </select>
+              </label>
+
+              <button
+                type="button"
+                className="editor-btn editor-btn-active"
+                onClick={() =>
+                  updateRoomCommitted(selectedRoom.clientKey, (r) => ({
+                    ...r,
+                    _furnishReplaced: true,
+                    amenities: autoFurnishRoomPolygon({
+                      points: r.points,
+                      walls: r.walls,
+                      kind: r.kind || "room",
+                      roomType: r.roomType || "standard",
+                      name: r.name,
+                    }),
+                  }))
+                }
+              >
+                Auto-Furnish 3D ({selectedRoom.amenities?.length || 0})
+              </button>
 
               <label className="form-field">
                 <span>Wall Height (m)</span>

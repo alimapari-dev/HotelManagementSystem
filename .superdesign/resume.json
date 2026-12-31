@@ -1,27 +1,67 @@
-{
-  "schemaVersion": 1,
-  "targets": {
-    "/admin/dashboard": {
-      "targetKind": "existing-ui",
-      "projectId": "2f04b8be-1f6c-448a-8649-daecbb76f2d9",
-      "activeDraftId": "09e1a15a-a5cb-4146-9eb4-cc7a3f6ef487",
-      "designSystemPath": ".superdesign/design-system.md",
-      "contextFiles": [
-        ".superdesign/design-system.md"
-      ],
-      "fingerprints": {
-        ".superdesign/design-system.md": "a5d22d0d7d46ac9445cac03d50549143c8d59b10f341c31b3d9b0fd5810d52ce"
-      },
-      "components": [],
-      "drafts": {
-        "09e1a15a-a5cb-4146-9eb4-cc7a3f6ef487": {
-          "title": "Hotel Operations | Luminous Manager Dashboard",
-          "visualDirection": "Pearl, slate and evergreen with a coordinated charcoal-green dark mode, matte surfaces and the existing interactive property model",
-          "currentVersion": 7
-        }
-      },
-      "updatedAt": "2026-12-17T18:02:18.856887Z",
-      "contextNote": "Shared design brief and authored preview. Application source was kept local."
-    }
-  }
+﻿{
+    "schemaVersion":  1,
+    "targets":  {
+                    "/admin/dashboard":  {
+                                             "targetKind":  "existing-ui",
+                                             "projectId":  "2f04b8be-1f6c-448a-8649-daecbb76f2d9",
+                                             "activeDraftId":  "09e1a15a-a5cb-4146-9eb4-cc7a3f6ef487",
+                                             "designSystemPath":  ".superdesign/design-system.md",
+                                             "contextFiles":  [
+                                                                  ".superdesign/design-system.md"
+                                                              ],
+                                             "fingerprints":  {
+                                                                  ".superdesign/design-system.md":  "a5d22d0d7d46ac9445cac03d50549143c8d59b10f341c31b3d9b0fd5810d52ce"
+                                                              },
+                                             "components":  [
+
+                                                            ],
+                                             "drafts":  {
+                                                            "09e1a15a-a5cb-4146-9eb4-cc7a3f6ef487":  {
+                                                                                                         "title":  "Hotel Operations | Luminous Manager Dashboard",
+                                                                                                         "visualDirection":  "Pearl, slate and evergreen with a coordinated charcoal-green dark mode, matte surfaces and the existing interactive property model",
+                                                                                                         "currentVersion":  7
+                                                                                                     }
+                                                        },
+                                             "updatedAt":  "2026-12-17T18:02:18.856887Z",
+                                             "contextNote":  "Shared design brief and authored preview. Application source was kept local."
+                                         },
+                    "/guest/arrival-exterior":  {
+                                                    "targetKind":  "existing-ui",
+                                                    "projectId":  "2f04b8be-1f6c-448a-8649-daecbb76f2d9",
+                                                    "baselineDraftId":  "c11d9bfb-3328-47aa-ad4d-6a6652e5c386",
+                                                    "activeDraftId":  "c11d9bfb-3328-47aa-ad4d-6a6652e5c386",
+                                                    "designSystemPath":  ".superdesign/design-system.md",
+                                                    "contextFiles":  [
+                                                                         ".superdesign/design-system.md",
+                                                                         "client/src/components/guest/GuestPanel.jsx:184:446",
+                                                                         "client/src/components/guest/arrival/journey.css",
+                                                                         "client/src/components/guest/arrival/Scene.jsx:384:461",
+                                                                         "client/src/components/guest/arrival/exterior.js",
+                                                                         "client/src/components/guest/arrival/hotel.js",
+                                                                         "client/src/components/guest/arrival/forecourt.js",
+                                                                         "client/src/components/guest/arrival/courtMaterials.js:34:128"
+                                                                     ],
+                                                    "fingerprints":  {
+                                                                         ".superdesign/design-system.md":  "a5d22d0d7d46ac9445cac03d50549143c8d59b10f341c31b3d9b0fd5810d52ce",
+                                                                         "client/src/components/guest/GuestPanel.jsx":  "1913743e7eec847448a75bb46050a42de6a9ff3b91ede1657ec5636c9b92e290",
+                                                                         "client/src/components/guest/arrival/journey.css":  "c7c95a689afea2e24d2301853767eb1477ed63de83189630fec36fdad93fce7d",
+                                                                         "client/src/components/guest/arrival/Scene.jsx":  "ac0abf305528f89dc72eeb9de1dcd5c21e97231be52f5a6fd25add7183f94a5e",
+                                                                         "client/src/components/guest/arrival/exterior.js":  "01a5877ca281fe9eebd932d5c9b454340a0e47cf810f9b0d39ee3fa50e4f9545",
+                                                                         "client/src/components/guest/arrival/hotel.js":  "540a185e2401f352394329febde768c4a593c25ec269978b45f1b947fa71f3e1",
+                                                                         "client/src/components/guest/arrival/forecourt.js":  "ff67397d4d2582dce26043fbfc0135ec02a945829122b084aeeb8a241b24346e",
+                                                                         "client/src/components/guest/arrival/courtMaterials.js":  "acac432ff57201bf09ed2da106e7284598a41b519645a5e3cd195384965c3185"
+                                                                     },
+                                                    "components":  [
+
+                                                                   ],
+                                                    "drafts":  {
+                                                                   "c11d9bfb-3328-47aa-ad4d-6a6652e5c386":  {
+                                                                                                                "title":  "Premium City Resort Re-imagining",
+                                                                                                                "visualDirection":  "Keep the existing guest-panel flow and sidebar while refining only the 3D exterior with a centered timber porte-cochere, ivory stone, reflective glass, brighter paving, warm integrated lighting, and layered tropical planting.",
+                                                                                                                "currentVersion":  2
+                                                                                                            }
+                                                               },
+                                                    "updatedAt":  "2026-12-30T15:46:16.1157299Z"
+                                                }
+                }
 }

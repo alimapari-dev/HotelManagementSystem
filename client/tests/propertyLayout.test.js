@@ -50,3 +50,35 @@ test("3D tower and floor roofs can be picked and generate finite geometry",()=>{
     assert.ok(mesh.solidCount > 0);
   }
 });
+
+test("5-floor Main & Skyline Tower and 3-floor North Garden 3D buildings generate valid finite meshes", () => {
+  const demoBuildings = [
+    { _id: "main", name: "Main Building (Heritage Wing)" },
+    { _id: "north", name: "North Garden Wing" },
+    { _id: "tower", name: "Skyline Tower" },
+  ];
+  const makeRooms = (buildingId, floorCount) =>
+    Array.from({ length: floorCount }, (_, i) => ({
+      _id: `${buildingId}-${i + 1}`,
+      name: `${buildingId}-${i + 1}01`,
+      floor: i + 1,
+      buildingId,
+      points: [{ x: 0, y: 0 }, { x: 5.5, y: 0 }, { x: 5.5, y: 4.4 }, { x: 0, y: 4.4 }],
+    }));
+  const demoRooms = [...makeRooms("main", 5), ...makeRooms("north", 3), ...makeRooms("tower", 5)];
+  const demoGroups = groupBuildings(demoBuildings, demoRooms);
+  const overview = propertyLayout(demoGroups);
+  assert.deepEqual(
+    overview.rooms.map((b) => [b._id, b.stories]),
+    [["main", 5], ["north", 3], ["tower", 5]],
+  );
+  const overviewMesh = buildMesh(overview, null, new Map());
+  assert.ok(overviewMesh.vertices.every(Number.isFinite));
+  assert.equal(overviewMesh.vertices.length, (overviewMesh.solidCount + overviewMesh.glassCount) * 9);
+  for (const g of demoGroups) {
+    const stacked = propertyLayout(demoGroups, g);
+    assert.equal(stacked.rooms.length, g._id === "north" ? 3 : 5);
+    const stackedMesh = buildMesh(stacked, null, new Map());
+    assert.ok(stackedMesh.vertices.every(Number.isFinite));
+  }
+});

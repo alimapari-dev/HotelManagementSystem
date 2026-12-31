@@ -11,11 +11,26 @@
     "showcase": "node showcase/start.mjs",
     "dev:arrival": "node client/tools/guest/arrival-demo.mjs",
     "seed": "npm --prefix server run seed",
+    "seed:demo": "npm --prefix server run seed:demo",
     "seed:snapshot": "node --env-file=server/.env server/scripts/existing-seed.mjs snapshot",
     "seed:existing": "node server/scripts/existing-seed.mjs restore",
     "layout:check": "node --env-file=server/.env server/scripts/layout-sync.mjs --check",
     "layout:sync": "node --env-file=server/.env server/scripts/layout-sync.mjs",
     "setup:guest": "npm --prefix server run setup:guest --",
     "build": "npm --prefix client run build"
-  }
+  },
+  "version": "1.0.0",
+  "description": "`server/seeds/existing.local.json` is a private MongoDB Extended JSON snapshot. It includes guest records, access codes, account hashes, history and room layouts. Keep it out of source control and presentations. Dates and active stays retain their saved values.",
+  "main": "index.js",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/alimapari-dev/HotelManagementSystem.git"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "bugs": {
+    "url": "https://github.com/alimapari-dev/HotelManagementSystem/issues"
+  },
+  "homepage": "https://github.com/alimapari-dev/HotelManagementSystem#readme"
 }

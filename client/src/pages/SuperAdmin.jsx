@@ -5,6 +5,9 @@ import { AuthBar, NavLinks, ReconnectingBanner } from "../components/AuthBar.jsx
 import { useToast } from "../components/ToastProvider.jsx";
 import { api, getApiErrorMessage } from "../utils/api.js";
 import { useAuth } from "../utils/auth.jsx";
+import { useBuildingNames } from "../utils/useBuildingNames.js";
+import { formatDepartment, formatReasonCodes, formatStatus } from "../utils/displayLabels.js";
+import { servesTicketTeam } from "../utils/ticketWorkflow.js";
 import { useRoomSocket } from "../utils/useRoomSocket.js";
 
 function formatDuration(ms) {
@@ -57,20 +60,25 @@ function ComplaintInbox({ complaints, refresh }) {
 
 export default function SuperAdmin() {
   const { isAdmin } = useAuth();
+  const { prefix } = useBuildingNames();
   const { showSuccess, showError } = useToast();
 
   const [complaints, setComplaints] = useState([]);
   const [issues, setIssues] = useState([]);
   const [rooms, setRooms] = useState([]);
+  const [assignees, setAssignees] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const nowMs = useVisibleClock(issues.some(t => !t.resolvedAt));
   const [resolvingId, setResolvingId] = useState(null);
+  const [assignBusyId, setAssignBusyId] = useState(null);
 
   const [floorFilter, setFloorFilter] = useState("");
   const [roomFilter, setRoomFilter] = useState("");
   const [topicFilter, setTopicFilter] = useState("");
   const [statusFilter, setStatusFilter] = useState("");
+  const [sourceFilter, setSourceFilter] = useState("");
+  const [slaFilter, setSlaFilter] = useState("");
   const [dateFilter, setDateFilter] = useState("");
 
   const loadTickets = useCallback(
@@ -78,14 +86,16 @@ export default function SuperAdmin() {
       try {
         if (!silent) setLoading(true);
         setError("");
-        const [issuesRes, roomsRes, complaintsRes] = await Promise.all([
+        const [issuesRes, roomsRes, complaintsRes, assigneesRes] = await Promise.all([
           api.get("/api/issues"),
           api.get("/api/rooms"),
           api.get("/api/super-admin/complaints"),
+          api.get("/api/issues/assignees").catch(() => ({ data: [] })),
         ]);
         setComplaints(complaintsRes.data);
         setIssues(Array.isArray(issuesRes.data) ? issuesRes.data : []);
         setRooms(Array.isArray(roomsRes.data) ? roomsRes.data : []);
+        setAssignees(Array.isArray(assigneesRes.data) ? assigneesRes.data : []);
       } catch (err) {
         const msg = getApiErrorMessage(err, "Could not load Super Admin tickets.");
         setError(msg);
@@ -107,6 +117,8 @@ export default function SuperAdmin() {
     onDueSoon: ticket => showError(ticket.location?.name + " · " + ticket.issue + " is due soon"),
     onIssueCreated: () => loadTickets({ silent: true }),
     onIssueUpdated: () => loadTickets({ silent: true }),
+    onIssueQueueChanged: () => loadTickets({ silent: true }),
+    onStaffChanged: () => loadTickets({ silent: true }),
     onIssueEscalated: ({ message }) => {
       showError(message || "A ticket was escalated!");
       loadTickets({ silent: true });
@@ -131,6 +143,42 @@ export default function SuperAdmin() {
       showError(getApiErrorMessage(err, "Failed to resolve ticket."));
     } finally {
       setResolvingId(null);
+    }
+  }
+
+  async function handleManualAssign(ticket, assignedTo) {
+    try {
+      setAssignBusyId(ticket._id);
+      const { data } = await api.patch(`/api/issues/${ticket._id}`, {
+        assignedTo: assignedTo || null,
+        version: ticket.__v,
+      });
+      setIssues((prev) => prev.map((item) => (item._id === ticket._id ? data : item)));
+      showSuccess(assignedTo ? `Assigned to ${data.assignedToName || "staff"}.` : "Ticket unassigned.");
+    } catch (err) {
+      showError(getApiErrorMessage(err, "Could not update assignment."));
+      loadTickets({ silent: true });
+    } finally {
+      setAssignBusyId(null);
+    }
+  }
+
+  async function handleAiAssign(ticket) {
+    try {
+      setAssignBusyId(ticket._id);
+      const { data } = await api.post(`/api/ai/issues/${ticket._id}/ai-assign`, { useAi: true }, { timeout: 120000 });
+      if (data?.issue) {
+        setIssues((prev) => prev.map((item) => (item._id === ticket._id ? data.issue : item)));
+      }
+      showSuccess(
+        data?.selected
+          ? `${data.selected.name} has been assigned${data.decision?.reasonCodes?.length ? ` (${formatReasonCodes(data.decision.reasonCodes)})` : ""}`
+          : "No eligible staff available.",
+      );
+    } catch (err) {
+      showError(getApiErrorMessage(err, "AI assignment failed."));
+    } finally {
+      setAssignBusyId(null);
     }
   }
 
@@ -159,6 +207,16 @@ export default function SuperAdmin() {
       if (statusFilter && item.status !== statusFilter) {
         return false;
       }
+      if (sourceFilter && (item.source || "text") !== sourceFilter) {
+        return false;
+      }
+      if (slaFilter) {
+        const dueMs = item.slaDueAt ? Date.parse(item.slaDueAt) : (Date.parse(item.startedAt || item.createdAt) + (item.slaTargetMinutes || 30) * 60000);
+        const endMs = item.status === "resolved" && item.resolvedAt ? Date.parse(item.resolvedAt) : nowMs;
+        const breached = endMs > dueMs;
+        if (slaFilter === "overdue" && !breached) return false;
+        if (slaFilter === "on_time" && breached) return false;
+      }
       if (dateFilter) {
         const startIso = new Date(item.startedAt || item.createdAt)
           .toISOString()
@@ -167,7 +225,7 @@ export default function SuperAdmin() {
       }
       return true;
     });
-  }, [issues, floorFilter, roomFilter, topicFilter, statusFilter, dateFilter]);
+  }, [issues, floorFilter, roomFilter, topicFilter, statusFilter, sourceFilter, slaFilter, dateFilter, nowMs]);
 
   const activeCount = filteredIssues.filter((i) => i.status !== "resolved").length;
   const resolvedTickets = filteredIssues.filter((i) => i.status === "resolved");
@@ -243,6 +301,8 @@ export default function SuperAdmin() {
                 setRoomFilter("");
                 setTopicFilter("");
                 setStatusFilter("");
+                setSourceFilter("");
+                setSlaFilter("");
                 setDateFilter("");
               }}
             >
@@ -275,7 +335,7 @@ export default function SuperAdmin() {
                 <option value="">All Rooms</option>
                 {rooms.map((r) => (
                   <option key={r._id} value={r._id}>
-                    {r.name} (Floor {r.floor})
+                    {prefix(r)}{r.name} (Floor {r.floor})
                   </option>
                 ))}
               </select>
@@ -303,11 +363,30 @@ export default function SuperAdmin() {
                 onChange={(e) => setStatusFilter(e.target.value)}
               >
                 <option value="">All Statuses</option>
-                <option value="open">open</option>
-                <option value="accepted">accepted</option>
-                <option value="on_the_way">on the way</option>
-                <option value="in_progress">in_progress</option>
-                <option value="resolved">resolved</option>
+                <option value="open">Open</option>
+                <option value="assigned">Assigned</option>
+                <option value="accepted">Accepted</option>
+                <option value="on_the_way">On the Way</option>
+                <option value="in_progress">In Progress</option>
+                <option value="resolved">Resolved</option>
+              </select>
+            </label>
+
+            <label className="form-field">
+              <span>Source</span>
+              <select value={sourceFilter} onChange={(e) => setSourceFilter(e.target.value)}>
+                <option value="">All Sources</option>
+                <option value="voice">Voice (AI)</option>
+                <option value="text">Text</option>
+              </select>
+            </label>
+
+            <label className="form-field">
+              <span>SLA Compliance</span>
+              <select value={slaFilter} onChange={(e) => setSlaFilter(e.target.value)}>
+                <option value="">All SLA</option>
+                <option value="overdue">Overdue / Missed</option>
+                <option value="on_time">On Time / Met</option>
               </select>
             </label>
 
@@ -338,17 +417,19 @@ export default function SuperAdmin() {
                   <th>Room</th>
                   <th>Floor</th>
                   <th>Issue Topic</th>
+                  <th>Assigned Staff</th>
                   <th>Status</th>
                   <th>Start Time</th>
                   <th>Resolution Time</th>
                   <th>Total Duration</th>
+                  <th>SLA Status</th>
                   <th>Actions</th>
                 </tr>
               </thead>
               <tbody>
                 {filteredIssues.length === 0 ? (
                   <tr>
-                    <td colSpan={8} style={{ textAlign: "center" }}>
+                    <td colSpan={10} style={{ textAlign: "center" }}>
                       No tickets match the current filters.
                     </td>
                   </tr>
@@ -369,19 +450,51 @@ export default function SuperAdmin() {
                       <tr key={item._id}>
                         <td>
                           {item.room ? <Link to={"/super-admin/map?roomId=" + (item.room._id || item.room)}>
-                            {item.location?.name || item.room?.name || "Room"}
+                            {prefix(item.room)}{item.location?.name || item.room?.name || "Room"}
                           </Link> : item.location?.name || "Location unavailable"}
                         </td>
                         <td>Floor {item.location?.floor ?? item.room?.floor ?? "-"}</td>
                         <td>
                           <strong>{item.issue}</strong>{" "}
-                          <span className="room-card-meta">({item.category})</span>
+                          <span className="room-card-meta">({item.category}{item.source === "voice" ? " · Voice AI" : ""})</span>
+                        </td>
+                        <td>
+                          <small className="room-card-meta" style={{ display: "block" }}>{formatDepartment(item.assignedTeam)}</small>
+                          {!isResolved && isAdmin ? (
+                            <div style={{ display: "flex", gap: 6, alignItems: "center", flexWrap: "wrap" }}>
+                              <select
+                                aria-label={"Assign " + (item.ticketCode || item.issue)}
+                                disabled={assignBusyId === item._id}
+                                value={item.assignedTo?._id || item.assignedTo || ""}
+                                onChange={(e) => handleManualAssign(item, e.target.value)}
+                              >
+                                <option value="">{item.assignedTo ? "Unassign" : "Assign…"}</option>
+                                {assignees
+                                  .filter((person) => servesTicketTeam(person, item.assignedTeam))
+                                  .map((person) => (
+                                    <option key={person._id} value={person._id}>
+                                      {person.name} · {person.activeAssignments} active
+                                    </option>
+                                  ))}
+                              </select>
+                              <button
+                                type="button"
+                                className="btn-ghost-sm"
+                                disabled={assignBusyId === item._id}
+                                onClick={() => handleAiAssign(item)}
+                              >
+                                AI
+                              </button>
+                            </div>
+                          ) : (
+                            <span>{item.assignedTo?.name || item.assignedToName || "Unassigned"}</span>
+                          )}
                         </td>
                         <td>
                           <span
                             className={`sev-pill ${isResolved ? "sev-low" : `sev-${item.severity}`}`}
                           >
-                            {item.status.replaceAll("_", " ")}
+                            {formatStatus(item.status)}
                           </span>
                         </td>
                         <td>{new Date(startMs).toLocaleString()}</td>
@@ -394,6 +507,19 @@ export default function SuperAdmin() {
                           <code className={isResolved ? "" : "live-timer-pill"}>
                             {formatDuration(durationMs)}
                           </code>
+                        </td>
+                        <td>
+                          {(() => {
+                            const targetMins = item.slaTargetMinutes || 30;
+                            const dueMs = item.slaDueAt ? Date.parse(item.slaDueAt) : (startMs + targetMins * 60000);
+                            const endMs = isResolved && item.resolvedAt ? Date.parse(item.resolvedAt) : nowMs;
+                            const late = endMs > dueMs;
+                            return (
+                              <span className={`pill ${late ? "pill-critical" : "pill-resolved"}`}>
+                                {isResolved ? (late ? "SLA Missed" : "SLA Met") : (late ? "OVERDUE" : "On Track")} · {targetMins}m
+                              </span>
+                            );
+                          })()}
                         </td>
                         <td>
                           {!isResolved && isAdmin && !item.stay ? (

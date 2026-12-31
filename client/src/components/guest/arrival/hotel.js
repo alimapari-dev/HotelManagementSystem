@@ -19,6 +19,9 @@ function flatRoof(g, x, z, w, d, y, service = true) {
     box("fascia", x + (s * (w - 0.24)) / 2, y + 0.18, z, 0.24, 0.6, d);
     box("parapet", x, y + 0.5, z + (s * (d - 0.24)) / 2, w, 0.06, 0.3);
     box("parapet", x + (s * (w - 0.24)) / 2, y + 0.5, z, 0.3, 0.06, d);
+    // A thin satin-metal coping catches the late light along the roof edge.
+    box("alloy", x, y + 0.545, z + (s * (d - 0.24)) / 2, w, 0.035, 0.32);
+    box("alloy", x + (s * (w - 0.24)) / 2, y + 0.545, z, 0.32, 0.035, d);
   }
   // Lay services in narrow strips. Most of the actual roof is flat.
   if (service) {
@@ -34,25 +37,6 @@ function penthouse(g, x, z, w, d, y, h) {
   for (const k of [0.19, 0.49, 0.79]) g.box("stoneBand", x, y + k * h, z, w + 0.1, 0.16, d + 0.1);
   g.box("parapet", x, y + h, z, w + 0.34, 0.15, d + 0.34);
   g.box("terrace", x, y + h + 0.1, z, w, 0.11, d);
-}
-
-// Paired condenser fans, curbs and pipe runs sit on the roof deck, so the
-// vents obscure one another as the camera drops below the parapet.
-function condensers(g, x, z, level, count) {
-  for (let i = 0; i < count; i++) {
-    const u = x + 3.3 * (i - (count - 1) / 2);
-    g.box("roofTrim", u, level + .12, z, 3.14, .24, 1.94);
-    g.box("duct", u, level + .68, z, 2.92, .94, 1.67);
-    g.box("roofTrim", u, level + .7, z + .842, 2.72, .64, .046);
-    for (const dx of [-.68, .68]) {
-      g.cyl("roofTrim", u + dx, level + 1.183, z, 1.12, .114, 1.12);
-      g.cyl("duct", u + dx, level + 1.264, z, .318, .088, .318);
-      for (let j = 0; j < 3; j++)
-        g.box("duct", u + dx, level + 1.25, z, 1.09, .028, .052, j * Math.PI / 3);
-    }
-    g.box("duct", u, level + .277, z - 1.21, .305, .284, .818);
-  }
-  for (const dz of [-1.54, -1.81]) g.box("duct", x, level + .28, z+dz, 3.3 * count, .165, .185);
 }
 
 // Six storeys of punched stone. Recess the windows behind real jambs and
@@ -73,10 +57,14 @@ function elevation(g, x, z, angle, span, bays, floors, base, stripes) {
       bay("guestGlass", u, y, 0.012, opening, 2.15, 0.06);
       bay("slate", u, y - 1.06, 0.16, opening, 0.062, 0.38);
       bay("grille", u - opening * 0.45, y, 0.157, 0.09, 2.12, 0.28);
-      if (stripes) {
-        bay("roofTrim", u + opening * .19, y, .093, .069, 2.12, .101);
-        bay("roofTrim", u, y + .74, .094, opening, .056, .104);
-        bay("duct", u, y - 1.022, .377, opening + .14, .085, .243);
+      bay("alloy", u, y - 1.105, 0.31, opening + 0.08, 0.044, 0.13);
+      bay("alloy", u, y + 1.105, 0.31, opening + 0.08, 0.044, 0.13);
+      if (stripes && b % 2 === 0) {
+        bay("bronze", u + opening * 0.38, y, 0.33, 0.035, 2.05, 0.08);
+      } else if (!stripes && b % 4 === 1) {
+        // Carry the bronze detail onto the long courtyard wings, where the
+        // denser window rhythm benefits from a quieter repeating accent.
+        bay("bronze", u + opening * 0.38, y, 0.33, 0.046, 2.05, 0.11);
       }
     }
     for (let b = 0; b <= bays; b++) {
@@ -109,23 +97,27 @@ function curvedFront(g, portico) {
     for (let row = 0; row < 6; row++) {
       const y = 8.45 + 3.14 * row;
       bay("guestGlass", y, 0.06, 3.14, 0.17);
-      // Project the sill beyond the glass. The lower return is visible
-      // from the drive and the cap catches the sun from above.
-      bay("pewter", y - 1.04, .244, .128, .246);
-      bay("alloy", y - .965, .258, .064, .305);
+      bay("pewter", y - 1.55, 0.17, 0.052, 0.1);
     }
-    const mullion = width * .5 - .036;
-    box("roofTrim", x + mullion * Math.cos(angle) + .168 * Math.sin(angle), 16.31,
-      z - mullion * Math.sin(angle) + .168 * Math.cos(angle), .079, 18.73, .112, angle);
+    // Fine vertical fins reinforce the curved curtain wall's rhythm without
+    // changing its glass profile or the hotel's existing massing.
+    if (i % 2 === 0) {
+      const featureFin = i % 6 === 0;
+      const finX = x + 0.16 * Math.sin(angle);
+      const finZ = z + 0.16 * Math.cos(angle);
+      // A small set of broader bronze fins gives the curved glass a legible
+      // rhythm from the approach; the finer alloy fins keep the rest quiet.
+      box(featureFin ? "bronze" : "alloy", finX, 16.31, finZ,
+        featureFin ? 0.105 : 0.052, 18.76, featureFin ? 0.155 : 0.11, angle);
+    }
     bay("alloy", 26.43, 0, 1.48, 0.51);
     bay("pewter", 27.2, 0, 0.1, 0.61);
+    // A fine bronze crown follows the bow instead of reading as a flat cap.
+    bay("bronze", 27.31, 0.27, 0.1, 0.18);
+    bay("alloy", 27.31, 0.375, 0.026, 0.052);
     bay("alloy", 6.48, 0, 0.98, 0.53);
-    // Shadow joints at the ends of the panels, aligned with the mullions.
-    const end = (width - .038) / 2;
-    box("pewter", x + end * Math.cos(angle) + .26 * Math.sin(angle), 26.42,
-      z - end * Math.sin(angle) + .26 * Math.cos(angle), .038, 1.43, .048, angle);
-    bay("pewter", 25.79, .26, .09, .15);
-    bay("alloy", 25.88, .3, .08, .28);
+    // Vertical seam in the aluminium panels above the top floor.
+    box("fascia", x, 26.42, z + 0.26, 0.038, 1.43, 0.048, angle);
     // Taper the roof fill to the straight back edge of the curtain wall.
     box("terrace", x, 26.36, (z - 6) / 2, pitch + 0.012, 0.46, z + 6, 0);
     if (Math.abs(x) > 4) {
@@ -142,11 +134,7 @@ function curvedFront(g, portico) {
   for (const x of [-18, 18]) g.panel("roofSurface", x, 26.604, -11, 35.9, 19.4, 0, -Math.PI / 2);
   for (const z of [-17.8, -17.35, -6.3]) box("parapet", 0, 26.72, z, 67, 0.21, 0.18);
   for (let i = -8; i <= 8; i++) box("fascia", i * 3.9, 26.71, -12.1, 0.103, 0.19, 11.6);
-  // Stop at the door. Extending this slab into the lobby hides its cove
-  // lights until the outside geometry is culled behind the camera.
-  portico.box("roofTrim", 0, 6.09, 1.785, 73, 0.25, 3.57);
-  for (let i = -15; i <= 15; i++)
-    portico.box("alloy", i * 2.32, 6.232, 1.785, .081, .072, 3.57);
+  portico.box("slate", 0, 6.09, -9.8, 73, 0.25, 26.74);
   // Cap the full length of the straight canopy, including the gap where
   // the curved glazing recedes behind it at the shoulders.
   portico.box("alloy", 0, 6.11, 3.61, 73, 0.29, 0.17);
@@ -166,30 +154,17 @@ export function hotel(front, portico, trees, court = front, rearWings = front) {
     box("slate", x, 26.84, -0.28, wingWidth + 0.07, 0.14, 0.43);
     if (s < 0) {
       box("darkBronze", -65.4, 26.14, -0.05, 17.65, 1.33, 0.16);
-      g.print("G R A N D   H Y A T T", -65.4, 26.14, 0.061, 16.4, 1.47);
+      g.print("InnSight", -65.4, 26.14, 0.061, 16.4, 1.85);
     }
     flatRoof(g, x, -10, wingWidth, 19, 26.38, false);
     g.panel("roofSurface", x, 26.415, -10, wingWidth - 1, 18, 0, -Math.PI / 2);
-    condensers(g, s * 62.1, -14.9, 26.64, 4);
-    for (const z of [-6.9, -7.32]) box("duct", x, 26.82, z, 35.83, .19, .18);
     for (let i = 0; i < 8; i++) {
       const u = x + ((i - 3.5) * wingWidth) / 8;
-      box("guestGlass", u, 2.54, -.364, 2.87, 5.1, .18);
-      box("roofTrim", u, 5.16, -.064, 3.46, .21, .88);
-      for (const dx of [-1.49, 0, 1.49])
-        box("bronze", u + dx, 2.54, -.147, .124, 5.1, .38);
-      for (const y of [.33, 3.67, 4.78]) box("bronze", u, y, -.221, 2.89, .082, .181);
-      box("metal", u, .193, -.128, 3.17, .34, .72);
+      box("grille", u, 2.54, -0.46, 2.87, 5.1, 0.19);
+      for (let k = 0; k < 5; k++) box("bronze", u, k + 0.53, -0.35, 2.87, 0.095, 0.097);
     }
     for (let i = 0; i < 3; i++) box("stoneBand", x, 5.24 + 0.63 * i, -0.44, wingWidth, 0.147, 0.18);
     penthouse(g, s * 38.3, -14.1, 14.8, 11.73, 26.58, 2.98);
-    for (let j = 0; j < 8; j++)
-      box("roofTrim", s * 38.3, 29.78, -18.96 + j * 1.38, 13.81, .13, 1.033, 0, -.176);
-    for (let i = -2; i <= 2; i++) {
-      const vent = s * 38.3 + i * 2.68;
-      box("grille", vent, 28.03, -8.15, 2.38, 1.84, .16);
-      box("parapet", vent, 29.02, -8.09, 2.54, .12, .48);
-    }
   }
   const g = rearWings, { box } = g;
   for (const s of [-1, 1]) {
@@ -197,7 +172,6 @@ export function hotel(front, portico, trees, court = front, rearWings = front) {
     const arm = (s * (site.court + site.wing)) / 2;
     box("hotelStone", arm, 12.98, -48.2, site.wing, 25.96, 58);
     flatRoof(g, arm, -48.2, site.wing, 58, 26.06);
-    for (const z of [-29.8, -48.7, -67.6]) condensers(g, arm, z, 26.106, 3);
     elevation(g, s * 29, -48.38, (-s * Math.PI) / 2, 57.5, 14, 5, 10.91, false);
     box("hotelStone", arm, 9.41, -96, 18, 18.82, 38);
     elevation(g, s * 29, -96, (-s * Math.PI) / 2, 38, 9, 3, 9.71, false);

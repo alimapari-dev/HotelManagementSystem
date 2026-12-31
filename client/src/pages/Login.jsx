@@ -227,6 +227,8 @@ export default function Login() {
           ))}
           <button className="access-alt" onClick={() => demo({ email: "owner@hotel3d.local", password: "password123" })}>Owner (Super Admin)</button>
           <button className="access-alt" onClick={() => demo({ accessCode: "201VIP" }, true)}>Guest · Room 201 (201VIP)</button>
+          <button className="access-alt" onClick={() => demo({ accessCode: "N301VIP" }, true)}>Guest · North Garden N301 (N301VIP)</button>
+          <button className="access-alt" onClick={() => demo({ accessCode: "T501VIP" }, true)}>Guest · Skyline Penthouse T501 (T501VIP)</button>
         </> : <>
           <h2 id="access-dialog-title">Forgot password?</h2>
           <p>Ask your hotel manager or account administrator to reset your staff password.</p>

@@ -1,4 +1,4 @@
-export const serverUrl = import.meta.env.VITE_SERVER_URL || "http://localhost:5000";
+export const serverUrl = import.meta.env.VITE_SERVER_URL || "http://127.0.0.1:5000";
 
 const authStorage = () => import.meta.env.VITE_HOTEL_REHEARSAL ? window.sessionStorage : window.localStorage;
 const AUTH_STORAGE_KEY = "hotel3d.auth";

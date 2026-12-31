@@ -1,11 +1,16 @@
-import { useEffect, useState } from "react";
+import { lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import pdfWorkerUrl from "pdfjs-dist/build/pdf.worker.min.mjs?url";
+import { Canvas } from "@react-three/fiber";
+import { OrbitControls } from "@react-three/drei";
 import { AuthBar, NavLinks } from "../components/AuthBar.jsx";
 import BuildingSelect from "../components/BuildingSelect.jsx";
+import RoomMesh, { getRoomBounds, RoomLabel } from "../components/RoomMesh.jsx";
 import { useToast } from "../components/ToastProvider.jsx";
 import { api, getApiErrorMessage } from "../utils/api.js";
 import { useAuth } from "../utils/auth.jsx";
+import { formatAnalyzerEngine } from "../utils/displayLabels.js";
+import { autoFurnishRoomPolygon, classifyFloorWalls, polygonBounds } from "../../../shared/roomAutoFurnish.js";
 
 async function dataUrlToBlob(dataUrl) {
   const res = await fetch(dataUrl);
@@ -24,7 +29,7 @@ async function renderPdfPages(file) {
     for (let pageNum = 1; pageNum <= pdf.numPages; pageNum += 1) {
       const page = await pdf.getPage(pageNum);
       const base = page.getViewport({ scale: 1 });
-      const viewport = page.getViewport({ scale: Math.min(1.6, 3000 / Math.max(base.width, base.height)) });
+      const viewport = page.getViewport({ scale: Math.min(2.0, 3200 / Math.max(base.width, base.height)) });
       const canvas = document.createElement("canvas");
       canvas.width = Math.round(viewport.width);
       canvas.height = Math.round(viewport.height);
@@ -78,18 +83,92 @@ function readImageAsPage(file, index) {
   });
 }
 
+function DetectedFloor3DPreview({ floorResult }) {
+  const labels = useRef(new Map());
+  const activeRegions = useMemo(
+    () => (floorResult?.regions || []).filter((r) => r.included),
+    [floorResult],
+  );
+  const center = useMemo(() => {
+    const pts = activeRegions.flatMap((r) => r.points || []);
+    if (!pts.length) return { cx: 0, cz: 0, dist: 18 };
+    const b = polygonBounds(pts);
+    return {
+      cx: b.cx,
+      cz: b.cy,
+      dist: Math.max(12, Math.hypot(b.width, b.height) * 0.95),
+    };
+  }, [activeRegions]);
+
+  if (!activeRegions.length) {
+    return <div className="room-3d-state">No included structures to render in 3D.</div>;
+  }
+
+  return (
+    <div style={{ position: "relative", height: 420, background: "#111827", borderRadius: 10, overflow: "hidden" }}>
+      <Canvas frameloop="demand" dpr={[1, 1.5]} camera={{ position: [center.dist, center.dist * 0.85, center.dist], fov: 45 }}>
+        <color attach="background" args={["#0f172a"]} />
+        <ambientLight intensity={0.75} />
+        <directionalLight position={[14, 24, 14]} intensity={1.15} />
+        <gridHelper args={[48, 48, "#334155", "#1e293b"]} position={[0, -0.01, 0]} />
+        {activeRegions.map((reg) => {
+          const fakeRoom = { ...reg, _id: reg.tempId, status: "ready" };
+          const bounds = getRoomBounds(fakeRoom);
+          return (
+            <RoomMesh
+              key={reg.tempId}
+              room={fakeRoom}
+              position={[bounds.cx - center.cx, 0, bounds.cz - center.cz]}
+              ownerColors
+              labels={labels}
+            />
+          );
+        })}
+        <OrbitControls makeDefault enableDamping enableRotate enableZoom target={[0, 1.5, 0]} />
+      </Canvas>
+      {activeRegions.map((reg) => (
+        <div
+          key={reg.tempId}
+          style={{ position: "absolute", top: 0, left: 0, width: "max-content", pointerEvents: "none" }}
+          ref={(el) => {
+            if (el) labels.current.set(reg.tempId, el);
+            else labels.current.delete(reg.tempId);
+          }}
+        >
+          <RoomLabel room={{ ...reg, _id: reg.tempId, status: "ready" }} />
+        </div>
+      ))}
+    </div>
+  );
+}
+
 export default function FloorPlanImport() {
   const navigate = useNavigate();
   const { canBuildStructure: isAdmin } = useAuth();
   const [showOriginal, setShowOriginal] = useState(false);
+  const [previewMode, setPreviewMode] = useState("2d"); // "2d" | "3d"
   const [allowCloud, setAllowCloud] = useState(false);
   const [useCloud, setCloud] = useState(false);
+  const [useAiSemantics, setUseAiSemantics] = useState(true);
+  const [autoFurnish, setAutoFurnish] = useState(true);
+  const [aiStatus, setAiStatus] = useState(null);
   const [loading, setLoading] = useState(false);
   const { showSuccess, showError } = useToast();
 
   const [buildingId, setBuildingId] = useState(
     () => new URLSearchParams(window.location.search).get("building") || "main",
   );
+  const [buildingRefreshKey, setBuildingRefreshKey] = useState(0);
+  const [showNewBuildingForm, setShowNewBuildingForm] = useState(false);
+  const [newBuildingName, setNewBuildingName] = useState("");
+  const [creatingBuilding, setCreatingBuilding] = useState(false);
+
+  const [hotelName, setHotelName] = useState("");
+  const [syncGuestMap, setSyncGuestMap] = useState(true);
+  const [generateOperationalData, setGenerateOperationalData] = useState(true);
+  const [starterStaysCount, setStarterStaysCount] = useState(3);
+  const [generatedSetupSummary, setGeneratedSetupSummary] = useState(null);
+
   const [allRooms, setExistingRooms] = useState([]);
   const existingRooms = allRooms.filter((r) => (r.buildingId || "main") === buildingId);
   const [pages, setPages] = useState([]);
@@ -103,13 +182,40 @@ export default function FloorPlanImport() {
       handleLoadSample();
     api
       .get("/api/super-admin/settings")
-      .then(({ data }) => setAllowCloud(data.cloudLabelsAvailable && data.aiFloorplanEnabled))
+      .then(({ data }) => {
+        setAllowCloud(data.cloudLabelsAvailable && data.aiFloorplanEnabled);
+        if (data.hotelName) setHotelName(data.hotelName);
+      })
       .catch(() => setAllowCloud(false));
+    api
+      .get("/api/ai/health")
+      .then(({ data }) => setAiStatus(data))
+      .catch(() => setAiStatus(null));
     api
       .get("/api/rooms")
       .then(({ data }) => setExistingRooms(Array.isArray(data) ? data : []))
       .catch(() => {});
   }, []);
+
+  async function handleCreateBuilding(event) {
+    event.preventDefault();
+    const trimmed = newBuildingName.trim();
+    if (!trimmed) return;
+    try {
+      setCreatingBuilding(true);
+      const { data } = await api.post("/api/rooms/buildings", { name: trimmed });
+      setBuildingRefreshKey((k) => k + 1);
+      setBuildingId(data._id);
+      setNewBuildingName("");
+      setShowNewBuildingForm(false);
+      setAnalyzedFloors([]);
+      showSuccess(`Created building "${data.name}".`);
+    } catch (err) {
+      showError(getApiErrorMessage(err, "Could not create building."));
+    } finally {
+      setCreatingBuilding(false);
+    }
+  }
 
   async function handleFilesSelected(event) {
     const files = Array.from(event.target.files || []);
@@ -131,6 +237,7 @@ export default function FloorPlanImport() {
       setPages((prev) => [...prev, ...nextPages]);
       setCloud(false);
       setAnalyzedFloors([]);
+      setGeneratedSetupSummary(null);
       showSuccess(`Loaded ${nextPages.length} floor plan page(s).`);
     } catch (err) {
       showError(err.message || "Could not read uploaded file.");
@@ -143,6 +250,7 @@ export default function FloorPlanImport() {
   async function handleLoadSample() {
     setLoading(true);
     setCloud(false);
+    setGeneratedSetupSummary(null);
     try {
       const { data } = await api.get("/api/floorplans/sample");
       const samples = Array.isArray(data.samples) ? data.samples : [];
@@ -180,6 +288,7 @@ export default function FloorPlanImport() {
     }
     try {
       setAnalyzedFloors([]);
+      setGeneratedSetupSummary(null);
       setAnalyzing(true);
       const formData = new FormData();
       const floorsMeta = [];
@@ -194,21 +303,25 @@ export default function FloorPlanImport() {
       }
 
       formData.append("useCloud", String(Boolean(useCloud && allowCloud)));
+      formData.append("useAiSemantics", String(Boolean(useAiSemantics)));
+      formData.append("autoFurnish", String(Boolean(autoFurnish)));
       formData.append("floors", JSON.stringify(floorsMeta));
       formData.append("pdfTextByIndex", JSON.stringify(pdfTextMeta));
 
       const { data } = await api.post("/api/floorplans/analyze", formData, {
         headers: { "Content-Type": "multipart/form-data" },
-        timeout: 60000 + selected.length * 15000,
+        timeout: 90000 + selected.length * 20000,
       });
 
       const floorsResult = Array.isArray(data.floors) ? data.floors : [];
       const enriched = floorsResult.map((fl) => ({
         ...fl,
+        floorLabel: fl.floorLabel || `Floor ${fl.floor}`,
         regions: fl.regions.map((reg) => ({ ...reg, included: true, linkedRoomId: "" })),
       }));
       setAnalyzedFloors(enriched);
       setShowOriginal(false);
+      setPreviewMode("2d");
       setActiveFloorTab(enriched[0]?.floor ?? null);
       const totalRegions = enriched.reduce((sum, f) => sum + f.regions.length, 0);
       const totalUncertain = enriched.reduce((sum, f) => sum + f.regions.filter((r) => r.uncertain).length, 0);
@@ -231,10 +344,44 @@ export default function FloorPlanImport() {
           ? fl
           : {
               ...fl,
-              regions: fl.regions.map((reg) => (reg.tempId === tempId ? { ...reg, ...patch } : reg)),
+              regions: fl.regions.map((reg) => {
+                if (reg.tempId !== tempId) return reg;
+                const next = { ...reg, ...patch };
+                if (patch.kind === "corridor" && !patch.roomType) next.roomType = "corridor";
+                if ((patch.roomType !== undefined || patch.kind !== undefined) && autoFurnish) {
+                  next.amenities = autoFurnishRoomPolygon({
+                    points: next.points,
+                    walls: next.walls,
+                    kind: next.kind,
+                    roomType: next.roomType,
+                    name: next.name,
+                  });
+                }
+                return next;
+              }),
             },
       ),
     );
+  }
+
+  function handleRefurnishFloor(floorNum) {
+    setAnalyzedFloors((prev) =>
+      prev.map((fl) => {
+        if (fl.floor !== floorNum) return fl;
+        const nextRegions = classifyFloorWalls(fl.regions).map((reg) => ({
+          ...reg,
+          amenities: autoFurnishRoomPolygon({
+            points: reg.points,
+            walls: reg.walls,
+            kind: reg.kind,
+            roomType: reg.roomType,
+            name: reg.name,
+          }),
+        }));
+        return { ...fl, regions: nextRegions };
+      }),
+    );
+    showSuccess(`Updated exterior windows/doors & 3D furniture on Floor ${floorNum}.`);
   }
 
   function calibrate(floor, value) {
@@ -247,11 +394,24 @@ export default function FloorPlanImport() {
         return {
           ...label,
           pixelsPerMeter: fl.pixelsPerMeter / ratio,
-          regions: fl.regions.map((r) => ({
-            ...r,
-            points: r.points.map((p) => ({ x: p.x * ratio, y: p.y * ratio })),
-            walls: r.walls.map((w) => ({ ...w, length: w.length * ratio })),
-          })),
+          regions: fl.regions.map((r) => {
+            const scaledPts = r.points.map((p) => ({ x: p.x * ratio, y: p.y * ratio }));
+            const scaledWalls = r.walls.map((w) => ({ ...w, length: w.length * ratio }));
+            return {
+              ...r,
+              points: scaledPts,
+              walls: scaledWalls,
+              amenities: autoFurnish
+                ? autoFurnishRoomPolygon({
+                    points: scaledPts,
+                    walls: scaledWalls,
+                    kind: r.kind,
+                    roomType: r.roomType,
+                    name: r.name,
+                  })
+                : (r.amenities || []).map((a) => ({ ...a, x: a.x * ratio, y: a.y * ratio })),
+            };
+          }),
         };
       }),
     );
@@ -267,9 +427,11 @@ export default function FloorPlanImport() {
           name: reg.name.trim(),
           floor: Number(fl.floor),
           kind: reg.kind,
+          roomType: reg.roomType || (reg.kind === "corridor" ? "corridor" : "standard"),
           wallHeight: Number(reg.wallHeight) || 3,
           points: reg.points,
           walls: reg.walls,
+          amenities: Array.isArray(reg.amenities) ? reg.amenities : [],
           uncertain: Boolean(reg.uncertain),
           uncertaintyReason: reg.uncertaintyReason || "",
           linkedRoomId: reg.linkedRoomId || undefined,
@@ -300,10 +462,26 @@ export default function FloorPlanImport() {
           room.name + " already exists. Choose a new name or explicitly link the existing room.",
         );
     }
+
+    const floorLabels = Object.fromEntries(
+      analyzedFloors.map((fl) => [fl.floor, fl.floorLabel || `Floor ${fl.floor}`]),
+    );
+
     try {
       setCommitting(true);
-      const { data } = await api.post("/api/floorplans/commit", { buildingId, rooms: roomsToSave });
-      // Save background floor plan images locally for tracing in HotelMapEditor
+      const { data } = await api.post("/api/floorplans/commit", {
+        buildingId,
+        rooms: roomsToSave,
+        replaceAmenities: true,
+        hotelSetup: {
+          hotelName: hotelName.trim(),
+          syncGuestMap,
+          generateOperationalData,
+          starterStaysCount: Number(starterStaysCount) || 3,
+          floorLabels,
+        },
+      });
+
       const bgMap = {};
       for (const fl of analyzedFloors) {
         bgMap[buildingId + ":" + fl.floor] = {
@@ -317,14 +495,28 @@ export default function FloorPlanImport() {
         const previous = JSON.parse(sessionStorage.getItem("hotel3d.importedBackgrounds") || "{}");
         sessionStorage.setItem("hotel3d.importedBackgrounds", JSON.stringify({ ...previous, ...bgMap }));
       } catch {
-        // Ignore session storage quota errors for very large images
+        // Ignore session storage quota errors
       }
 
-      showSuccess(`Saved ${data.rooms?.length || roomsToSave.length} structures to hotel map.`);
+      const staysCount = data.setupResult?.stays?.length || 0;
+      showSuccess(
+        `Saved ${data.rooms?.length || roomsToSave.length} 3D structures` +
+          (staysCount ? ` + ${staysCount} active guest stays & live staff positions.` : "."),
+      );
+
+      if (openDestination === "stay-here") {
+        setGeneratedSetupSummary({
+          roomsCount: data.rooms?.length || roomsToSave.length,
+          firstRoomId: data.rooms?.[0]?._id,
+          ...(data.setupResult || {}),
+        });
+        return;
+      }
+
       navigate(
         openDestination === "/map-editor"
           ? "/super-admin/hotel-builder?building=" + buildingId
-          : "/super-admin/map?roomId=" + data.rooms[0]._id,
+          : "/super-admin/digital-twin?roomId=" + data.rooms[0]._id,
       );
     } catch (err) {
       showError(getApiErrorMessage(err, "Could not save imported layout."));
@@ -334,16 +526,18 @@ export default function FloorPlanImport() {
   }
 
   const activeFloorResult = analyzedFloors.find((f) => f.floor === activeFloorTab) || analyzedFloors[0] || null;
+  const qwenReady = Boolean(aiStatus?.nlu?.reachable && aiStatus?.nlu?.modelInstalled);
+  const visionReady = Boolean(aiStatus?.visionModel);
 
   return (
     <div className="page-shell">
       <div className="page-container">
         <header className="page-header">
           <div>
-            <h1>Automatic Floor Plan Import</h1>
+            <h1>AI Floor Plan & 3D Hotel Generator</h1>
             <p className="page-subtitle">
-              Upload PDF, PNG, or JPG plans, assign floors, review detected walls/rooms/corridors, and generate
-              the 2D & 3D hotel map.
+              Upload architectural PDF, PNG, or JPG floor plans to automatically extract walls, doors, windows,
+              3D room interiors, guest maps, and ready-to-run hotel data for any owner setup.
             </p>
           </div>
           <div className="header-actions">
@@ -354,7 +548,7 @@ export default function FloorPlanImport() {
 
         {!isAdmin && (
           <div className="editor-error-banner" role="alert">
-            Admin sign-in is required to import floor plans. <Link to="/login">Sign in</Link>
+            Owner / Super Admin sign-in is required to generate hotel floor plans. <Link to="/login">Sign in</Link>
           </div>
         )}
 
@@ -363,35 +557,89 @@ export default function FloorPlanImport() {
           disabled={loading || analyzing || committing}
           style={{ minWidth: 0 }}
         >
-          <div className="login-header">
-            <h2>1. Upload Floor Plans & Assign Floors</h2>
-            <BuildingSelect
-              value={buildingId}
-              disabled={analyzing || committing}
-              onChange={(id) => {
-                setBuildingId(id);
-                setAnalyzedFloors([]);
-              }}
-            />
-            <button type="button" className="editor-btn editor-btn-active" onClick={handleLoadSample}>
-              Load 2-Floor Sample Plan
-            </button>
+          <div className="login-header" style={{ flexWrap: "wrap", gap: 10 }}>
+            <h2>1. Property, Wing & Floor Plan Upload</h2>
+            <div style={{ display: "flex", flexWrap: "wrap", gap: 8, alignItems: "center" }}>
+              <BuildingSelect
+                value={buildingId}
+                disabled={analyzing || committing}
+                refreshKey={buildingRefreshKey}
+                onChange={(id) => {
+                  setBuildingId(id);
+                  setAnalyzedFloors([]);
+                }}
+              />
+              <button
+                type="button"
+                className="editor-btn"
+                onClick={() => setShowNewBuildingForm((prev) => !prev)}
+              >
+                {showNewBuildingForm ? "Close" : "+ New Building / Wing"}
+              </button>
+              <button type="button" className="editor-btn editor-btn-active" onClick={handleLoadSample}>
+                Load 2-Floor Sample Plan
+              </button>
+            </div>
           </div>
 
-          {allowCloud ? (
-            <label className="import-check">
-              <input type="checkbox" checked={useCloud} onChange={(e) => setCloud(e.target.checked)} /> Send the
-              selected plans to Google Gemini for optional label suggestions
-            </label>
-          ) : (
-            <small>Local wall detection and text recognition · Plans stay on this server</small>
+          {showNewBuildingForm && (
+            <form onSubmit={handleCreateBuilding} className="filter-bar" style={{ padding: "8px 0" }}>
+              <label className="editor-floor-field">
+                <span>New Wing / Building Name</span>
+                <input
+                  type="text"
+                  required
+                  maxLength={64}
+                  placeholder="e.g. East Ocean Wing"
+                  value={newBuildingName}
+                  onChange={(e) => setNewBuildingName(e.target.value)}
+                />
+              </label>
+              <button type="submit" className="editor-btn editor-btn-primary" disabled={creatingBuilding}>
+                {creatingBuilding ? "Creating…" : "Create & Select"}
+              </button>
+            </form>
           )}
+
+          <div className="filter-bar" style={{ flexWrap: "wrap", gap: 14 }}>
+            <span className="role-chip">Precision Local CV + Multi-Pass OCR</span>
+            {qwenReady && (
+              <span className="role-chip">Qwen3 AI Semantic Engine ({aiStatus.nlu.configuredModel})</span>
+            )}
+            {visionReady && <span className="role-chip">Ollama Vision ({aiStatus.visionModel})</span>}
+          </div>
+
+          <div style={{ display: "flex", flexWrap: "wrap", gap: 16 }}>
+            <label className="import-check">
+              <input
+                type="checkbox"
+                checked={useAiSemantics}
+                onChange={(e) => setUseAiSemantics(e.target.checked)}
+              />{" "}
+              Enhance labels, room tiers & floor themes using local Qwen3 AI {qwenReady ? "" : "(uses CV/OCR fallback if offline)"}
+            </label>
+            <label className="import-check">
+              <input
+                type="checkbox"
+                checked={autoFurnish}
+                onChange={(e) => setAutoFurnish(e.target.checked)}
+              />{" "}
+              Auto-generate 3D room interiors (bed, AC, TV, Wi-Fi router, washroom, windows & doors)
+            </label>
+            {allowCloud && (
+              <label className="import-check">
+                <input type="checkbox" checked={useCloud} onChange={(e) => setCloud(e.target.checked)} /> Optional
+                Google Gemini cloud label suggestion
+              </label>
+            )}
+          </div>
+
           <div className="form-actions">
             <label className="status-nav-link" style={{ display: "inline-block" }}>
               Choose PDF / PNG / JPG
               <input
                 type="file"
-                accept=".pdf,image/png,image/jpeg"
+                accept=".pdf,image/png,image/jpeg,image/webp"
                 multiple
                 hidden
                 onChange={handleFilesSelected}
@@ -403,7 +651,7 @@ export default function FloorPlanImport() {
               disabled={!isAdmin || analyzing || pages.length === 0}
               onClick={handleAnalyze}
             >
-              {analyzing ? "Detecting Walls & OCR…" : "Analyze & Detect Layout"}
+              {analyzing ? "Analyzing Architecture & Generating 3D…" : "Analyze & Generate 3D Structure"}
             </button>
             {pages.length > 0 && (
               <button
@@ -412,6 +660,7 @@ export default function FloorPlanImport() {
                 onClick={() => {
                   setPages([]);
                   setAnalyzedFloors([]);
+                  setGeneratedSetupSummary(null);
                 }}
               >
                 Clear Files
@@ -462,16 +711,30 @@ export default function FloorPlanImport() {
 
         {analyzedFloors.length > 0 && activeFloorResult && (
           <section className="panel-card form-grid" style={{ minWidth: 0 }}>
-            <div className="login-header">
-              <h2>2. Review detected rooms and corridors</h2>
+            <div className="login-header" style={{ flexWrap: "wrap", gap: 10 }}>
+              <div>
+                <h2>2. Inspect Precision 2D/3D Model & Generate Hotel Data</h2>
+                <small>
+                  Method: <strong>{formatAnalyzerEngine(activeFloorResult.analyzerUsed)}</strong> · Scale:{" "}
+                  <strong>{activeFloorResult.pixelsPerMeter} px/m</strong>
+                </small>
+              </div>
               <div className="form-actions">
+                <button
+                  type="button"
+                  className="editor-btn editor-btn-active"
+                  disabled={!isAdmin || committing}
+                  onClick={() => handleCommitToHotelMap("stay-here")}
+                >
+                  {committing ? "Generating…" : "Save & Generate Hotel Data Here"}
+                </button>
                 <button
                   type="button"
                   className="editor-btn editor-btn-primary"
                   disabled={!isAdmin || committing}
                   onClick={() => handleCommitToHotelMap("/map-editor")}
                 >
-                  {committing ? "Saving…" : "Generate & Open 2D Map Editor"}
+                  {committing ? "Saving…" : "Save & Open 2D/3D Builder"}
                 </button>
                 <button
                   type="button"
@@ -479,10 +742,94 @@ export default function FloorPlanImport() {
                   disabled={!isAdmin || committing}
                   onClick={() => handleCommitToHotelMap("/room-3d")}
                 >
-                  Generate & Open 3D Map
+                  Save & Open 3D Twin
                 </button>
               </div>
             </div>
+
+            <div className="glass-card" style={{ padding: 12, display: "grid", gap: 10 }}>
+              <strong>Owner Hotel Setup & Data Generation Options</strong>
+              <div className="form-fields-row">
+                <label className="form-field">
+                  <span>Hotel Brand Name</span>
+                  <input
+                    type="text"
+                    placeholder="e.g. Grand Horizon Hotel"
+                    value={hotelName}
+                    onChange={(e) => setHotelName(e.target.value)}
+                  />
+                </label>
+                <label className="form-field">
+                  <span>Floor {activeFloorResult.floor} Label</span>
+                  <input
+                    type="text"
+                    value={activeFloorResult.floorLabel || `Floor ${activeFloorResult.floor}`}
+                    onChange={(e) =>
+                      setAnalyzedFloors((prev) =>
+                        prev.map((fl) =>
+                          fl.floor === activeFloorResult.floor ? { ...fl, floorLabel: e.target.value } : fl,
+                        ),
+                      )
+                    }
+                  />
+                </label>
+                {generateOperationalData && (
+                  <label className="form-field">
+                    <span>Starter Guest Check-Ins</span>
+                    <select value={starterStaysCount} onChange={(e) => setStarterStaysCount(e.target.value)}>
+                      <option value={0}>0 (Keep all rooms Ready)</option>
+                      <option value={2}>2 occupied rooms + stay codes</option>
+                      <option value={3}>3 occupied rooms + stay codes</option>
+                      <option value={5}>5 occupied rooms + stay codes</option>
+                    </select>
+                  </label>
+                )}
+              </div>
+              <div style={{ display: "flex", flexWrap: "wrap", gap: 16 }}>
+                <label className="import-check">
+                  <input type="checkbox" checked={syncGuestMap} onChange={(e) => setSyncGuestMap(e.target.checked)} />
+                  Publish Guest Explore Maps for uploaded floors automatically
+                </label>
+                <label className="import-check">
+                  <input
+                    type="checkbox"
+                    checked={generateOperationalData}
+                    onChange={(e) => setGenerateOperationalData(e.target.checked)}
+                  />
+                  Initialize starter guest stays & position staff across these new floors for AI dispatch
+                </label>
+              </div>
+            </div>
+
+            {generatedSetupSummary && (
+              <div className="glass-card" style={{ padding: 14, borderColor: "#10b981" }} role="status">
+                <strong>Hotel Setup Generated ({generatedSetupSummary.roomsCount} rooms/corridors published)</strong>
+                <p style={{ margin: "6px 0" }}>
+                  Guest Explorer Maps updated: <strong>{generatedSetupSummary.guestMapsUpdated || 0}</strong> ·
+                  Live Staff Positioned: <strong>{generatedSetupSummary.staffPositioned || 0}</strong>
+                </p>
+                {generatedSetupSummary.stays?.length > 0 && (
+                  <div style={{ display: "flex", flexWrap: "wrap", gap: 8, marginBottom: 10 }}>
+                    {generatedSetupSummary.stays.map((st) => (
+                      <span key={st.accessCode} className="role-chip">
+                        {st.roomName} (F{st.floor}) · {st.guestName} · Code: <strong>{st.accessCode}</strong>
+                      </span>
+                    ))}
+                  </div>
+                )}
+                <div className="form-actions">
+                  <Link className="btn-primary-sm" to={`/super-admin/digital-twin?roomId=${generatedSetupSummary.firstRoomId || ""}`}>
+                    Inspect Live 3D Hotel Model
+                  </Link>
+                  <Link className="btn-ghost-sm" to={`/super-admin/hotel-builder?building=${buildingId}`}>
+                    Refine in Hotel Builder
+                  </Link>
+                  <Link className="btn-ghost-sm" to="/admin/guests">
+                    Front Desk & Guest Codes
+                  </Link>
+                </div>
+              </div>
+            )}
 
             <div className="filter-bar">
               {analyzedFloors.map((fl) => (
@@ -510,7 +857,7 @@ export default function FloorPlanImport() {
               </p>
             ))}
             {activeFloorResult.regions.length ? (
-              <div className="filter-bar">
+              <div className="filter-bar" style={{ flexWrap: "wrap", gap: 10 }}>
                 <b>
                   Floor {activeFloorResult.floor} ·{" "}
                   {activeFloorResult.regions.filter((r) => r.uncertain && r.included).length} to review
@@ -527,107 +874,150 @@ export default function FloorPlanImport() {
                     onChange={(e) => calibrate(activeFloorResult.floor, e.target.value)}
                   />
                 </label>
-                <small>
-                  {activeFloorResult.knownWall
-                    ? "Scale adjusted for the entire floor"
-                    : "Estimated scale · Set the gold wall to its measured length"}
-                </small>
+                <div className="unit-toggle" role="group" aria-label="Preview view">
+                  <button
+                    type="button"
+                    className={`unit-btn ${previewMode === "2d" ? "is-active" : ""}`}
+                    onClick={() => setPreviewMode("2d")}
+                  >
+                    2D Detection SVG
+                  </button>
+                  <button
+                    type="button"
+                    className={`unit-btn ${previewMode === "3d" ? "is-active" : ""}`}
+                    onClick={() => setPreviewMode("3d")}
+                  >
+                    Live 3D Furnished Preview
+                  </button>
+                </div>
+                <button
+                  type="button"
+                  className="editor-btn"
+                  onClick={() => handleRefurnishFloor(activeFloorResult.floor)}
+                >
+                  Auto-Furnish & Tag Exterior Walls
+                </button>
               </div>
             ) : (
               <p>No closed outlines detected. Use the manual floor editor.</p>
             )}
+
             <div className="import-review-split">
               <div style={{ minWidth: 0 }}>
-                <div className="import-preview-wrap">
-                  <svg
-                    viewBox={`0 0 ${activeFloorResult.imageWidth} ${activeFloorResult.imageHeight}`}
-                    className="import-preview-svg"
-                  >
-                    <image
-                      href={activeFloorResult.imageDataUrl}
-                      width={activeFloorResult.imageWidth}
-                      height={activeFloorResult.imageHeight}
-                      opacity={showOriginal || !activeFloorResult.regions.length ? 1 : 0.055}
-                    />
-                    {!showOriginal &&
-                      activeFloorResult.regions
-                        .filter((r) => r.included)
-                        .map((reg) => {
-                          const ppm = activeFloorResult.pixelsPerMeter;
-                          const ptsStr = reg.points.map((p) => `${p.x * ppm},${p.y * ppm}`).join(" ");
-                          const cx = (reg.points.reduce((s, p) => s + p.x, 0) / reg.points.length) * ppm;
-                          const cy = (reg.points.reduce((s, p) => s + p.y, 0) / reg.points.length) * ppm;
-                          const fill = reg.uncertain
-                            ? "rgba(245, 158, 11, 0.28)"
-                            : reg.kind === "corridor"
-                              ? "rgba(100, 116, 139, 0.25)"
-                              : "rgba(37, 99, 235, 0.22)";
-                          const stroke = reg.uncertain
-                            ? "#f59e0b"
-                            : reg.kind === "corridor"
-                              ? "#64748b"
-                              : "#2563eb";
-                          return (
-                            <g key={reg.tempId}>
-                              <polygon points={ptsStr} fill={fill} stroke={stroke} strokeWidth="4" />
-                              {reg.walls.map((wall, i) => {
-                                if (wall.type !== "door") return null;
-                                const a = reg.points[wall.fromIndex],
-                                  b = reg.points[wall.toIndex];
-                                return (
+                {previewMode === "3d" ? (
+                  <Suspense fallback={<div className="room-3d-state">Loading 3D preview…</div>}>
+                    <DetectedFloor3DPreview floorResult={activeFloorResult} />
+                  </Suspense>
+                ) : (
+                  <div className="import-preview-wrap">
+                    <svg
+                      viewBox={`0 0 ${activeFloorResult.imageWidth} ${activeFloorResult.imageHeight}`}
+                      className="import-preview-svg"
+                    >
+                      <image
+                        href={activeFloorResult.imageDataUrl}
+                        width={activeFloorResult.imageWidth}
+                        height={activeFloorResult.imageHeight}
+                        opacity={showOriginal || !activeFloorResult.regions.length ? 1 : 0.08}
+                      />
+                      {!showOriginal &&
+                        activeFloorResult.regions
+                          .filter((r) => r.included)
+                          .map((reg) => {
+                            const ppm = activeFloorResult.pixelsPerMeter;
+                            const ptsStr = reg.points.map((p) => `${p.x * ppm},${p.y * ppm}`).join(" ");
+                            const cx = (reg.points.reduce((s, p) => s + p.x, 0) / reg.points.length) * ppm;
+                            const cy = (reg.points.reduce((s, p) => s + p.y, 0) / reg.points.length) * ppm;
+                            const fill = reg.uncertain
+                              ? "rgba(245, 158, 11, 0.28)"
+                              : reg.kind === "corridor"
+                                ? "rgba(100, 116, 139, 0.25)"
+                                : "rgba(37, 99, 235, 0.22)";
+                            const stroke = reg.uncertain
+                              ? "#f59e0b"
+                              : reg.kind === "corridor"
+                                ? "#64748b"
+                                : "#2563eb";
+                            return (
+                              <g key={reg.tempId}>
+                                <polygon points={ptsStr} fill={fill} stroke={stroke} strokeWidth="4" />
+                                {reg.walls.map((wall, i) => {
+                                  if (wall.type !== "door" && wall.type !== "window" && wall.type !== "balcony side")
+                                    return null;
+                                  const a = reg.points[wall.fromIndex];
+                                  const b = reg.points[wall.toIndex];
+                                  const color = wall.type === "door" ? "#007659" : "#0284c7";
+                                  return (
+                                    <line
+                                      key={i}
+                                      stroke={color}
+                                      strokeWidth={wall.type === "door" ? 9 : 6}
+                                      strokeLinecap="round"
+                                      x1={(a.x * 0.75 + b.x * 0.25) * ppm}
+                                      y1={(a.y * 0.75 + b.y * 0.25) * ppm}
+                                      x2={(a.x * 0.25 + b.x * 0.75) * ppm}
+                                      y2={(a.y * 0.25 + b.y * 0.75) * ppm}
+                                    />
+                                  );
+                                })}
+                                {(reg.amenities || []).map((am, idx) => (
+                                  <circle
+                                    key={idx}
+                                    cx={am.x * ppm}
+                                    cy={am.y * ppm}
+                                    r="6"
+                                    fill={am.type === "bed" ? "#4f46e5" : "#0d9488"}
+                                    opacity="0.75"
+                                  >
+                                    <title>{am.type}</title>
+                                  </circle>
+                                ))}
+                                {reg === activeFloorResult.regions[0] && (
                                   <line
-                                    key={i}
-                                    stroke="#007659"
-                                    strokeWidth="9"
-                                    strokeLinecap="round"
-                                    x1={(a.x * 0.6 + b.x * 0.4) * ppm}
-                                    y1={(a.y * 0.6 + b.y * 0.4) * ppm}
-                                    x2={(a.x * 0.4 + b.x * 0.6) * ppm}
-                                    y2={(a.y * 0.4 + b.y * 0.6) * ppm}
+                                    stroke="#efa611"
+                                    strokeWidth="7"
+                                    x1={reg.points[0].x * ppm}
+                                    y1={reg.points[0].y * ppm}
+                                    x2={reg.points[1].x * ppm}
+                                    y2={reg.points[1].y * ppm}
                                   />
-                                );
-                              })}
-                              {reg === activeFloorResult.regions[0] && (
-                                <line
-                                  stroke="#efa611"
-                                  strokeWidth="7"
-                                  x1={reg.points[0].x * ppm}
-                                  y1={reg.points[0].y * ppm}
-                                  x2={reg.points[1].x * ppm}
-                                  y2={reg.points[1].y * ppm}
-                                />
-                              )}
-                              <text
-                                x={cx}
-                                y={cy}
-                                textAnchor="middle"
-                                fill="#0f172a"
-                                fontSize="21"
-                                fontWeight="bold"
-                              >
-                                {reg.name}
-                              </text>
-                            </g>
-                          );
-                        })}
-                  </svg>
-                </div>
+                                )}
+                                <text
+                                  x={cx}
+                                  y={cy}
+                                  textAnchor="middle"
+                                  fill="#0f172a"
+                                  fontSize="21"
+                                  fontWeight="bold"
+                                >
+                                  {reg.name}
+                                </text>
+                              </g>
+                            );
+                          })}
+                    </svg>
+                  </div>
+                )}
+
                 {activeFloorResult.regions.length > 0 && (
                   <div className="filter-bar" style={{ marginTop: 10 }}>
-                    <button
-                      type="button"
-                      className="editor-btn"
-                      aria-pressed={showOriginal}
-                      onClick={() => setShowOriginal(!showOriginal)}
-                    >
-                      {showOriginal ? "Show detection" : "Compare original"}
-                    </button>
-                    {!showOriginal && (
-                      <small>Green marks walls with a possible door. Verify openings in the editor.</small>
+                    {previewMode === "2d" && (
+                      <button
+                        type="button"
+                        className="editor-btn"
+                        aria-pressed={showOriginal}
+                        onClick={() => setShowOriginal(!showOriginal)}
+                      >
+                        {showOriginal ? "Show detection" : "Compare original"}
+                      </button>
                     )}
+                    <small>
+                      Green = detected doorway · Blue = exterior window · Dots = auto-placed 3D interior fixtures.
+                    </small>
                   </div>
                 )}
               </div>
+
               <div className="import-regions-list" key={activeFloorResult.floor}>
                 {activeFloorResult.regions.map((reg) => (
                   <div key={reg.tempId} className={`import-region-row ${reg.uncertain ? "is-uncertain" : ""}`}>
@@ -646,8 +1036,9 @@ export default function FloorPlanImport() {
                       </label>
                       <small>
                         {reg.source}
-                        {reg.source === "Local OCR" ? " · " + reg.confidence + "%" : ""} · {reg.points.length}{" "}
-                        corners
+                        {reg.source === "Local OCR" ? " · " + reg.confidence + "%" : ""} ·{" "}
+                        {reg.areaSqM ? `${reg.areaSqM} m² · ` : ""}
+                        {reg.points.length} corners · {reg.amenities?.length || 0} 3D fixtures
                       </small>
                       {reg.uncertain && (
                         <span className="sev-pill sev-medium">
@@ -685,6 +1076,25 @@ export default function FloorPlanImport() {
                             })
                           }
                         />
+                      </label>
+
+                      <label className="form-field">
+                        <span>Tier / Class</span>
+                        <select
+                          value={reg.roomType || (reg.kind === "corridor" ? "corridor" : "standard")}
+                          onChange={(e) =>
+                            updateRegion(activeFloorResult.floor, reg.tempId, {
+                              roomType: e.target.value,
+                              kind: e.target.value === "corridor" ? "corridor" : reg.kind,
+                            })
+                          }
+                        >
+                          <option value="standard">Standard Room</option>
+                          <option value="deluxe">Deluxe Room</option>
+                          <option value="suite">Suite / Penthouse</option>
+                          <option value="common">Common Zone (Lobby/Dining/Lift)</option>
+                          <option value="corridor">Corridor / Hallway</option>
+                        </select>
                       </label>
 
                       <label className="form-field">

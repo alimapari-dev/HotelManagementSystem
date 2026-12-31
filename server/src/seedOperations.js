@@ -91,7 +91,7 @@ async function seedTicket(example, as) {
   if (await Issue.exists(guest ? { stay: stay._id, submissionKey } : { room: room._id, note })) return;
 
   let ticket = await as(guest ? "guest201" : "frontdesk2", "POST", "/issues", {
-    catalogEntryId: entry.id, note, ...(guest ? { submissionKey } : { roomId: room.id }),
+    catalogEntryId: entry.id, note, autoAssign: false, ...(guest ? { submissionKey } : { roomId: room.id }),
   });
   // Guest responses deliberately omit the staff version.
   if (guest && (assign || worker)) ticket = await Issue.findById(ticket._id);

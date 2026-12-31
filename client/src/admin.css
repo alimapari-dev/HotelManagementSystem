@@ -477,7 +477,8 @@ body:has(.hotel-map.expanded) { overflow: hidden; }
 @media (max-width: 1020px) {
   .portal-admin .ticket-table { padding: 0; }
   .portal-admin .ticket-table :is(table,tbody) { display: block; }
-  .portal-admin .ticket-table thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .portal-admin .ticket-table thead { position: absolute; left: 0; top: 0; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .portal-admin .ticket-table thead tr { display: block; width: 1px; height: 1px; overflow: hidden; }
   .portal-admin .ticket-table tbody tr {
     display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); padding: 16px; gap: 14px;
   }
@@ -595,8 +596,9 @@ body:has(.hotel-map.expanded) { overflow: hidden; }
 .admin-management .tasks-grid { display: block; margin-top: 12px; }
 .admin-management .stay-card { background: transparent; border: none; border-radius: 0; padding: 16px 0; }
 .admin-management .stay-card + .stay-card { border-top: 1px solid var(--line); }
-.admin-management .stay-card-right { gap: 14px; }
+.admin-management .stay-card-right { gap: 14px; flex-wrap: wrap; max-width: 100%; }
 .admin-management .stay-card-right form { display: grid; gap: 12px; }
+.admin-management .guest-checkin :is(.form-field, select, input) { min-width: 0; max-width: 100%; width: 100%; }
 .admin-management .rooms-grid { grid-template-columns: repeat(auto-fill,minmax(min(100%,330px),1fr)); align-items: start; gap: 18px; }
 .admin-management .room-card { gap: 16px; }
 .admin-management .room-status-label { position: relative; }
@@ -1047,11 +1049,16 @@ body:has(.hotel-map.expanded) { overflow: hidden; }
 }
 @media (max-width: 600px) {
   .role-workspace .admin-management .ticket-search { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .role-workspace .ticket-search > * { min-width: 0; max-width: 100%; width: 100%; }
   .role-workspace .ticket-search > input { grid-column: 1 / -1; }
   .role-workspace .ticket-search > select:last-child { grid-column: 1 / -1; }
-  .role-workspace .ticket-quick-filters { gap: 10px 14px; }
-  .role-workspace .ticket-quick-filters label { font-size: 12px; }
+  .role-workspace .ticket-quick-filters { display: flex; flex-wrap: wrap; gap: 10px 12px; width: 100%; max-width: 100%; }
+  .role-workspace .ticket-quick-filters label { font-size: 12px; max-width: 100%; flex-wrap: wrap; min-width: 0; }
+  .role-workspace .ticket-quick-filters label:has(input[type="month"]) { flex: 1 1 100%; }
+  .role-workspace .ticket-quick-filters input[type="month"] { min-width: 0; max-width: 100%; width: 145px; }
   .role-workspace .ticket-quick-filters .btn-ghost-sm { min-height: 32px; }
+  .role-workspace .ticket-table .row-actions { flex-wrap: wrap; }
+  .role-workspace .ticket-table :is(select, .dispatch-select) { min-width: 0; max-width: 100%; width: 100%; }
 }
 
 /* Role tools share the admin dashboard's smoked glass and typography. */

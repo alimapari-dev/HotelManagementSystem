@@ -2,13 +2,13 @@ import { useEffect, useState } from "react";
 import { api, getApiErrorMessage } from "../utils/api.js";
 import { useToast } from "./ToastProvider.jsx";
 
-export default function BuildingSelect({ value, onChange, disabled }) {
+export default function BuildingSelect({ value, onChange, disabled, refreshKey = 0 }) {
   const [options, setOptions] = useState([]);
   const { showError } = useToast();
   useEffect(() => {
     api.get("/api/rooms/buildings").then(({ data }) => setOptions(data))
       .catch(err => showError(getApiErrorMessage(err, "Could not load buildings.")));
-  }, [showError]);
+  }, [showError, refreshKey]);
   return <label className="editor-floor-field">
     <span>Building</span>
     <select className="editor-btn" style={{maxWidth: 180}} value={value} disabled={disabled || !options.length}

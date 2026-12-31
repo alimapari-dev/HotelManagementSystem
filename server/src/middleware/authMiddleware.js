@@ -35,7 +35,7 @@ export async function resolveUserFromToken(token) {
 
   if (payload.sub && /^[a-f\d]{24}$/i.test(String(payload.sub))) {
     const dbUser = await User.findById(payload.sub)
-      .select("name email role department availability active")
+      .select("name email role department availability active currentLocation skills")
       .lean();
     if (!dbUser || dbUser.active === false) {
       return { expiredStay: true, user: null };
@@ -49,6 +49,8 @@ export async function resolveUserFromToken(token) {
         role: dbUser.role,
         department: dbUser.department || "management",
         availability: dbUser.availability || "available",
+        currentLocation: dbUser.currentLocation || null,
+        skills: dbUser.skills || [],
       },
     };
   }

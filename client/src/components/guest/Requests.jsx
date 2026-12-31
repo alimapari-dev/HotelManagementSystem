@@ -2,7 +2,7 @@ import { useVisibleClock } from "../../utils/useVisibleClock.js";
 import { suggestedRequest } from "../../../../shared/guestRequestClassifier.js";
 import Dictation from "./Dictation.jsx";
 import { useRef, useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import { slaText } from "../../utils/operationsTime.js";
 import { Check, Plus } from "lucide-react";
 import { useToast } from "../ToastProvider.jsx";
@@ -23,6 +23,7 @@ export function IssueForm({ home, initial, post, offline }) {
   const [note, setNote] = useState("");
   const [title, setTitle] = useState(suggestedTitle);
   const [file, setFile] = useState(null);
+  const [voiceMeta, setVoiceMeta] = useState(null);
   const [error, setError] = useState("");
   const [sending, setSending] = useState(false);
   const [review, setReview] = useState(null);
@@ -50,6 +51,12 @@ export function IssueForm({ home, initial, post, offline }) {
         ...(facility ? { facilityId: facility.id, facilityFloor: facility.floor } :
           initial.amenity ? { amenity: initial.amenity } : {}),
         ...(entry && !entry.allowsCustomTitle && title.trim() === suggestedTitle ? { catalogEntryId: entry._id } : {}),
+        ...(voiceMeta ? {
+          source: "voice",
+          voiceMetadata: voiceMeta,
+          ...(voiceMeta.aiDepartment ? { aiDepartment: voiceMeta.aiDepartment } : {}),
+          ...(voiceMeta.requiredSkills?.length ? { requiredSkills: voiceMeta.requiredSkills } : {}),
+        } : { source: "text" }),
       }));
     } catch (err) {
       setError(err.message);
@@ -62,8 +69,25 @@ export function IssueForm({ home, initial, post, offline }) {
     try {
       const result = await post("/api/guest/requests", review, "home");
       if (!result) return;
-      showSuccess("Request submitted · " + (result.data.ticketCode || result.data._id));
-      navigate("/guest/tickets", { replace: true });
+      const ticket = result.data || {};
+      const staffName = ticket.assignedToName;
+      showSuccess(
+        staffName
+          ? `${staffName} has been assigned to solve your issue · ${ticket.ticketCode || ticket._id}`
+          : "Request submitted · " + (ticket.ticketCode || ticket._id),
+      );
+      navigate("/guest/tickets", {
+        replace: true,
+        state: {
+          justSubmitted: {
+            ticketId: ticket._id,
+            ticketCode: ticket.ticketCode,
+            issue: ticket.issue,
+            assignedToName: staffName || "",
+            etaSec: ticket.assignmentDecision?.estimatedTravelTimeSec ?? null,
+          },
+        },
+      });
     } catch (err) {
       setError(err.message);
     } finally {
@@ -94,10 +118,83 @@ export function IssueForm({ home, initial, post, offline }) {
                 }}>{label}</button>;
             })}
         </div>
-        {!review && !entry && <Dictation onText={text=>{
+        {!review && <Dictation autoOpen={initial.voice} sending={sending} onText={text=>{
           if (!title.trim() || title===suggestedTitle) setTitle(text.slice(0,120));
           setNote(old=>[old.trim(),text].filter(Boolean).join(" ").slice(0,2000));
           setError("");
+        }} onQuickSubmit={async ({ transcript, interpretation }) => {
+          const finalTitle = (interpretation?.category && interpretation.category !== "Other issue"
+            ? `${interpretation.category} · ${interpretation.description || transcript}`
+            : (interpretation?.description || transcript || title)).slice(0, 120);
+          const finalDesc = (note.trim() || interpretation?.description || transcript || finalTitle).slice(0, 2000);
+          const quickPayload = submissionFor(attempt, {
+            title: finalTitle,
+            description: finalDesc,
+            imageUrl: "",
+            ...(facility ? { facilityId: facility.id, facilityFloor: facility.floor } :
+              initial.amenity ? { amenity: initial.amenity } : {}),
+            source: "voice",
+            voiceMetadata: voiceMeta || {
+              originalTranscript: transcript,
+              normalizedDescription: interpretation?.description || transcript,
+              detectedLanguage: interpretation?.detectedLanguage || "",
+              intent: interpretation?.intent || "",
+              aiCategory: interpretation?.category || "",
+              aiDepartment: interpretation?.department || null,
+              requiredSkills: interpretation?.requiredSkills || [],
+              aiModel: interpretation?.model || "",
+            },
+            ...(interpretation?.department ? { aiDepartment: interpretation.department } : {}),
+            ...(interpretation?.requiredSkills?.length ? { requiredSkills: interpretation.requiredSkills } : {}),
+          });
+          setError("");
+          setSending(true);
+          try {
+            const result = await post("/api/guest/requests", quickPayload, "home");
+            if (!result) return;
+            const ticket = result.data || {};
+            const staffName = ticket.assignedToName;
+            showSuccess(
+              staffName
+                ? `${staffName} has been assigned to solve your issue · ${ticket.ticketCode || ticket._id}`
+                : "Request submitted · " + (ticket.ticketCode || ticket._id),
+            );
+            navigate("/guest/tickets", {
+              replace: true,
+              state: {
+                justSubmitted: {
+                  ticketId: ticket._id,
+                  ticketCode: ticket.ticketCode,
+                  issue: ticket.issue,
+                  assignedToName: staffName || "",
+                  etaSec: ticket.assignmentDecision?.estimatedTravelTimeSec ?? null,
+                },
+              },
+            });
+          } catch (err) {
+            setError(err.message);
+          } finally {
+            setSending(false);
+          }
+        }} onVoiceResult={({ transcript, transcription, interpretation, selectedLanguage }) => {
+          setVoiceMeta({
+            originalTranscript: transcript,
+            normalizedDescription: interpretation?.description || transcript,
+            detectedLanguage: transcription?.language || interpretation?.detectedLanguage || "",
+            languageProbability: transcription?.languageProbability ?? null,
+            selectedLanguage: selectedLanguage || "auto",
+            durationSeconds: transcription?.durationSeconds ?? null,
+            intent: interpretation?.intent || "",
+            aiCategory: interpretation?.category || "",
+            aiDepartment: interpretation?.department || null,
+            requiredSkills: interpretation?.requiredSkills || [],
+            extractedRoom: interpretation?.extractedRoom || null,
+            missingInformation: interpretation?.missingInformation || [],
+            requiresConfirmation: Boolean(interpretation?.requiresConfirmation),
+            clarificationQuestion: interpretation?.clarificationQuestion || null,
+            additionalRequests: interpretation?.additionalRequests || [],
+            aiModel: interpretation?.model || "",
+          });
         }}/>}
         <label>Request type
           <select value={selected} onChange={e => {
@@ -203,6 +300,11 @@ function PrivateComplaint({ ticket, items, post, offline }) {
 export function Tickets({ home, post, offline }) {
   const active = home.tickets.some((t) => t.status !== "resolved");
   const now = useVisibleClock(active) + home.clockOffset;
+  const location = useLocation();
+  const submitted = location.state?.justSubmitted;
+  const liveSubmitted = submitted && home.tickets.find((t) => t._id === submitted.ticketId);
+  const bannerStaff = liveSubmitted?.assignedToName || submitted?.assignedToName;
+  const bannerEta = liveSubmitted?.assignmentDecision?.estimatedTravelTimeSec ?? submitted?.etaSec;
   return (
     <>
       <div className="lr-eyebrow">{home.room.name}</div>
@@ -213,6 +315,20 @@ export function Tickets({ home, post, offline }) {
           New request
         </Link>
       </div>
+      {submitted && (
+        <section className="lr-record" role="status" aria-live="polite" style={{ borderLeft: "4px solid var(--accent, #10b981)" }}>
+          <strong>
+            {bannerStaff
+              ? `${bannerStaff} has been assigned to solve your issue.`
+              : `Your request (${submitted.ticketCode || "ticket"}) has been submitted.`}
+          </strong>
+          <small>
+            {submitted.ticketCode ? `${submitted.ticketCode} · ` : ""}
+            {submitted.issue}
+            {bannerEta != null ? ` · Estimated arrival ~${bannerEta}s` : ""}
+          </small>
+        </section>
+      )}
       {!home.tickets.length && <p>No service requests for this stay.</p>}
       {home.tickets.map((t) => {
         const times = {
@@ -247,7 +363,21 @@ export function Tickets({ home, post, offline }) {
             </div>
             <p>{t.slaTargetMinutes} min target · Due {new Date(t.slaDueAt).toLocaleTimeString()} · {slaText(t, now)}</p>
             {t.note && <p>{t.note}</p>}
-            {t.assignedToName && <p>Assigned staff · {t.assignedToName}</p>}
+            {(t.status === "on_the_way" || (t.status === "assigned" && t.acceptedAt)) ? (
+              <p role="status">
+                <strong>{t.assignedToName || "A staff member"}</strong> accepted your request and is on the way to solve your problem.
+              </p>
+            ) : t.assignedToName ? (
+              <p role="status">
+                <strong>{t.assignedToName}</strong> has been assigned to solve your issue
+                {t.assignmentDecision?.estimatedTravelTimeSec != null
+                  ? ` (ETA ~${t.assignmentDecision.estimatedTravelTimeSec}s)`
+                  : ""}
+                .
+              </p>
+            ) : (
+              <p>Awaiting staff assignment.</p>
+            )}
             <ol>
               {["open", "assigned", "accepted", "on_the_way", "in_progress", "resolved"].map(k => [k, ticketLabels[k]])
                 .map(([k, v]) => (

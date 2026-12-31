@@ -7,6 +7,8 @@ import {
 } from "lucide-react";
 import { useAuth } from "../utils/auth.jsx";
 import { useOperationsBase } from "../utils/useOperationsBase.js";
+import { slaText } from "../utils/operationsTime.js";
+import { useVisibleClock } from "../utils/useVisibleClock.js";
 import { groupBuildings, propertyAlerts, propertyLayout } from "../utils/propertyLayout.js";
 import { hotelLayout } from "../utils/floorLayout.js";
 import {
@@ -16,6 +18,7 @@ import {
 import { mapMotion } from "./mapMotion.js";
 import { entryPath } from "../utils/entryPath.js";
 import { ownerModelPalette as palette } from "./ownerModelPalette.js";
+import { formatDepartment, formatPriority, formatStatus } from "../utils/displayLabels.js";
 
 const RoomVisit = lazy(() => import("./RoomVisit.jsx"));
 
@@ -83,7 +86,7 @@ const MapViewport = memo(function MapViewport({ layout, activeId, select, alerts
   </div>;
 });
 
-function MiniPlan({ layout, activeId, select, palette }) {
+function MiniPlan({ layout, activeId, select, palette, staffOnFloor = [] }) {
   const {x,y,width,height} = layout.box;
   return <svg className="mini-plan" viewBox={[x-.3,y-.3,width+.6,height+.6].join(" ")} aria-label="Floor outline">
     {layout.rooms.map(room => <g key={room._id} onClick={() => select(room._id)}>
@@ -100,6 +103,17 @@ function MiniPlan({ layout, activeId, select, palette }) {
           stroke={palette.frame} vectorEffect="non-scaling-stroke" transform={`rotate(${a.rotation || 0} ${a.x} ${a.y})`}/>;
       })}
     </g>)}
+    {staffOnFloor.map((member) => {
+      const cx = Number(member.currentLocation?.coordinates?.x);
+      const cy = Number(member.currentLocation?.coordinates?.y);
+      if (!Number.isFinite(cx) || !Number.isFinite(cy)) return null;
+      return (
+        <g key={member._id}>
+          <title>{`${member.name} (${member.department}) · ${member.currentLocation?.zone || ""}`}</title>
+          <circle cx={cx} cy={cy} r="0.38" fill="#10b981" stroke="#ffffff" strokeWidth="0.14" />
+        </g>
+      );
+    })}
   </svg>;
 }
 
@@ -116,7 +130,7 @@ function PropertyPanel({ building, list, alerts, inspect, canBuildStructure, man
           {building ? <Layers size={18}/> : <Building2 size={18}/>}
           <span><strong>{block.name}</strong>
             <small>{!building && plural(block.stories,"floor")+" · "}{plural(block.roomCount,"room")}</small>
-            {count > 0 ? <em>{plural(count,"open ticket")}</em> : !managerView && <em className="property-clear">No open tickets</em>}
+            {count > 0 ? <em>{plural(count,"open ticket")}</em> : <em className="property-clear">0 open tickets · All clear</em>}
           </span>
           <ChevronRight size={15}/>
         </button>;
@@ -152,9 +166,10 @@ function FacilityAlerts({ floors, base }) {
 }
 
 export default function AdminMap({ facilityAlerts = [], overviewTitle, dashboard, buildings, rooms, alerts, connected, error, loading, reload, activeId, select,
-  changeStatus, updating, report, resolve, resolving, elapsed, reportForm }) {
-  const { role, canUpdateStatus, isAdmin, isStrictAdmin, canBuildStructure } = useAuth();
+  changeStatus, updating, report, resolve, resolving, elapsed, reportForm, staffPositions = [], liveStaffSim = false, onToggleLiveStaffSim }) {
+  const { user, role, canUpdateStatus, isAdmin, isStrictAdmin, canBuildStructure } = useAuth();
   const base = useOperationsBase();
+  const mapNow = useVisibleClock(Boolean(alerts?.size));
   const managerView = true;
   const expandButton = useRef(null);
   const focusExpandButton = useRef(false);
@@ -196,6 +211,16 @@ export default function AdminMap({ facilityAlerts = [], overviewTitle, dashboard
   const room = overview ? null : list.find(r => r._id === (linkedRoom?._id || activeId))
     || list.find(r => markers.get(r._id)?.length) || list.find(r => r.kind !== "corridor") || list[0];
   const tickets = alerts.get(room?._id) || [];
+  const activeBuildingId = building?._id || "main";
+  const staffInView = useMemo(() => {
+    return staffPositions.filter((m) => {
+      const loc = m.currentLocation;
+      if (!loc) return false;
+      if (building && (loc.buildingId || "main") !== activeBuildingId) return false;
+      if (!overview && floor !== "all" && Number(loc.floor) !== Number(floor)) return false;
+      return true;
+    });
+  }, [staffPositions, building, activeBuildingId, overview, floor]);
   const closeUp = focus && !plan && !!room;
   const path=useMemo(()=>room && room.kind!=="corridor" ? entryPath(room) : null,[room]);
   const inside=visiting && !plan && !!path;
@@ -275,6 +300,16 @@ export default function AdminMap({ facilityAlerts = [], overviewTitle, dashboard
       {summary}
       <div className="map-filters property-filters">
         <FacilityAlerts floors={facilityAlerts} base={base} />
+        {isAdmin && onToggleLiveStaffSim && (
+          <button
+            type="button"
+            className="map-alert-total"
+            onClick={onToggleLiveStaffSim}
+            title="Toggle continuous live demo staff movement"
+          >
+            {liveStaffSim ? `Live staff (${staffPositions.length}) · Pause` : `Live staff (${staffPositions.length}) · Start`}
+          </button>
+        )}
         {building && <button type="button" className="property-back" aria-label={overview ? "Back to buildings" : "Back to floors"}
           title={overview ? "Back to buildings" : "Back to floors"} onClick={()=>navigateMap(overview ? null : building._id)}>
           <ChevronLeft size={17}/>
@@ -342,7 +377,7 @@ export default function AdminMap({ facilityAlerts = [], overviewTitle, dashboard
         </div>}
         {inside && <small className="visit-hint">Drag or use arrow keys to look around</small>}
         {visitError && <small role="status">Interior unavailable. The map is still active.</small>}
-        {!details && <MiniPlan layout={layout.outline} activeId={room._id} select={inspect} palette={palette}/>}
+        {!details && <MiniPlan layout={layout.outline} activeId={room._id} select={inspect} palette={palette} staffOnFloor={staffInView}/>}
         <div className="inspect-row">Status <label>
           <i style={{background:status.color}}/><select value={room.status} aria-label="Room status" disabled={updating || !canUpdateStatus || activeId !== room._id}
             onChange={e => changeStatus(e.target.value)}>
@@ -357,13 +392,30 @@ export default function AdminMap({ facilityAlerts = [], overviewTitle, dashboard
           {canBuildStructure && <Link to={"/super-admin/hotel-builder?roomId="+room._id}>Edit room</Link>}
         </>}
         <div className="inspect-row">Open tickets <strong>{tickets.length}</strong></div>
-        {tickets.map(t => <div className="map-ticket" key={t._id}>
-          {t.redacted ? t.issue : <Link to={base+"/tickets?ticket="+t._id}>{t.issue} ↗</Link>}
-          {!t.redacted && <small>{t.assignedTo?.name || t.assignedToName || "Unassigned"}</small>}
-          <small>{t.status.replaceAll("_"," ")} · {elapsed(t)}</small>
-          <small>{[t.category,t.severity,t.assignedTeam,t.escalated && "Escalated"].filter(Boolean).join(" · ")}</small>
-          {isAdmin && !isStrictAdmin && !t.stay && <button disabled={!!resolving} onClick={() => resolve(t._id)}>Resolve</button>}
-        </div>)}
+        {tickets.map(t => {
+          const isMine = (t.assignedTo?._id || t.assignedTo) === user?.id;
+          const overdue = t.slaDueAt && mapNow >= Date.parse(t.slaDueAt);
+          return <div className="map-ticket" key={t._id}>
+            {t.redacted ? t.issue : <Link to={base+"/tickets?ticket="+t._id}>{t.issue} ↗</Link>}
+            {!t.redacted && <small>{isMine ? "Assigned to you" : (t.assignedTo?.name || t.assignedToName || "Unassigned")}</small>}
+            <small>{formatStatus(t.status)} · {elapsed(t)}</small>
+            {t.slaDueAt && <small className={overdue ? "ops-overdue" : ""}>{slaText(t, mapNow)}</small>}
+            <small>{[t.category, formatPriority(t.severity), formatDepartment(t.assignedTeam), t.escalated && "Escalated"].filter(Boolean).join(" · ")}</small>
+            {isAdmin && !isStrictAdmin && !t.stay && <button disabled={!!resolving} onClick={() => resolve(t._id)}>Resolve</button>}
+          </div>;
+        })}
+        {staffInView.length > 0 && (
+          <div style={{ marginTop: 10 }}>
+            <div className="inspect-row">Live staff nearby <strong>{staffInView.length}</strong></div>
+            {staffInView.slice(0, 6).map((member) => (
+              <div className="map-ticket" key={member._id}>
+                <strong>{member.name}</strong>
+                <small>{formatDepartment(member.department)} · {formatStatus(member.availability || "available")}</small>
+                <small>📍 F{member.currentLocation?.floor} · {member.currentLocation?.zone}</small>
+              </div>
+            ))}
+          </div>
+        )}
         <div className="room-buttons">
           <button onClick={() => setDetails(!details)}>{details ? "Overview" : "Details"}</button>
           {!isStrictAdmin && role !== "chef" && <button onClick={() => report(room._id)}><Ticket size={15}/>Raise ticket</button>}

@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
+import { formatDepartment, formatPriority } from "../utils/displayLabels.js";
 
 const priorities = ["critical", "high", "medium", "low"];
 const teamLabels = { frontdesk: "Front desk", housekeeping: "Housekeeping", maintenance: "Maintenance", electrician: "Electrical", plumber: "Plumbing", it: "IT", kitchen: "Kitchen" };
@@ -46,8 +47,8 @@ export default function OwnerInsights({ data }) {
       {open ? <ul className="owner-bar-chart" aria-label={breakdown === "priority" ? "Open tickets by priority" : "Open tickets by team"}>
         {rows.map(row => <li key={row.label}>
           <Link to={"/super-admin/tickets?" + new URLSearchParams({ active: "true", [breakdown]: row.label })}
-            title={`${row.count} open tickets · ${breakdown === "team" ? teamLabels[row.label] || row.label : row.label}`}>
-            <span className="owner-bar-name">{breakdown === "team" ? teamLabels[row.label] || row.label : row.label}</span>
+            title={`${row.count} open tickets · ${breakdown === "team" ? teamLabels[row.label] || formatDepartment(row.label) : formatPriority(row.label)}`}>
+            <span className="owner-bar-name">{breakdown === "team" ? teamLabels[row.label] || formatDepartment(row.label) : formatPriority(row.label)}</span>
             <span className="owner-bar-track" aria-hidden="true"><i style={{ width: `${row.count / largest * 100}%` }} /></span>
             <strong>{row.count}</strong>
           </Link>

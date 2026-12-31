@@ -13,8 +13,15 @@ export const servesTeam = (user, team) => workerTeams(user).includes(team);
 export const availableForAssignment = (user) => user?.active !== false && (user?.availability || "available") === "available";
 
 export async function issueSLAPolicy() {
-  const settings = await HotelSetting.findOne({ key: "default" }).select("defaultSlaMinutes escalationEnabled assistedDispatch").lean();
-  return { assisted: settings?.assistedDispatch === true, defaultMinutes: settings?.defaultSlaMinutes ?? 30, enabled: settings?.escalationEnabled !== false };
+  const settings = await HotelSetting.findOne({ key: "default" })
+    .select("defaultSlaMinutes escalationEnabled assistedDispatch aiAutoAssignEnabled")
+    .lean();
+  return {
+    assisted: settings?.assistedDispatch === true,
+    aiAutoAssign: Boolean(settings && settings.assistedDispatch === true && settings.aiAutoAssignEnabled !== false),
+    defaultMinutes: settings?.defaultSlaMinutes ?? 30,
+    enabled: settings?.escalationEnabled !== false,
+  };
 }
 
 export function issueTiming(issue, defaultMinutes, now = Date.now()) {
@@ -67,5 +74,6 @@ export function issueLocation(issue) {
     kind: "room",
     name: issue.room?.name || issue.location?.name || "Room",
     floor: issue.room?.floor ?? issue.location?.floor,
+    ...(issue.room?.buildingId ? { buildingId: issue.room.buildingId } : {}),
   };
 }

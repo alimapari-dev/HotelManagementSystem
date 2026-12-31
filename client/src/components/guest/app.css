@@ -171,6 +171,16 @@
 }
 
 /* Login */
+.ga.ga-login {
+  display: grid;
+  place-items: center;
+  padding: 24px 16px;
+  /* styles.css gives every <main> a card look; the login screen does not want it */
+  max-width: none;
+  margin: 0;
+  border: 0;
+  border-radius: 0;
+}
 .ga .ga-card {
   width: min(400px, 100%);
   padding: 28px 24px;
@@ -225,6 +235,20 @@
   gap: 6px;
   font-size: 14px;
   font-weight: 600;
+}
+.ga-main form .lr-voice-consent {
+  display: grid;
+  grid-template-columns: 20px 1fr;
+  align-items: start;
+  gap: 8px;
+  font-weight: 400;
+}
+.ga-main form .lr-voice-consent input {
+  width: 18px;
+  min-height: 18px;
+  padding: 0;
+  margin: 2px 0 0;
+  accent-color: var(--accent);
 }
 
 /* Service drawer */

@@ -177,13 +177,21 @@ export default function Dashboard() {
           {data.simulationRunning ? "Stop demo simulation" : "Start demo simulation"}
         </button>
       )}
+      {data?.overdueTickets > 0 && (
+        <div className="ops-notice" role="status" style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12, flexWrap: "wrap" }}>
+          <span>
+            <strong>SLA Alert:</strong> {data.overdueTickets} unresolved {data.overdueTickets === 1 ? "ticket is" : "tickets are"} overdue past the resolution target.
+          </span>
+          <Link to={ticketRoute + "?active=true&overdue=true"}>Review overdue queue ↗</Link>
+        </div>
+      )}
       {data && <>
         <section className="panel-card">
           <div className="card-header-row"><h2>Unresolved ticket queue</h2><Link to={ticketRoute + "?active=true"}>All unresolved tickets</Link></div>
           {data.ticketQueue.length ? <div className="table-wrap" tabIndex={0} aria-label="Unresolved ticket queue"><table className="data-table">
             <thead><tr><th>Ticket and request</th><th>Location</th><th>Priority and status</th><th>Team and assignee</th><th>Elapsed</th><th>SLA</th></tr></thead>
             <tbody>{data.ticketQueue.map((ticket) => <tr key={ticket.id}>
-              <td><Link to={ticketRoute + "?ticket=" + ticket.id}>{ticket.reference || ticket.id.slice(-6)}</Link><small className="block-muted">{ticket.title}</small></td>
+              <td><Link to={ticketRoute + "?ticket=" + ticket.id}>{ticket.reference || ticket.id.slice(-6)}</Link><small className="block-muted">{ticket.title}{ticket.source === "voice" ? " · Voice AI" : ""}</small></td>
               <td>{ticket.location.name}<small className="block-muted">{ticket.location.floor == null ? "" : "Floor " + ticket.location.floor}</small></td>
               <td><span className={"pill pill-" + ticket.priority}>{ticket.priority}</span><small className="block-muted">{ticketLabels[ticket.status]}</small></td>
               <td>{ticket.team}<small className="block-muted">{ticket.assignee || "Unassigned"}</small>

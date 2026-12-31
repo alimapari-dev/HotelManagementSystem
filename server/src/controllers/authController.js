@@ -4,6 +4,7 @@ import jwt from "jsonwebtoken";
 import { getJwtSecret } from "../middleware/authMiddleware.js";
 import Stay from "../models/Stay.js";
 import User from "../models/User.js";
+import { ensureStaffLiveLocationOnLogin } from "../services/indoorPositioningService.js";
 import { demoGuestEnabled, normalizeRoomNumber } from "../utils/guestIdentity.js";
 
 export async function login(req, res) {
@@ -43,6 +44,8 @@ export async function login(req, res) {
       { expiresIn: "7d" },
     );
 
+    const liveLocation = await ensureStaffLiveLocationOnLogin(user, req.app.get("io"));
+
     return res.json({
       token,
       user: {
@@ -53,6 +56,7 @@ export async function login(req, res) {
         department: user.department || "management",
         canPublishTour: user.role === "admin" && (await operationsPermissions(user)).has("ops.tour.publish"),
         availability: user.availability || "available",
+        currentLocation: liveLocation,
       },
     });
   } catch (error) {

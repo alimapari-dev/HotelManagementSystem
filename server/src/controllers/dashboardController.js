@@ -114,8 +114,8 @@ export async function getDashboardSummary(req, res) {
     const [rooms, openIssues, resolved, staffUsers, orders, activities] = await Promise.all([
       Room.find({ archived: { $ne: true }, kind: { $ne: "corridor" } }).select("status").lean(),
       Issue.find({ status: { $ne: "resolved" }, reportedBy: { $ne: "Simulation" } })
-        .select("room location catalogEntry status category issue severity priority ticketCode startedAt createdAt slaTargetMinutes assignedTo assignedToName assignedTeam")
-        .populate("room", "name floor").populate("catalogEntry", "timeLimitMinutes").lean(),
+        .select("room location catalogEntry status category issue severity priority ticketCode startedAt createdAt slaTargetMinutes assignedTo assignedToName assignedTeam source")
+        .populate("room", "name floor buildingId").populate("catalogEntry", "timeLimitMinutes").lean(),
       Issue.aggregate([
         { $match: { status: "resolved", resolvedAt: { $type: "date" }, reportedBy: { $ne: "Simulation" } } },
         { $group: { _id: null, count: { $sum: 1 }, averageMs: { $avg: {
@@ -180,7 +180,8 @@ export async function getDashboardSummary(req, res) {
       a.timing.slaDueAt - b.timing.slaDueAt).slice(0, 20).map(({ issue, timing }) => ({
         id: issue._id, reference: issue.ticketCode, title: managesIssues(req.user) ? issue.issue : issue.category,
         priority: issue.priority || issue.severity, team: issue.assignedTeam, assignee: issue.assignedToName,
-        category: issue.category, status: issue.status, location: issueLocation(issue), ...timing,
+        category: issue.category, status: issue.status, source: issue.source || "text",
+        roomId: issue.room?._id || null, location: issueLocation(issue), ...timing,
       }));
 
     const orderQueue = orders.map((order) => ({

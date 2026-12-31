@@ -39,7 +39,7 @@ export async function listStaff(req, res) {
 
     const [staff, issues] = await Promise.all([
       User.find(filter)
-        .select("name email role department availability active createdAt __v")
+        .select("name email role department availability active skills currentLocation createdAt __v")
         .sort({ department: 1, name: 1 })
         .lean(),
       Issue.find().select("assignedTo status resolutionDurationMs").lean(),

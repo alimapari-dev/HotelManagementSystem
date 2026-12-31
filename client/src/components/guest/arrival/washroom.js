@@ -179,7 +179,7 @@ function shower(kit,g,screen) {
   bottles(g,5.43,1.22,-.314);
 }
 
-export function washroom(kit) {
+export function washroom(kit, { bathtub = true, window = true } = {}) {
   const g=kit.group(), roof=kit.group(), wall=kit.group(), front=kit.group(),
     back=kit.group(), divider=kit.group(), screen=kit.group();
   kit.material("porcelain",{color:0xf5f3ea,roughness:.205,vertexColors:true,side:T.DoubleSide});
@@ -199,16 +199,28 @@ export function washroom(kit) {
     wall.box("brushed",5.62,1.5,z,.021,3,.024);
   back.box("stone",4.225,.418,-5.4,2.95,.836,.137);
   back.box("oak",4.225,2.841,-5.4,2.95,.318,.144);
-  back.box("clear",4.225,1.757,-5.4,2.95,1.843,.043);
-  back.panel("vista",4.225,1.757,-5.425,2.95,1.843);
-  for (let i=0;i<4;i++) back.box("bronze",2.77+i*.969,1.757,-5.4,.033,1.843,.106);
-  back.box("travertine",4.225,.833,-5.326,2.942,.06,.276);
-  // Raised blind with overlapping folds, weighted hem, and pull cord.
-  for (let i=0;i<5;i++)
-    back.round("towel",4.22,2.695-.063*i,-5.298+i*.011,2.75,.092,.056);
-  back.box("brushed",4.22,2.392,-5.252,2.733,.018,.035);
-  for (const x of [2.876,2.895]) back.cyl("sand",x,2.121,-5.249,.006,.66,.006);
-  back.cyl("brushed",2.886,1.772,-5.249,.029,.068,.029);
+  if (window) {
+    back.box("clear",4.225,1.757,-5.4,2.95,1.843,.043);
+    back.panel("vista",4.225,1.757,-5.425,2.95,1.843);
+    for (let i=0;i<4;i++) back.box("bronze",2.77+i*.969,1.757,-5.4,.033,1.843,.106);
+    back.box("travertine",4.225,.833,-5.326,2.942,.06,.276);
+    // Raised blind with overlapping folds, weighted hem, and pull cord.
+    for (let i=0;i<5;i++)
+      back.round("towel",4.22,2.695-.063*i,-5.298+i*.011,2.75,.092,.056);
+    back.box("brushed",4.22,2.392,-5.252,2.733,.018,.035);
+    for (const x of [2.876,2.895]) back.cyl("sand",x,2.121,-5.249,.006,.66,.006);
+    back.cyl("brushed",2.886,1.772,-5.249,.029,.068,.029);
+  } else {
+    // Keep the interior bath wall calm and architectural when it has no view.
+    back.box("travertine",4.225,1.5,-5.315,2.68,2.56,.07);
+    back.box("oak",4.225,1.5,-5.266,2.49,2.39,.026);
+    for (let i=-7;i<=7;i++) {
+      const x=4.225+i*.166;
+      back.box(i%2 ? "brushed" : "shade",x,1.5,-5.244,.012,2.27,.024);
+    }
+    back.box("brushed",4.225,2.693,-5.225,2.54,.024,.07);
+    back.box("brushed",4.225,.307,-5.225,2.54,.024,.07);
+  }
   // The partition is built once in the bedroom wall group. This return
   // adds a recessed towel niche on its bathroom face.
   divider.box("oak",2.857,1.59,-3.12,.103,1.89,1.12);
@@ -225,7 +237,24 @@ export function washroom(kit) {
   for(const z of [-1.02,-2.7,-4.38]) roof.cyl("sconce",4.22,2.895,z,.127,.047,.127);
   for (const x of [2.91,5.54]) roof.box("shade",x,2.899,-2.7,.039,.023,5.24);
   const mirror = vanity(kit,g,wall);
-  bath(kit,g);
+  if (bathtub) bath(kit,g);
+  else {
+    // Compact rooms use a built-in linen cabinet in place of a tub.
+    g.box("oak",4.225,.747,-4.73,1.72,1.33,.52);
+    g.box("travertine",4.225,1.427,-4.73,1.79,.055,.59);
+    g.box("metal",4.225,1.382,-4.73,1.78,.018,.59);
+    g.box("shade",4.225,.39,-4.455,1.5,.022,.02);
+    for (const y of [.45,.92]) {
+      g.box("brushed",4.225,y,-4.455,1.48,.018,.02);
+      for (const x of [3.91,4.225,4.54])
+        g.round("towel",x,y+.119,-4.62,.26,.22,.23);
+    }
+    g.cyl("brushed",5.335,.095,-5.023,.251,.074,.251);
+    g.cyl("sea",5.335,.278,-5.023,.318,.306,.318);
+    g.cyl("brushed",5.335,.427,-5.023,.324,.024,.324);
+    g.cyl("coffee",5.335,.44,-5.023,.311,.009,.311);
+    greenery(g,5.335,.436,-5.023,1.014);
+  }
   toilet(kit,g,front);
   shower(kit,g,screen);
   return { base:g.finish(), roof:roof.finish(), screen:screen.finish(), mirror,

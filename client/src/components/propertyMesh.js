@@ -155,6 +155,17 @@ export function propertyMesh(room, alarm, palette) {
       for(let j=-4;j<=4;j++) quad(ring(.54,.068,h-.19,sign*w*.36,j*.145),"#708693");
       for(const x of [-2.14,-1.64,1.64,2.14]) planter(x,sign*1.29,h-.34,.37);
     }
+    if (room.buildingId === "north") {
+      // North Garden Wing features lush rooftop garden planters along its 3rd-floor terrace.
+      for (const x of [-.95, 0, .95]) planter(x, 0, h - .02, .34);
+    } else if (room.buildingId === "tower") {
+      // Skyline Tower features a glazed crown beacon & spire trim atop its 5-story structure.
+      slab(w * .24, d * .22, h - .02, h + .14, accent, tint);
+      slab(.14, .14, h + .14, h + .28, palette ? palette.cream : "#f0d39f", accent);
+    } else if (room.buildingId === "main") {
+      // Main Heritage Building features a stepped classic parapet cornice at Floor 5.
+      slab(w * .58, d * .16, h - .02, h + .08, roof, palette ? palette.cream : "#eed09b", 0, d * .16);
+    }
   } else if (!tower) {
     // Recessed circulation spine between two banks of rooms.
     quad(ring(w-.38,.55,h+.01),tint);

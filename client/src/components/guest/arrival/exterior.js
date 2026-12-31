@@ -3,15 +3,15 @@ import { plantCrowns } from "./canopy.js";
 import { hotel, site } from "./hotel.js";
 import { courtFinishes } from "./courtMaterials.js";
 import { porteCochere, approachGarden } from "./forecourt.js";
+import { arrivalMonuments } from "./monuments.js";
 
-export function arrivalCourt(studio, lantern, oasis, street, roads) {
+export function arrivalCourt(studio, lantern, oasis) {
   const treetops = studio.atlas("treetops");
   treetops.anisotropy = 2;
-  const dusk = courtFinishes(studio, treetops, roads.paving);
+  const dusk = courtFinishes(studio, treetops);
   const g = studio.group();
   const portico = studio.group();
-  const garden = studio.group();
-  const woods = parkland(studio, roads.asphalt, garden, street);
+  const woods = parkland(studio);
   const trees = studio.group();
   const court = studio.group();
   const wings = studio.group();
@@ -31,10 +31,12 @@ export function arrivalCourt(studio, lantern, oasis, street, roads) {
   const upper = court.finish();
   upper.add(deck, trees.finish());
   g.root.add(upper);
-  portico.box("drive", 0, -0.104, 21.5, 78, 0.2, 43);
+  portico.box("drive", 0, -0.104, 21, 78, 0.2, 46);
   const lanterns = porteCochere(portico, lantern, studio.owned);
+  const garden = studio.group();
   approachGarden(garden);
   const planting = garden.finish();
+  planting.add(arrivalMonuments(studio));
   plantCrowns(studio, woods, planting, upper);
   const slides = [-1, 1].map((side) => {
     const leaf = studio.group();
@@ -43,12 +45,7 @@ export function arrivalCourt(studio, lantern, oasis, street, roads) {
       leaf.box("metal", i * 0.966, 1.79, 0.08, 0.065, 3.58, 0.1);
       leaf.box("metal", 0, 1.79 + i * 1.73, 0.08, 2, 0.115, 0.1);
     }
-    const handle = -side * .74;
-    leaf.cyl("metal", handle, 1.34, .21, .06, 1.4, .06);
-    for (const y of [.78, 1.9]) {
-      leaf.cyl("bronze", handle, y, .16, .045, .115, .045, 0, Math.PI / 2);
-      leaf.cyl("metal", handle, y, .111, .092, .022, .092, 0, Math.PI / 2);
-    }
+    leaf.cyl("metal", -side * 0.74, 1.34, 0.19, 0.06, 1.4, 0.06);
     return leaf.finish();
   });
   // The polished drive can only see the portico and the lowest tiers.

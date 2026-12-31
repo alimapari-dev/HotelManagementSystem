@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import PortalLayout from "../components/PortalLayout.jsx";
 import { useToast } from "../components/ToastProvider.jsx";
 import { api, getApiErrorMessage } from "../utils/api.js";
+import { formatDepartment, formatRole } from "../utils/displayLabels.js";
 
 export default function SuperAdminAdmins() {
   const { showSuccess, showError } = useToast();
@@ -96,22 +97,22 @@ export default function SuperAdminAdmins() {
           onChange={(e) => setPassword(e.target.value)}
         />
         <select aria-label="Account role" value={role} onChange={(e) => setRole(e.target.value)}>
-          <option value="admin">Admin (Manager)</option>
-          <option value="chef">Chef</option>
+          <option value="admin">Hotel Manager</option>
+          <option value="chef">Executive Chef</option>
           <option value="frontdesk">Front Desk</option>
           <option value="housekeeping">Housekeeping</option>
           <option value="maintenance">Maintenance</option>
-          <option value="super_admin">Super Admin</option>
+          <option value="super_admin">Owner / Super Admin</option>
         </select>
         <select aria-label="Department" value={department} onChange={(e) => setDepartment(e.target.value)}>
           <option value="management">Management</option>
           <option value="frontdesk">Front Desk</option>
           <option value="housekeeping">Housekeeping</option>
           <option value="maintenance">Maintenance</option>
-          <option value="electrician">Electrician</option>
-          <option value="plumber">Plumber</option>
-          <option value="it">IT</option>
-          <option value="kitchen">Kitchen</option>
+          <option value="electrician">Electrical</option>
+          <option value="plumber">Plumbing</option>
+          <option value="it">IT & Wi-Fi Support</option>
+          <option value="kitchen">Dining & Kitchen</option>
         </select>
         <button type="submit" className="btn-primary-sm" disabled={busy}>
           + Create Account
@@ -137,8 +138,8 @@ export default function SuperAdminAdmins() {
               <tr key={a._id}>
                 <td><strong>{a.name}</strong></td>
                 <td>{a.email}</td>
-                <td><span className="role-chip">{a.role}</span></td>
-                <td>{a.department}</td>
+                <td><span className="role-chip">{formatRole(a.role)}</span></td>
+                <td>{formatDepartment(a.department)}</td>
                 <td>
                   <span className={`pill ${a.active ? "pill-ready" : "pill-maintenance"}`}>
                     {a.active ? "Active" : "Deactivated"}

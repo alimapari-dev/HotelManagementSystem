@@ -9,10 +9,12 @@
     "predev": "node scripts/ensure-env.mjs",
     "prestart": "node scripts/ensure-env.mjs",
     "preseed": "node scripts/ensure-env.mjs",
+    "preseed:demo": "node scripts/ensure-env.mjs",
     "presetup:guest": "node scripts/ensure-env.mjs",
     "dev": "node --watch-path=src --env-file=.env src/index.js",
     "start": "node --env-file=.env src/index.js",
     "seed": "node --env-file=.env src/seed.js",
+    "seed:demo": "node --env-file=.env src/seedDemoHotel.js",
     "setup:guest": "node --env-file-if-exists=.env src/setupGuest.js",
     "test": "node --test tests/*.test.js"
   },

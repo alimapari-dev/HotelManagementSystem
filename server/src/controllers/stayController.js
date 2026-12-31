@@ -31,7 +31,7 @@ async function generateUniqueAccessCode() {
 export async function listStays(_req, res) {
   try {
     const stays = await Stay.find()
-      .populate("room", "name floor status")
+      .populate("room", "name floor status buildingId")
       .sort({ active: -1, createdAt: -1 })
       .limit(50);
     return res.json(stays);
@@ -78,7 +78,7 @@ export async function checkInGuest(req, res) {
 
     const populatedStay = await Stay.findById(stay._id).populate(
       "room",
-      "name floor status",
+      "name floor status buildingId",
     );
 
     const io = req.app.get("io");
@@ -159,7 +159,7 @@ export async function checkOutGuest(req, res) {
 
     const populatedStay = await Stay.findById(stay._id).populate(
       "room",
-      "name floor status",
+      "name floor status buildingId",
     );
 
     if (io && room) {

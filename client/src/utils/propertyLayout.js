@@ -32,7 +32,7 @@ export function propertyLayout(groups, building) {
     const w = stacked ? Math.min(18,9+items.length*1.5) : 5.6, d = stacked ? 4.6 : 3.8;
     const stories = stacked ? 1 : item.floors.length;
     return {
-      _id: item._id, name: item.name, floor: item.floor, members: item.rooms,
+      _id: item._id, buildingId: stacked ? building._id : item._id, name: item.name, floor: item.floor, members: item.rooms,
       roomCount: item.rooms.filter(r => r.kind !== "corridor").length,
       stories, summaryType: stacked ? "floor" : "building",
       displayHeight: stacked ? .91 : stories ? 1.84 + Math.min(10,stories) * .90 : 1.3,

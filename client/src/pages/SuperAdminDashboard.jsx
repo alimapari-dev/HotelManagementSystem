@@ -5,14 +5,18 @@ import { useToast } from "../components/ToastProvider.jsx";
 import OwnerNavigation from "../components/OwnerNavigation.jsx";
 import PortalLayout from "../components/PortalLayout.jsx";
 import { api, getApiErrorMessage } from "../utils/api.js";
+import { formatDuration, slaText } from "../utils/operationsTime.js";
 import { useRoomSocket } from "../utils/useRoomSocket.js";
+import { useVisibleClock } from "../utils/useVisibleClock.js";
 
 export default function SuperAdminDashboard() {
   const { showError } = useToast();
   const [analytics, setAnalytics] = useState(null);
+  const [summary, setSummary] = useState(null);
   const [activities, setActivities] = useState([]);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(true);
+  const now = useVisibleClock(Boolean(summary?.ticketQueue?.length));
 
   const loadExecutive = useCallback(async () => {
     try {
@@ -23,6 +27,7 @@ export default function SuperAdminDashboard() {
         api.get("/api/dashboard/summary"),
       ]);
       setAnalytics(anaRes.data);
+      setSummary(dashRes.data);
       setActivities(dashRes.data.activities || []);
     } catch (err) {
       setError(getApiErrorMessage(err, "Could not load the owner overview."));
@@ -38,11 +43,14 @@ export default function SuperAdminDashboard() {
   const { isReconnecting } = useRoomSocket({
     onIssueCreated: loadExecutive,
     onIssueUpdated: loadExecutive,
+    onIssueQueueChanged: loadExecutive,
+    onStaffChanged: loadExecutive,
     onUnassigned: ({message}) => showError(message),
+    onDueSoon: ticket => showError((ticket.location?.name || "Room") + " · " + ticket.issue + " is due soon"),
     onIssueEscalated: ({message}) => { showError(message); loadExecutive(); },
     onStatusChanged: loadExecutive,
-    onDiningPreorderCreated: loadExecutive,
-    onDiningPreorderUpdated: loadExecutive,
+    onPreorderCreated: loadExecutive,
+    onPreorderUpdated: loadExecutive,
     onActivityNew: (entry) => setActivities((prev) => [entry, ...prev].slice(0, 30)),
     onReconnect: loadExecutive,
   });
@@ -158,6 +166,61 @@ export default function SuperAdminDashboard() {
           </div>
 
           <div className="two-col-grid" style={{ marginTop: "16px" }}>
+            <section className="glass-card" style={{ gridColumn: "1 / -1" }}>
+              <div className="card-header-row">
+                <h3>Live Workflow & SLA Monitor</h3>
+                <div style={{ display: "flex", gap: 10 }}>
+                  <Link to="/super-admin/tickets" className="link-inline">Manage Tickets</Link>
+                  <Link to="/super-admin/ticket-log" className="link-inline">Command Center</Link>
+                </div>
+              </div>
+              {summary?.overdueTickets > 0 && (
+                <p className="ops-overdue" style={{ marginBottom: 10 }}>
+                  ⚠ {summary.overdueTickets} active {summary.overdueTickets === 1 ? "ticket is" : "tickets are"} overdue past SLA deadline!
+                </p>
+              )}
+              {!summary?.ticketQueue?.length ? (
+                <p className="empty-state">All guest requests are resolved on time.</p>
+              ) : (
+                <div className="table-wrap"><table className="data-table">
+                  <thead>
+                    <tr>
+                      <th>Ticket</th>
+                      <th>Room / Location</th>
+                      <th>Issue</th>
+                      <th>Assigned Staff</th>
+                      <th>Status</th>
+                      <th>Elapsed</th>
+                      <th>SLA Compliance</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {summary.ticketQueue.slice(0, 10).map((t) => {
+                      const overdue = t.slaDueAt && now >= Date.parse(t.slaDueAt);
+                      return (
+                        <tr key={t.id}>
+                          <td><Link to={`/super-admin/tickets?ticket=${t.id}`}>{t.reference || t.id.slice(-6)}</Link></td>
+                          <td>
+                            {t.roomId ? (
+                              <Link to={`/super-admin/digital-twin?roomId=${t.roomId}`}>{t.location?.name || "Room"}</Link>
+                            ) : (t.location?.name || "Location")}
+                            {t.location?.floor != null && <small className="block-muted">Floor {t.location.floor}</small>}
+                          </td>
+                          <td>{t.title}<small className="block-muted">{t.category}{t.source === "voice" ? " · Voice AI" : ""}</small></td>
+                          <td>{t.assignee || <span className="ops-overdue">Unassigned</span>}<small className="block-muted">{t.team}</small></td>
+                          <td><span className={`pill pill-${t.status}`}>{t.status.replaceAll("_", " ")}</span></td>
+                          <td><code>{formatDuration(Math.max(0, now - Date.parse(t.startedAt || t.createdAt)))}</code></td>
+                          <td className={overdue ? "ops-overdue" : ""}>
+                            {slaText(t, now)}<small className="block-muted">{t.slaTargetMinutes}m target</small>
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table></div>
+              )}
+            </section>
+
             <section className="glass-card">
               <h3>Staff progress</h3>
               <div className="table-wrap"><table className="data-table">

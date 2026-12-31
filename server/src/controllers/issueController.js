@@ -1,6 +1,7 @@
 import { createHash } from "node:crypto";
 import mongoose from "mongoose";
 import { routeWrittenRequest } from "../services/guestRequestRouting.js";
+import { selectBestAssigneeForIssue } from "../services/intelligentDispatchService.js";
 import { GuestMap } from "../models/GuestMap.js";
 import Issue, { ISSUE_STATUSES } from "../models/Issue.js";
 import IssueCatalog, { ISSUE_SEVERITIES, RESPONSIBLE_TEAMS } from "../models/IssueCatalog.js";
@@ -34,11 +35,12 @@ const trimmed = (value) => typeof value === "string" ? value.trim() : "";
 function staffIssue(issue, timing) {
   const { _id, ticketCode, __v, reportDay, category, issue: title, note, imageUrl, room, amenity, status, severity, priority,
     assignedTeam, assignedTo, assignedToName, createdAt, acceptedAt, assignedAt, assignmentAcceptedAt, resolvedAt,
-    resolutionDurationMs, guestResolution } = issue;
+    resolutionDurationMs, guestResolution, source, requiredSkills, assignmentDecision } = issue;
   return {
     _id, ticketCode, __v, reportDay, category, issue: title, note, imageUrl, room, amenity, status, severity, priority,
     assignedTeam, assignedTo, assignedToName, createdAt, acceptedAt, assignedAt, assignmentAcceptedAt, resolvedAt,
-    resolutionDurationMs, guestResolution, isGuestReport: Boolean(issue.stay), location: issueLocation(issue), ...timing,
+    resolutionDurationMs, guestResolution, source, requiredSkills, assignmentDecision,
+    isGuestReport: Boolean(issue.stay), location: issueLocation(issue), ...timing,
     history: issue.history.map(({ status, timestamp, action, durationMs }) => ({ status, timestamp, action, durationMs })),
   };
 }
@@ -176,7 +178,20 @@ export async function listIssues(req, res) {
 }
 
 const submissionPattern = /^[a-zA-Z0-9-]{16,100}$/;
-const writtenFields = new Set(["title", "description", "imageUrl", "submissionKey", "facilityId", "facilityFloor", "catalogEntryId", "amenity"]);
+const writtenFields = new Set([
+  "title",
+  "description",
+  "imageUrl",
+  "submissionKey",
+  "facilityId",
+  "facilityFloor",
+  "catalogEntryId",
+  "amenity",
+  "source",
+  "voiceMetadata",
+  "requiredSkills",
+  "aiDepartment",
+]);
 
 export function createOrUpdateIssue(req, res) {
   return persistRequest(req, res, false);
@@ -267,11 +282,28 @@ async function persistRequest(req, res, written) {
       const retry = await Issue.findOne({ stay, submissionKey }).select("+submissionFingerprint");
       if (retry) return replay(retry);
     }
-    const [roomOrPlace, catalogEntry, policy] = await Promise.all([
+    const [roomOrPlace, routed, policy] = await Promise.all([
       facility ? publishedLocation(facilityId, facilityFloor) : Room.findById(roomId).lean(),
-      catalogEntryId ? IssueCatalog.findById(catalogEntryId).lean() : routeWrittenRequest(title, note),
+      catalogEntryId
+        ? IssueCatalog.findById(catalogEntryId).lean().then((entry) => ({
+            catalogEntry: entry,
+            assignedTeam: entry?.responsibleTeam,
+            requiredSkills: [],
+          }))
+        : routeWrittenRequest(title, note, {
+            aiDepartment: typeof body.aiDepartment === "string" ? body.aiDepartment : null,
+            aiSkills: Array.isArray(body.requiredSkills) ? body.requiredSkills : [],
+          }),
       issueSLAPolicy(),
     ]);
+    const catalogEntry = routed?.catalogEntry;
+    const assignedTeam = routed?.assignedTeam || catalogEntry?.responsibleTeam;
+    const mergedSkills = Array.from(
+      new Set([
+        ...(Array.isArray(body.requiredSkills) ? body.requiredSkills : []),
+        ...(Array.isArray(routed?.requiredSkills) ? routed.requiredSkills : []),
+      ].filter((s) => typeof s === "string" && s.trim())),
+    ).slice(0, 10);
     if (!roomOrPlace) return res.status(404).json({ error: facility ? "This facility is no longer published." : "Room not found." });
     if (roomOrPlace.status === "maintenance" && !guest) return res.status(400).json({ error: "Room is under maintenance." });
     if (!catalogEntry?.active) {
@@ -298,16 +330,37 @@ async function persistRequest(req, res, written) {
       slaTargetMinutes: catalogEntry.timeLimitMinutes ?? policy.defaultMinutes,
       category: catalogEntry.category, issue: (written || catalogEntry.allowsCustomTitle) ? title : catalogEntry.issue,
       severity: catalogEntry.severity, priority: catalogEntry.severity, status: "open",
-      reportedBy: req.user.name, assignedTeam: catalogEntry.responsibleTeam, note, imageUrl, createdAt: now, startedAt: now,
+      reportedBy: req.user.name, assignedTeam, note, imageUrl, createdAt: now, startedAt: now,
+      source: body.source === "voice" ? "voice" : "text",
+      voiceMetadata: body.voiceMetadata && typeof body.voiceMetadata === "object" ? body.voiceMetadata : null,
+      requiredSkills: mergedSkills,
     });
     track(issue, req.user, "Ticket submitted", guest, "reported", now);
-    if (written && guest && policy.assisted && !catalogEntry.allowsCustomTitle && issue.assignedTeam !== "frontdesk") {
-      const chosen = await pickAvailable(issue.assignedTeam);
-      if (chosen) {
-        assign(issue, chosen, now);
-        issue.autoOfferedAt = now;
-        track(issue, { name: "Assisted dispatch", role: "system" },
-          "Offered to " + chosen.name, true, "assigned", now);
+    const shouldAutoAssign =
+      (policy.assisted || policy.aiAutoAssign || body.source === "voice") &&
+      body.autoAssign !== false;
+    if (shouldAutoAssign) {
+      try {
+        const { selected, decision } = await selectBestAssigneeForIssue(issue, {
+          useAi: true,
+          reason: "initial_assignment",
+          aiTimeoutMs: 7000,
+        });
+        issue.assignmentDecision = decision;
+        if (selected) {
+          assign(issue, { _id: selected.employeeId, name: selected.name }, now);
+          issue.autoOfferedAt = now;
+          track(issue, { name: "AI Dispatch", role: "system" },
+            `Offered to ${selected.name} (${decision.reasonCodes.join(", ")})`, true, "assigned", now);
+        }
+      } catch {
+        const chosen = await pickAvailable(issue.assignedTeam);
+        if (chosen) {
+          assign(issue, chosen, now);
+          issue.autoOfferedAt = now;
+          track(issue, { name: "Assisted dispatch", role: "system" },
+            "Offered to " + chosen.name, true, "assigned", now);
+        }
       }
     }
     try {

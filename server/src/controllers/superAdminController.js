@@ -33,7 +33,7 @@ export async function getOwnerAnalytics(req, res) {
     const [rooms, issues, staff, preorders, policy] = await Promise.all([
       Room.find({ archived: { $ne: true }, kind: { $ne: "corridor" } }).lean(),
       Issue.find(dates).select("-imageUrl")
-        .populate("room", "name floor status")
+        .populate("room", "name floor status buildingId")
         .populate("catalogEntry", "timeLimitMinutes")
         .populate("assignedTo", "name department")
         .lean(),

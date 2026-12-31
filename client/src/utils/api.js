@@ -5,7 +5,7 @@ export { getApiErrorMessage, readStoredAuth, serverUrl, writeStoredAuth } from "
 
 export const api = axios.create({
   baseURL: serverUrl,
-  timeout: 8000,
+  timeout: 30000,
 });
 
 api.interceptors.request.use((config) => {

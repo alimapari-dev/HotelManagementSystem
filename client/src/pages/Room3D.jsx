@@ -44,7 +44,7 @@ function boxesOverlap(a, b) {
   );
 }
 
-function computeHotelLayout(rooms, floorFilter) {
+function layoutBuildingFloors(rooms, floorFilter, xOffset = 0) {
   const filtered =
     floorFilter === "all"
       ? rooms
@@ -88,7 +88,7 @@ function computeHotelLayout(rooms, floorFilter) {
       for (const { room, b } of boundsList) {
         positioned.push({
           room,
-          position: [b.cx - floorCx, yOffset, b.cz - floorCz],
+          position: [xOffset + (b.cx - floorCx), yOffset, b.cz - floorCz],
         });
       }
     } else {
@@ -104,13 +104,38 @@ function computeHotelLayout(rooms, floorFilter) {
         const row = Math.floor(idx / cols);
         positioned.push({
           room,
-          position: [col * spacingX - offsetX, yOffset, row * spacingZ - offsetZ],
+          position: [xOffset + (col * spacingX - offsetX), yOffset, row * spacingZ - offsetZ],
         });
       });
     }
   });
 
   return positioned;
+}
+
+function computeHotelLayout(rooms, floorFilter, buildingFilter = "all") {
+  if (buildingFilter !== "all") {
+    const matching = rooms.filter((r) => (r.buildingId || "main") === buildingFilter);
+    return layoutBuildingFloors(matching, floorFilter, 0);
+  }
+
+  const byBuilding = new Map();
+  for (const room of rooms) {
+    const bId = room.buildingId || "main";
+    if (!byBuilding.has(bId)) byBuilding.set(bId, []);
+    byBuilding.get(bId).push(room);
+  }
+
+  const orderedIds = Array.from(byBuilding.keys());
+  if (orderedIds.length <= 1) {
+    return layoutBuildingFloors(rooms, floorFilter, 0);
+  }
+
+  const spacing = 24;
+  const centerIdx = (orderedIds.length - 1) / 2;
+  return orderedIds.flatMap((bId, idx) =>
+    layoutBuildingFloors(byBuilding.get(bId), floorFilter, (idx - centerIdx) * spacing),
+  );
 }
 
 export default memo(Room3D);
@@ -131,6 +156,7 @@ function Room3D({ adminView = false, onSummaryChange, overviewTitle }) {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [floorFilter, setFloorFilter] = useState("all");
+  const [buildingFilter, setBuildingFilter] = useState("all");
   const [selectedRoomId, setSelectedRoomId] = useState(roomId || null);
   const [selectedIssue, setSelectedIssue] = useState(null);
   const [updatingStatus, setUpdatingStatus] = useState(false);
@@ -145,6 +171,8 @@ function Room3D({ adminView = false, onSummaryChange, overviewTitle }) {
 
   const [simulationRunning, setSimulationRunning] = useState(false);
   const [togglingSim, setTogglingSim] = useState(false);
+  const [staffPositions, setStaffPositions] = useState([]);
+  const [liveStaffSim, setLiveStaffSim] = useState(false);
 
   const mapRequest = useRef(null);
   const alertRequest = useRef(null);
@@ -160,15 +188,21 @@ function Room3D({ adminView = false, onSummaryChange, overviewTitle }) {
         if (!silent) setLoading(true);
         setError("");
 
-        const [roomsRes, issuesRes, catalogRes, simRes, buildingsRes, facilitiesRes] = await Promise.all([
+        const [roomsRes, issuesRes, catalogRes, simRes, buildingsRes, facilitiesRes, staffPosRes, liveStaffStatusRes] = await Promise.all([
           api.get("/api/rooms", { signal }),
           role === "chef" ? { data: [] } : api.get("/api/issues", { signal, params: { view: "map", activeOnly: true } }),
           api.get("/api/catalog", { signal, params: { view: "map", activeOnly: true } }),
           adminView ? null : api.get("/api/dashboard/simulation/status", { signal }).catch(() => ({
             data: { running: false },
           })),
-          adminView && role !== "chef" ? api.get("/api/rooms/buildings", { signal }) : null,
+          role !== "chef" ? api.get("/api/rooms/buildings", { signal }).catch(() => ({ data: [] })) : null,
           adminView ? api.get("/api/issues?view=facilities", { signal }) : null,
+          adminView && (isAdmin || role === "frontdesk")
+            ? api.get("/api/ai/positioning/staff", { signal }).catch(() => ({ data: [] }))
+            : null,
+          adminView && isAdmin
+            ? api.get("/api/ai/positioning/live/status", { signal }).catch(() => ({ data: { running: false } }))
+            : null,
         ]);
 
         if (signal.aborted) return;
@@ -178,6 +212,8 @@ function Room3D({ adminView = false, onSummaryChange, overviewTitle }) {
 
         setRooms(roomList);
         if (buildingsRes) setBuildings(buildingsRes.data);
+        if (staffPosRes && Array.isArray(staffPosRes.data)) setStaffPositions(staffPosRes.data);
+        if (liveStaffStatusRes) setLiveStaffSim(Boolean(liveStaffStatusRes.data?.running));
         // A later ticket event may already have refreshed the map alerts.
         if (alertRequest.current === previousAlert) {
           setIssues(issueList);
@@ -253,6 +289,19 @@ function Room3D({ adminView = false, onSummaryChange, overviewTitle }) {
     },
     onSessionReady: onSummaryChange,
     onStaffChanged: onSummaryChange,
+    onStaffLocationChanged: (payload) => {
+      if (Array.isArray(payload?.staff)) {
+        setStaffPositions((prev) => {
+          const map = new Map(prev.map((m) => [m._id, m]));
+          for (const u of payload.staff) map.set(u._id, { ...map.get(u._id), ...u });
+          return Array.from(map.values());
+        });
+      } else if (payload?.userId && payload?.location) {
+        setStaffPositions((prev) =>
+          prev.map((m) => (m._id === payload.userId ? { ...m, currentLocation: payload.location } : m)),
+        );
+      }
+    },
     onIssueQueueChanged: onSummaryChange,
     onStayChanged: () => {
       onSummaryChange?.();
@@ -267,6 +316,7 @@ function Room3D({ adminView = false, onSummaryChange, overviewTitle }) {
       );
     },
     onIssueCreated: (newIssue) => {
+      onSummaryChange?.();
       if (!newIssue.room) return;
       setIssues((prev) => {
         if (prev.some((item) => item._id === newIssue._id)) return prev;
@@ -274,6 +324,7 @@ function Room3D({ adminView = false, onSummaryChange, overviewTitle }) {
       });
     },
     onIssueUpdated: (updatedIssue) => {
+      onSummaryChange?.();
       if (!updatedIssue.room) return;
       setIssues((prev) => {
         if (updatedIssue.status === "resolved") {
@@ -325,10 +376,15 @@ function Room3D({ adminView = false, onSummaryChange, overviewTitle }) {
     };
   }, [adminView, loadData]);
 
+  const scopedRooms = useMemo(() => {
+    if (buildingFilter === "all") return rooms;
+    return rooms.filter((r) => (r.buildingId || "main") === buildingFilter);
+  }, [rooms, buildingFilter]);
+
   const floorsAvailable = useMemo(() => {
-    const set = new Set(rooms.map((r) => Number(r.floor) || 1));
+    const set = new Set(scopedRooms.map((r) => Number(r.floor) || 1));
     return Array.from(set).sort((a, b) => a - b);
-  }, [rooms]);
+  }, [scopedRooms]);
 
   const activeRoom = useMemo(() => {
     if (roomId) {
@@ -345,8 +401,8 @@ function Room3D({ adminView = false, onSummaryChange, overviewTitle }) {
     if (roomId) {
       return activeRoom ? [{ room: activeRoom, position: [0, 0, 0] }] : [];
     }
-    return computeHotelLayout(rooms, floorFilter);
-  }, [adminView, roomId, activeRoom, rooms, floorFilter]);
+    return computeHotelLayout(rooms, floorFilter, buildingFilter);
+  }, [adminView, roomId, activeRoom, rooms, floorFilter, buildingFilter]);
 
   const openIssuesByRoom = useMemo(() => {
     const map = new Map();
@@ -411,7 +467,11 @@ function Room3D({ adminView = false, onSummaryChange, overviewTitle }) {
           ? prev.map((item) => (item._id === data._id ? data : item))
           : [data, ...prev];
       });
-      showSuccess(`Ticket raised on ${data.room?.name || "room"}.`);
+      showSuccess(
+        data.assignedToName
+          ? `Ticket raised on ${data.room?.name || "room"} · ${data.assignedToName} has been assigned to solve this issue.`
+          : `Ticket raised on ${data.room?.name || "room"}.`,
+      );
     } catch (err) {
       showError(getApiErrorMessage(err, "Could not report issue."));
     } finally {
@@ -527,8 +587,20 @@ function Room3D({ adminView = false, onSummaryChange, overviewTitle }) {
         </form>
       );
 
+  async function handleToggleLiveStaffSim() {
+    try {
+      const endpoint = liveStaffSim ? "/api/ai/positioning/live/stop" : "/api/ai/positioning/live/start";
+      const { data } = await api.post(endpoint);
+      setLiveStaffSim(Boolean(data?.running));
+      showSuccess(data?.running ? "Live staff movement started." : "Live staff movement paused.");
+    } catch (err) {
+      showError(getApiErrorMessage(err, "Could not toggle live staff simulation."));
+    }
+  }
+
   if (adminView) return <AdminMap facilityAlerts={facilityAlerts} overviewTitle={overviewTitle} dashboard={Boolean(onSummaryChange)}
     buildings={buildings} rooms={rooms} alerts={openIssuesByRoom} connected={isConnected}
+    staffPositions={staffPositions} liveStaffSim={liveStaffSim} onToggleLiveStaffSim={handleToggleLiveStaffSim}
     loading={loading} error={error} reload={() => loadData()}
     activeId={selectedRoomId} select={setSelectedRoomId}
     changeStatus={handleStatusChange} updating={updatingStatus}
@@ -562,6 +634,25 @@ function Room3D({ adminView = false, onSummaryChange, overviewTitle }) {
             {roomId ? activeRoom?.name || "3D Room" : "Hotel 3D Map"}
           </span>
 
+          {!roomId && buildings.length > 1 && (
+            <select
+              className="wall-type-select"
+              aria-label="Filter by building"
+              value={buildingFilter}
+              onChange={(e) => {
+                setBuildingFilter(e.target.value);
+                setFloorFilter("all");
+              }}
+            >
+              <option value="all">All Buildings ({buildings.length})</option>
+              {buildings.map((b) => (
+                <option key={b._id} value={b._id}>
+                  {b.name}
+                </option>
+              ))}
+            </select>
+          )}
+
           {!roomId && floorsAvailable.length > 0 && (
             <div className="unit-toggle" role="group" aria-label="Floor filter">
               <button
@@ -584,7 +675,7 @@ function Room3D({ adminView = false, onSummaryChange, overviewTitle }) {
             </div>
           )}
 
-          {rooms.length > 0 && (
+          {scopedRooms.length > 0 && (
             <select
               className="wall-type-select"
               aria-label="Select room view"
@@ -594,9 +685,10 @@ function Room3D({ adminView = false, onSummaryChange, overviewTitle }) {
                 navigate(nextId ? `/room-3d/${nextId}` : "/room-3d");
               }}
             >
-              <option value="">All Rooms ({rooms.length})</option>
-              {rooms.map((item) => (
+              <option value="">All Rooms ({scopedRooms.length})</option>
+              {scopedRooms.map((item) => (
                 <option key={item._id} value={item._id}>
+                  {buildings.length > 1 && buildings.find((b) => b._id === (item.buildingId || "main"))?.name + " · "}
                   {item.name} (Floor {item.floor})
                 </option>
               ))}
