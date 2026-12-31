@@ -117,6 +117,32 @@ export function preparePlan(room) {
   return withMarkedEnsuite(plan);
 }
 
+// The king-suite illustration places two planters at the glazing. Keep their
+// positions tied to the measured window so the 2D and 3D room views agree.
+export function roomPlanters(plan) {
+  if (plan.key !== "king" || !plan.hasEnsuite) return [];
+  const window = plan.edges
+    .filter(edge => edge.type === "window")
+    .sort((a, b) => b.length - a.length)[0];
+  if (!window || window.length < 2.2) return [];
+
+  const dx = plan.cx - window.x;
+  const dz = plan.cz - window.z;
+  const span = Math.hypot(dx, dz) || 1;
+  const inwardX = dx / span;
+  const inwardZ = dz / span;
+  const along = Math.max(0, window.length / 2 - 0.72);
+  const tangentX = Math.cos(window.angle);
+  const tangentZ = -Math.sin(window.angle);
+  return [-1, 1].map(side => ({
+    x: window.x + side * along * tangentX + inwardX * 0.62,
+    z: window.z + side * along * tangentZ + inwardZ * 0.62,
+  })).filter(point => plan.items.every(item => {
+    const clearance = item.type === "bed" ? 1.26 : 0.68;
+    return Math.hypot(point.x - item.x, point.z - item.z) > clearance;
+  }));
+}
+
 function withEnsuite(plan, region) {
   const { left, right, front, back, mirror = false, bathtub = true } = region;
   const width = right - left;

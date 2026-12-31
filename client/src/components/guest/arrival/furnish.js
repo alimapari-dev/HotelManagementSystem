@@ -3,6 +3,7 @@ import { greenery, weave } from "./studio.js";
 import * as T from "three";
 import { Reflector } from "three/examples/jsm/objects/Reflector.js";
 import { compactSuite, entryWardrobe } from "./compactSuite.js";
+import { roomPlanters } from "./plan.js";
 
 // The folds widen toward the hem. A single shared strip per curtain gives a
 // changing silhouette and real facing normals, even from an oblique view.
@@ -325,6 +326,9 @@ export function furnish(kit, plan, chair) {
     const seatX = L + (twin ? 1.12 : suite ? 3.37 : 3.84);
     armchair(g, chair, seatX, B + 0.93, twin ? 0.54 : -0.54);
     table(g, seatX - 0.85, B + 1.08, 0.56);
+    if (key === "king" && plan.hasEnsuite) {
+      roomPlanters(plan).forEach(({ x, z }, i) => greenery(g, x, 0, z, 1.22, i + 1));
+    }
     // Open pocket guide beside the vase, with a brass bookmark.
     const bookX = seatX - 0.85, bookZ = B + 1.226;
     box("coffee", bookX, 0.553, bookZ, 0.244, 0.014, 0.137, -0.18);

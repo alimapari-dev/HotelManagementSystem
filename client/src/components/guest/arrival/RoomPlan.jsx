@@ -2,6 +2,7 @@ import { ownerModelPalette as ice } from "../../ownerModelPalette.js";
 import { useLayoutEffect, useRef } from "react";
 import { RoomMarkers } from "./RoomMarkers.jsx";
 import { positionMarkers } from "./markerLayout.js";
+import { roomPlanters } from "./plan.js";
 import "./roomView.css";
 
 // Local coordinates are metres, with +Z pointing down the page. Beds and
@@ -83,6 +84,7 @@ function Details({ plan }) {
   const { key, left: l, back: b } = plan;
   const suite = key === "suite", twin = key === "twin", compact = key === "compact";
   const seat = l + (twin ? 1.12 : suite ? 3.37 : 3.84);
+  const planters = roomPlanters(plan);
   const bed = plan.items.find(a => a.type === "bed");
   if (!key || !bed) return null;
   const rug = compact ? [2.97,3.06,-1.22,-3.21] : [3.2,suite ? 3.3 : 3.6,l+(twin ? 3.55 : 1.85),b+(suite ? 2.05 : 2.35)];
@@ -120,6 +122,13 @@ function Details({ plan }) {
       </>}
       <Lounge x={seat} z={b+.93} rotation={twin ? -30 : 30}/>
       <TeaTable x={seat-.85} z={b+1.08}/>
+      {planters.map(({ x, z }, i) => <g key={i} transform={`translate(${x} ${z})`}>
+        {[0, 60, 120].map((angle, j) =>
+          <ellipse key={j} cy="-.12" rx=".13" ry=".34" transform={`rotate(${angle})`}
+            fill={j === i ? "#718755" : "#506b43"}/>)}
+        <circle r=".155" fill="#936a48"/>
+        <circle r=".115" fill="#566a49"/>
+      </g>)}
     </>}
     {plan.items.filter(item => item.type==="bed").map(({x,z,ry},i) =>
       <g key={i} transform={`translate(${x} ${z}) rotate(${-ry*180/Math.PI})`}>

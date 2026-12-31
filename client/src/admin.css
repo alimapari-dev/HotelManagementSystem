@@ -477,7 +477,7 @@ body:has(.hotel-map.expanded) { overflow: hidden; }
 @media (max-width: 1020px) {
   .portal-admin .ticket-table { padding: 0; }
   .portal-admin .ticket-table :is(table,tbody) { display: block; }
-  .portal-admin .ticket-table thead { position: absolute; left: 0; top: 0; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .portal-admin .ticket-table thead { position: absolute; display: block; left: 0; top: 0; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
   .portal-admin .ticket-table thead tr { display: block; width: 1px; height: 1px; overflow: hidden; }
   .portal-admin .ticket-table tbody tr {
     display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); padding: 16px; gap: 14px;
@@ -498,7 +498,11 @@ body:has(.hotel-map.expanded) { overflow: hidden; }
   .portal-admin .ticket-table td:last-child { grid-column: 1 / -1; }
   .portal-admin .ticket-table .row-actions button { flex: 1; min-height: 38px; }
   .portal-admin .ticket-filters { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); }
-  .portal-admin .ticket-filters :is(input,select) { max-width: 100%; }
+  .portal-admin .ticket-filters :is(input,select) { max-width: 100%; min-width: 0; }
+  .portal-admin .ticket-quick-filters { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 10px 12px; min-width: 0; max-width: 100%; }
+  .portal-admin .ticket-quick-filters label { white-space: normal; max-width: 100%; min-width: 0; }
+  .portal-admin .ticket-quick-filters label:has(input[type="month"]) { flex: 1 1 100%; }
+  .portal-admin .ticket-quick-filters input[type="month"] { width: 150px; max-width: 100%; }
   .portal-admin .clean-list-item { align-items: flex-start; flex-direction: column; overflow-wrap: anywhere; }
   .portal-admin .clean-list-item textarea { max-width: 100%; }
 }
@@ -636,7 +640,7 @@ body:has(.hotel-map.expanded) { overflow: hidden; }
   .portal-admin .hotel-map label:not(.form-field) select { appearance: base-select; }
   .portal-admin .hotel-map label:not(.form-field) select::picker-icon { display: none; }
   .portal-admin .admin-management select {
-    align-items: center; gap: 8px; text-overflow: ellipsis; white-space: nowrap;
+    align-items: center; gap: 8px; min-width: 0; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
   }
   .portal-admin .dispatch-select > button { display: contents; }
   .portal-admin .dispatch-select selectedcontent {
@@ -1052,8 +1056,8 @@ body:has(.hotel-map.expanded) { overflow: hidden; }
   .role-workspace .ticket-search > * { min-width: 0; max-width: 100%; width: 100%; }
   .role-workspace .ticket-search > input { grid-column: 1 / -1; }
   .role-workspace .ticket-search > select:last-child { grid-column: 1 / -1; }
-  .role-workspace .ticket-quick-filters { display: flex; flex-wrap: wrap; gap: 10px 12px; width: 100%; max-width: 100%; }
-  .role-workspace .ticket-quick-filters label { font-size: 12px; max-width: 100%; flex-wrap: wrap; min-width: 0; }
+  .role-workspace .ticket-quick-filters { display: flex; flex-wrap: wrap; gap: 10px 12px; width: 100%; max-width: 100%; overflow: hidden; }
+  .role-workspace .ticket-quick-filters label { font-size: 12px; max-width: 100%; flex-wrap: wrap; white-space: normal; min-width: 0; }
   .role-workspace .ticket-quick-filters label:has(input[type="month"]) { flex: 1 1 100%; }
   .role-workspace .ticket-quick-filters input[type="month"] { min-width: 0; max-width: 100%; width: 145px; }
   .role-workspace .ticket-quick-filters .btn-ghost-sm { min-height: 32px; }
