@@ -62,7 +62,7 @@ class Recovery extends Component {
 const _sunOutsideOffset = new T.Vector3(-116, 99, 59);
 const _sunInsideOffset = new T.Vector3(36, 57, -24);
 
-function Building({ motion, plan, view, number, active, pins, pinLayer, onReady }) {
+function Building({ motion, plan, view, number, active, pins, pinLayer, onReady, onSuiteReady }) {
   const images = useLoader(T.TextureLoader, urls);
   const maps = useMemo(() => Object.fromEntries(textures.map((id, i) => [id, images[i]])), [images]);
   const { scene: oasis } = useGLTF(models[0]);
@@ -71,6 +71,10 @@ function Building({ motion, plan, view, number, active, pins, pinLayer, onReady 
   const { invalidate, advance, gl, scene, camera, size, setDpr } = useThree();
   const timing = useRef({});
   const [suiteRequested, setSuiteRequested] = useState(() => !!plan && motion.p >= 0.61);
+  const handleSuiteReady = useMemo(() => () => {
+    invalidate();
+    onSuiteReady?.();
+  }, [invalidate, onSuiteReady]);
   useLayoutEffect(() => {
     const rail = gl.domElement.closest(".mh-stage").offsetLeft;
     const stats = timing.current;
@@ -222,9 +226,8 @@ function Building({ motion, plan, view, number, active, pins, pinLayer, onReady 
     if (scene.background?.isColor) {
       scene.background.setRGB(.79 - .782 * reveal, .76 - .738 * reveal, .68 - .643 * reveal);
     }
-    // Do not compete with the cloud pass for decode time or transfer a
-    // private room's shared furniture until the guest reaches the corridor.
-    if (plan && !suiteRequested && p >= 0.61) setSuiteRequested(true);
+    // Preload the suite early so it is already ready well before the lobby and door.
+    if (plan && !suiteRequested && p >= 0.12) setSuiteRequested(true);
     const dusk = 0.73 + 0.08 * ease(0.16, 0.36, p);
     world.dusk.value = dusk;
     // A first draw beneath the opaque sky compiles the reflected variants of
@@ -321,7 +324,9 @@ function Building({ motion, plan, view, number, active, pins, pinLayer, onReady 
     const close = plan?.key === "compact" ? ease(.888, .906, p) : 0;
     door.mesh.rotation.y = plan ? 1.53 * ease(0.823, 0.864, p) * (1 - close) : 0;
     if (preparing) return;
-    if (!stats.readyFrame) stats.readyFrame = requestAnimationFrame(() => onReady(true));
+    if (!stats.readyFrame) {
+      stats.readyFrame = requestAnimationFrame(() => onReady(true));
+    }
     const shadowStage =
       p < 0.34 ? "court" : p < 0.44 ? "canopy" :
       camera.position.y < (plan?.height || 3) - 0.22 ? "inside" : p < 0.976 ? "lift" : "cutaway";
@@ -419,7 +424,7 @@ function Building({ motion, plan, view, number, active, pins, pinLayer, onReady 
       ))}
       {plan && suiteRequested && (
         <Suspense fallback={null}>
-          <Suite maps={maps} plan={plan} view={view} motion={motion} active={active && pins} pinLayer={pinLayer} />
+          <Suite maps={maps} plan={plan} view={view} motion={motion} active={active && pins} pinLayer={pinLayer} onReady={handleSuiteReady} />
         </Suspense>
       )}
     </>

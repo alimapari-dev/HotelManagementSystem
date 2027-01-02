@@ -31,7 +31,13 @@ const SuperAdminPermissions = lazy(() => import("./pages/SuperAdminPermissions.j
 const SuperAdminRooms = lazy(() => import("./pages/SuperAdminRooms.jsx"));
 const SuperAdminSettings = lazy(() => import("./pages/SuperAdminSettings.jsx"));
 
-const GuestPanel = lazy(() => import("./components/guest/GuestPanel.jsx"));
+const loadGuestPanel = () => import("./components/guest/GuestPanel.jsx");
+const GuestPanel = lazy(loadGuestPanel);
+if (typeof window !== "undefined") {
+  const prefetchGuest = () => loadGuestPanel().catch(() => {});
+  if ("requestIdleCallback" in window) window.requestIdleCallback(prefetchGuest, { timeout: 1500 });
+  else setTimeout(prefetchGuest, 400);
+}
 const SuperAdminGuestMap = lazy(() => import("./pages/SuperAdminGuestMap.jsx"));
 
 function LegacyRoomLink({ editor }) {
@@ -64,8 +70,8 @@ createRoot(document.getElementById("root")).render(
               element={
                 <Suspense
                   fallback={
-                    <div className="room-3d-state" role="status">
-                      Opening the resort…
+                    <div className="mh-route-loading" role="status">
+                      <span>Opening your arrival…</span>
                     </div>
                   }
                 >

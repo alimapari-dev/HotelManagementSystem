@@ -66,9 +66,12 @@ export function useRoomSocket({
     const initialToken = readStoredAuth().token;
     const socket = io(serverUrl, {
       auth: { token: initialToken || "" },
+      transports: ["websocket", "polling"],
+      upgrade: true,
+      rememberUpgrade: true,
       reconnection: true,
-      reconnectionDelay: 1000,
-      reconnectionDelayMax: 4000,
+      reconnectionDelay: 250,
+      reconnectionDelayMax: 2000,
     });
     socketRef.current = socket;
 

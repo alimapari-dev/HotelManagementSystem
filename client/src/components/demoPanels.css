@@ -1,0 +1,335 @@
+.demo-panels-dialog {
+  --dp-paper: var(--surface);
+  --dp-field: var(--surface-2);
+  --dp-ink: var(--text);
+  --dp-muted: var(--muted);
+  --dp-edge: var(--line-strong, var(--line));
+  --dp-link: var(--link-ink, var(--accent));
+  --dp-hero: var(--hero, #185d95);
+  --dp-hero-deep: var(--hero-deep, #123752);
+  width: min(740px, 94vw);
+  max-height: 90dvh;
+  overflow-y: auto;
+  margin: auto;
+  padding: 18px 20px;
+  border: 1px solid var(--dp-edge);
+  border-radius: 20px;
+  background: var(--dp-paper);
+  color: var(--dp-ink);
+  font-family: "Manrope Variable", system-ui, sans-serif;
+  box-shadow: 0 24px 64px #06183b4a;
+  opacity: 0;
+  transition-property: opacity, transform, display, overlay;
+  transition-duration: 0.24s;
+  transition-timing-function: cubic-bezier(0.16, 1, 0.3, 1);
+  transition-behavior: allow-discrete;
+  @media (prefers-reduced-motion: no-preference) {
+    transform: translate3d(0, 12px, 0) scale(0.975);
+  }
+}
+.demo-panels-dialog,
+.demo-panels-dialog * {
+  box-sizing: border-box;
+}
+.demo-panels-dialog[open]:not([data-closing]) {
+  opacity: 1;
+  @starting-style {
+    opacity: 0;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    transform: translate3d(0, 0, 0) scale(1);
+    @starting-style {
+      transform: translate3d(0, 12px, 0) scale(0.975);
+    }
+  }
+}
+.demo-panels-dialog::backdrop {
+  background: #071b4000;
+  backdrop-filter: blur(0px);
+  transition-property: background-color, backdrop-filter, display, overlay;
+  transition-duration: 0.24s;
+  transition-timing-function: ease-out;
+  transition-behavior: allow-discrete;
+}
+.demo-panels-dialog[open]:not([data-closing])::backdrop {
+  background: #071b40a8;
+  backdrop-filter: blur(5px);
+  @starting-style {
+    background: #071b4000;
+    backdrop-filter: blur(0px);
+  }
+}
+.demo-panels-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 10px;
+}
+.demo-panels-kicker {
+  display: inline-block;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--dp-link);
+}
+.demo-panels-dialog .demo-panels-head h2 {
+  margin: 1px 0 2px;
+  font-family: "Manrope Variable", system-ui, sans-serif;
+  font-size: 20px;
+  font-weight: 800;
+  letter-spacing: -0.025em;
+  line-height: 1.2;
+  color: var(--dp-ink);
+}
+.demo-panels-dialog .demo-panels-head p {
+  margin: 0;
+  font-size: 12.5px;
+  line-height: 1.35;
+  color: var(--dp-muted);
+}
+.demo-panels-dialog .demo-panels-close {
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border: 0;
+  border-radius: 50%;
+  padding: 0;
+  background: transparent;
+  color: var(--dp-muted);
+  cursor: pointer;
+}
+.demo-panels-dialog .demo-panels-close:hover {
+  background: var(--dp-field);
+  color: var(--dp-ink);
+}
+.demo-panels-close svg {
+  width: 18px;
+  height: 18px;
+}
+.demo-panels-list {
+  display: grid;
+  gap: 8px;
+}
+.demo-panel-card {
+  display: grid;
+  gap: 6px;
+  padding: 9px 12px;
+  border-radius: 12px;
+  border: 1px solid var(--dp-edge);
+  background: color-mix(in srgb, var(--dp-field) 56%, var(--dp-paper));
+  transition: border-color 0.2s ease, transform 0.22s cubic-bezier(0.16, 1, 0.3, 1);
+}
+.demo-panel-card.is-current {
+  border: 1.5px solid var(--dp-link);
+  background: color-mix(in srgb, var(--accent-strong, var(--dp-hero)) 12%, var(--dp-paper));
+}
+.demo-panel-card:hover {
+  border-color: var(--dp-link);
+}
+.demo-panel-top {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+}
+.demo-panel-icon {
+  flex-shrink: 0;
+  width: 36px;
+  height: 36px;
+  display: grid;
+  place-items: center;
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--accent-strong, var(--dp-hero)) 18%, var(--dp-paper));
+  color: var(--dp-link);
+}
+.demo-panel-icon svg {
+  width: 18px;
+  height: 18px;
+}
+.demo-panel-title {
+  flex: 1;
+  min-width: 0;
+}
+.demo-panel-name {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 7px;
+}
+.demo-panel-num {
+  font-size: 11px;
+  font-weight: 800;
+  color: var(--dp-link);
+  font-variant-numeric: tabular-nums;
+}
+.demo-panels-dialog .demo-panel-name h3 {
+  margin: 0;
+  font-family: "Manrope Variable", system-ui, sans-serif;
+  font-size: 15px;
+  font-weight: 800;
+  line-height: 1.25;
+  color: var(--dp-ink);
+}
+.demo-panel-name em {
+  font-style: normal;
+  font-size: 10px;
+  font-weight: 800;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: var(--dp-hero);
+  color: #ffffff;
+}
+.demo-panel-title p {
+  margin: 2px 0 0;
+  font-size: 12px;
+  line-height: 1.35;
+  color: var(--dp-muted);
+}
+.demo-feature-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin-top: 4px;
+}
+.demo-panels-dialog .demo-feature-link {
+  min-height: 23px;
+  padding: 2px 8px;
+  border-radius: 6px;
+  border: 1px solid color-mix(in srgb, var(--dp-edge) 80%, transparent);
+  background: var(--dp-paper);
+  color: var(--dp-ink);
+  font: inherit;
+  font-size: 11px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: border-color 0.16s ease, color 0.16s ease, background 0.16s ease, transform 0.16s ease;
+}
+.demo-panels-dialog .demo-feature-link:hover:not(:disabled) {
+  border-color: var(--dp-link);
+  color: var(--dp-link);
+  background: color-mix(in srgb, var(--accent-strong, var(--dp-hero)) 10%, var(--dp-paper));
+  transform: translate3d(0, -1px, 0);
+}
+.demo-panels-dialog .demo-feature-link:disabled {
+  opacity: 0.6;
+  cursor: wait;
+}
+.demo-panels-dialog .demo-panel-go {
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 36px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 9px;
+  background: linear-gradient(135deg, var(--dp-hero), var(--dp-hero-deep));
+  color: #ffffff;
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 800;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: transform 0.2s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.2s ease;
+}
+.demo-panels-dialog .demo-panel-go:hover:not(:disabled) {
+  transform: translate3d(0, -1px, 0);
+  opacity: 0.94;
+}
+.demo-panels-dialog .demo-panel-go:disabled {
+  opacity: 0.6;
+  cursor: wait;
+}
+.demo-panels-dialog .demo-panel-go svg {
+  width: 14px;
+  height: 14px;
+  transition: transform 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+}
+.demo-panels-dialog .demo-panel-go:hover:not(:disabled) svg {
+  transform: translate3d(2px, 0, 0);
+}
+.demo-panel-opts {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px 10px;
+  padding-top: 6px;
+  border-top: 1px solid color-mix(in srgb, var(--dp-edge) 55%, transparent);
+}
+.demo-panel-opts small {
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--dp-muted);
+}
+.demo-chip-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.demo-panels-dialog .demo-chip-row button {
+  min-height: 28px;
+  padding: 3px 10px;
+  border-radius: 999px;
+  border: 1px solid var(--dp-edge);
+  background: var(--dp-paper);
+  color: var(--dp-ink);
+  font: inherit;
+  font-size: 11.5px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background 0.16s ease, border-color 0.16s ease, color 0.16s ease;
+}
+.demo-panels-dialog .demo-chip-row button:hover {
+  border-color: var(--dp-link);
+}
+.demo-panels-dialog .demo-chip-row button[aria-pressed="true"] {
+  border-color: var(--dp-link);
+  background: color-mix(in srgb, var(--accent-strong, var(--dp-hero)) 20%, var(--dp-paper));
+  color: var(--dp-link);
+}
+.demo-panels-dialog .demo-select-wrap {
+  flex: 1 1 150px;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  margin: 0;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--dp-muted);
+}
+.demo-panels-dialog .demo-select-wrap select {
+  flex: 1;
+  width: auto;
+  min-width: 0;
+  min-height: 32px;
+  padding: 4px 8px;
+  border-radius: 8px;
+  border: 1px solid var(--dp-edge);
+  background: var(--dp-paper);
+  color: var(--dp-ink);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 700;
+}
+@media (max-width: 540px) {
+  .demo-panels-dialog {
+    padding: 18px;
+  }
+  .demo-panel-top {
+    flex-wrap: wrap;
+  }
+  .demo-panel-go {
+    width: 100%;
+    justify-content: center;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .demo-panels-dialog,
+  .demo-panels-dialog::backdrop {
+    transition-duration: 0.12s;
+  }
+}

@@ -71,7 +71,13 @@ app.use((error, req, res, next) => {
 
 const httpServer = createServer(app);
 // Socket.IO and Express use the same port.
-const io = new Server(httpServer, { cors: { origin: allowedOrigins } });
+const io = new Server(httpServer, {
+  cors: { origin: allowedOrigins },
+  transports: ["websocket", "polling"],
+  perMessageDeflate: false,
+  pingInterval: 15000,
+  pingTimeout: 10000,
+});
 app.set("io", io);
 
 io.on("connection", (socket) => {
@@ -147,6 +153,8 @@ async function start() {
   // Start listening only after MongoDB is reachable.
   await mongoose.connect(process.env.MONGODB_URI, {
     serverSelectionTimeoutMS: 5000,
+    maxPoolSize: 20,
+    minPoolSize: 2,
   });
   await Promise.all([Stay.init(), User.init(), Issue.init(), BuffetMenu.init(), MealPreorder.init(), GuestNotificationRead.init(), GuestMap.init()]);
   await setupGuestRequestCatalog();

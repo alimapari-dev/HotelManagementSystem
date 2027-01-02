@@ -14,8 +14,8 @@ export function followScroll(position, target, elapsedMs) {
   // the remaining distance falls inside the wheel smoothing interval.
   // More time for the door swing and crane, where a small change of
   // progress moves nearby objects much farther across the screen.
-  const limit = 0.42 - 0.17 * flight - 0.245 * ease(0.8, 0.913, position);
-  const decay = -Math.expm1(-dt / (0.032 + 0.022 * flight));
+  const limit = 0.46 - 0.17 * flight - 0.245 * ease(0.8, 0.913, position);
+  const decay = -Math.expm1(-dt / (0.042 + 0.024 * flight));
   const step = limit * dt;
   if (!step) return position;
   return position + step * Math.tanh((gap * decay) / step);

@@ -24,7 +24,7 @@ export function warmScene(gl, camera, scene, root, mirror, done) {
   let frame, timer, started, offset = 0;
   function compile(meshes, start, reflection) {
     // A temporary list avoids reparenting any of the live scene objects.
-    batch.children = meshes.slice(start, start + 24);
+    batch.children = meshes.slice(start, start + 48);
     if (!reflection) return gl.compile(batch, camera, scene);
     const previous = gl.getRenderTarget();
     try {
@@ -65,7 +65,7 @@ export function warmScene(gl, camera, scene, root, mirror, done) {
         }
         gl.initTexture(next.value);
       }
-    } while (performance.now() - start < 4);
+    } while (performance.now() - start < 12);
     // Yield to input without waiting a whole display interval per upload.
     timer = setTimeout(step, 0);
   }

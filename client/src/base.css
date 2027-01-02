@@ -57,6 +57,41 @@ dd { margin: 0; color: #a7f3d0; }
   color: var(--text);
   box-sizing: border-box;
 }
+.mh-route-loading {
+  display: grid;
+  place-items: center;
+  position: fixed;
+  inset: 0;
+  background: linear-gradient(180deg, #b8ddfa 0%, #d4ecfb 62%, #e6f2f9 100%);
+  color: #102f48;
+  font: 600 13px/1.4 "Manrope Variable", system-ui, sans-serif;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+.mh-route-loading span {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 20px;
+  border-radius: 999px;
+  background: #ffffffbf;
+  border: 1px solid #102f4822;
+  box-shadow: 0 8px 26px #102f4818;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .mh-route-loading span::before {
+    content: "";
+    width: 14px;
+    height: 14px;
+    border-radius: 50%;
+    border: 2px solid #102f4830;
+    border-top-color: #102f48;
+    animation: mh-route-spin 0.8s linear infinite;
+  }
+  @keyframes mh-route-spin {
+    to { transform: rotate(360deg); }
+  }
+}
 
 .toast-container {
   position: fixed;

@@ -88,7 +88,7 @@ function Service({ page, data, initial }) {
 
 function Arrival({ page }) {
   const theme = useHotelTheme();
-  const { isGuestStay, token, logout } = useAuth();
+  const { isGuestStay, user, token, logout } = useAuth();
   const navigate = useNavigate(),
     location = useLocation();
   function signOut() {
@@ -108,8 +108,10 @@ function Arrival({ page }) {
   const [flat, setFlat] = useState(false);
   const [space, setSpace] = useState("suite");
   const [ready, setReady] = useState(false);
+  const [suiteReady, setSuiteReady] = useState(false);
   const [fallback, setFallback] = useState(false);
   const [freshArrival, setFreshArrival] = useState(() => location.state?.startArrival === true);
+  const [unlockedEntry, setUnlockedEntry] = useState(false);
   const restored = useRef(isGuestStay && !freshArrival);
   useEffect(() => {
     if (location.state?.startArrival) {
@@ -120,10 +122,10 @@ function Arrival({ page }) {
     const n = new URLSearchParams(location.search).get("room");
     return /^\d{1,6}$/.test(n) ? n : import.meta.env.VITE_ARRIVAL_DEMO === "true" ? "201" : "";
   });
-  const number = roomLabel(room?.name) || hint;
+  const number = roomLabel(room?.name || user?.roomName) || hint;
   const { surface, skyLayer, railProgress, guideProgress, distance, state, controls, ui } = useJourney(
     !!room,
-    restored.current && !!room,
+    restored.current,
     ready || fallback,
     freshArrival,
   );
@@ -152,19 +154,28 @@ function Arrival({ page }) {
     setFlat(usePlan);
     if (!ui.inRoom) go(1, usePlan ? 0 : undefined);
   }
+  useEffect(() => {
+    if (!unlockedEntry || !room) return;
+    setUnlockedEntry(false);
+    controls.current.go(1, controls.current.reduced ? 0 : 1.15);
+  }, [unlockedEntry, room, controls]);
   const door = ui.atDoor && !room;
   const showServices = room && (ui.inRoom || serviceOpen);
   const rail = !ui.showSky || menu || serviceOpen;
   const busy = isGuestStay && !room;
+  const directWait = !ui.showSky && !door && !fallback && !floorPlan && (busy || !ready || (ui.inRoom && !!plan && !suiteReady));
   const report = useCallback((amenity, fixture) => navigate("/guest/report-issue", {
     state: { amenity, ...(fixture && { category: "Water · " + fixture }) },
   }), [navigate]);
   const handleFallback = useCallback(() => setFallback(true), []);
+  const handleSuiteReady = useCallback(() => setSuiteReady(true), []);
   const dialog = useRef(null);
   useEffect(() => {
     if (!isGuestStay) {
       restored.current = false;
       setFreshArrival(false);
+      setUnlockedEntry(false);
+      setSuiteReady(false);
       publish(null);
     }
   }, [isGuestStay]);
@@ -188,7 +199,10 @@ function Arrival({ page }) {
       <div
         ref={surface} data-theme={theme} data-admin-theme={hotelPalette(theme)}
         className={
-          "mh hotel-ui" + (ui.inRoom ? " mh-inside" : "") + (menu ? " mh-menu-open" : "") + (door ? " mh-door" : "")
+          "mh hotel-ui" +
+          (ui.inRoom ? " mh-inside" : "") +
+          (menu ? " mh-menu-open" : "") +
+          (door ? " mh-door" : "")
         }
       >
         {isGuestStay && token && <StayFeed key={token} publish={publish} session={token} />}
@@ -205,15 +219,18 @@ function Arrival({ page }) {
                 pins={pins}
                 report={report}
                 onReady={setReady}
+                onSuiteReady={handleSuiteReady}
                 onFallback={handleFallback}
               />
             </Suspense>
           )}
-          {!ready && !floorPlan && !fallback && !ui.showSky && !door && !busy && (
-            <div className="mh-loading" role="status">
-              Preparing the 3D view…
-            </div>
-          )}
+          <div className={"mh-stage-veil" + (directWait ? "" : " is-clear")} aria-hidden={!directWait || undefined}>
+            {directWait && !data?.errors?.home && (
+              <div className="mh-loading-pill" role="status">
+                {busy ? (restored.current ? "Opening your room…" : "Verifying your stay…") : "Preparing the 3D view…"}
+              </div>
+            )}
+          </div>
           {floorPlan ? (
             <RoomPlan plan={view} report={report} pins={pins} />
           ) : (
@@ -222,7 +239,9 @@ function Arrival({ page }) {
                 <HotelBrand />
                 <h2>{room ? room.name : chapter[1]}</h2>
                 <p>3D view unavailable on this device.</p>
-                {!room && !door && <button onClick={() => go(DOOR, 0)}>Continue to door</button>}
+                {!room && !door && (
+                  <button onClick={() => go(DOOR, 0)}>Continue to door</button>
+                )}
               </div>
             )
           )}
@@ -295,16 +314,20 @@ function Arrival({ page }) {
               </Link>
             </div>
           )}
-          {door && !busy && <DoorLogin number={hint} />}
-          {busy && (
+          {door && !busy && (
+            <DoorLogin
+              number={hint}
+              onUnlocked={() => {
+                restored.current = true;
+                setUnlockedEntry(true);
+              }}
+            />
+          )}
+          {busy && data?.errors?.home && (
             <div className="mh-busy" role="status">
-              {data?.errors?.home || "Verifying your stay…"}
-              {data?.errors?.home && (
-                <>
-                  <button onClick={data.sync}>Retry</button>
-                  <button onClick={signOut}>Sign out</button>
-                </>
-              )}
+              {data.errors.home}
+              <button onClick={data.sync}>Retry</button>
+              <button onClick={signOut}>Sign out</button>
             </div>
           )}
           {room && (data.offline || data.errors.home || data.errors.food || data.isReconnecting) && (
@@ -323,11 +346,7 @@ function Arrival({ page }) {
                 onClick={() => go(chapters[Math.min(chapters.length - 1, ui.chapter + 1)][0])}
               >
                 <ArrowDown size={17} strokeWidth={1.5} />
-                {ui.unlocked
-                  ? "Scroll to open"
-                  : ui.chapter >= 6
-                    ? "Scroll to reveal your room"
-                    : "Scroll to walk"}
+                {ui.unlocked ? "Scroll to open" : ui.chapter >= 6 ? "Scroll to reveal your room" : "Scroll to walk"}
               </button>
               <div className="mh-meter" aria-hidden="true">
                 <span ref={guideProgress} style={{ transform: "scaleX(" + state.current.p + ")" }} />
@@ -398,7 +417,9 @@ function Arrival({ page }) {
                 </button>
               </>
             ) : (
-              <button onClick={() => go(door ? 0 : room ? 1 : DOOR, door ? undefined : 0.7)}>
+              <button
+                onClick={() => go(door ? 0 : room ? 1 : DOOR, door ? undefined : 0.85)}
+              >
                 <KeyRound />
                 {door ? "Start again" : room ? "My room" : "Go to door"}
               </button>
@@ -412,7 +433,7 @@ function Arrival({ page }) {
             poster={!ready || fallback}
             hidden={ui.skyPassed}
             number={number}
-            onDoor={() => go(room ? 1 : DOOR, 0.72)}
+            onDoor={() => go(room ? 1 : DOOR, 0.85)}
             onScroll={() => go(SKY_END, 5.6)}
           />
         )}

@@ -94,10 +94,9 @@ export function useStay() {
     function visible() {
       if (!document.hidden) sync();
     }
-    // Normally take the first snapshot just after joining the stay channel.
-    // If the socket stalls, allow REST alone to unlock the room. A late
-    // session:ready must still resync to cover events before subscription.
-    session.current.bootstrap = setTimeout(sync, 150);
+    // Start fetching immediately so returning and arriving guests resolve their room without an artificial stall.
+    // A late session:ready event still resyncs to cover events before subscription.
+    sync();
     const id = setInterval(visible, 30000);
     window.addEventListener("online", online);
     window.addEventListener("offline", lost);

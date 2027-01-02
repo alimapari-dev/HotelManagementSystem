@@ -64,6 +64,13 @@ export function roadPaint(ctx, w, h) {
     ctx.restore();
     ctx.fillStyle = "#dfd8c399";
     ctx.fillRect(s * 6 - .054, -104, .108, 208);
+    // Subtle curbstone edge bevel and joint ticks for sharper foreground framing.
+    ctx.fillStyle = "#cfc6b444";
+    ctx.fillRect(s * 6.46 - .06, -104, .12, 208);
+    ctx.fillStyle = "#1f1a2438";
+    for (let v = -102; v < 104; v += 3.2) {
+      ctx.fillRect(s * 6.32 - .12, v, .24, .035);
+    }
     for (let v = -103; v < 103; v += 9.5) {
       const u = 6.3 * s - .175;
       ctx.fillStyle = "#262324";

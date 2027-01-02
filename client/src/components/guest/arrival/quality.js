@@ -8,12 +8,12 @@ export function renderBudget(width, height, native, compact, maxSize) {
     scale(compact ? 3200000 : 7680 * 4320),
     Math.min(2.25, Math.max(native, Math.min(1.5, scale(3300000)))),
   );
-  const moving = Math.min(still, Math.max(native, 1), scale(compact ? 830000 : 1660000));
+  const moving = Math.min(still, Math.max(native, 1), scale(compact ? 750000 : 1480000));
   return [
     still,
     moving,
-    Math.min(moving * 0.85, scale(compact ? 560000 : 1180000)),
-    Math.min(moving * 0.68, scale(compact ? 360000 : 720000)),
+    Math.min(moving * 0.85, scale(compact ? 520000 : 1080000)),
+    Math.min(moving * 0.68, scale(compact ? 340000 : 680000)),
   ];
 }
 
@@ -42,7 +42,7 @@ export function sampleBudget(state, elapsed, interval) {
     state.pressure = 0;
   } else if (state.pressure >= 8 && state.level === 3) {
     state.constrained = true;
-  } else if (state.steady >= 100 && state.steady * (interval || 1000 / 60) >= 800 && state.level > 1) {
+  } else if (state.steady >= 75 && state.steady * (interval || 1000 / 60) >= 650 && state.level > 1) {
     state.constrained = false;
     state.level--;
     state.steady = 0;

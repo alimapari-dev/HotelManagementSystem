@@ -23,8 +23,9 @@ const height = {
   "WiFi router": 0.94,
 };
 
-export default function Suite({ plan, view, maps, motion, active, pinLayer }) {
+export default function Suite({ plan, view, maps, motion, active, pinLayer, onReady }) {
   const { gl, scene, camera, invalidate } = useThree();
+  const reportedReady = useRef(false);
   useLayoutEffect(() => { invalidate(); }, [active, invalidate, view]);
   const { scene: chair } = useGLTF("/assets/arrival/packed/salon.glb");
   const city = useLoader(TextureLoader, "/assets/arrival/city.webp");
@@ -59,6 +60,10 @@ export default function Suite({ plan, view, maps, motion, active, pinLayer }) {
   useFrame(({ camera, size }) => {
     room.current.visible = motion.p >= 0.818;
     if (!room.current.visible) return;
+    if (!reportedReady.current && onReady) {
+      reportedReady.current = true;
+      requestAnimationFrame(() => onReady());
+    }
     if (active && pinLayer.current) {
       camera.updateMatrixWorld();
       for (let i = 0; i < projected.length; i++) {

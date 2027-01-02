@@ -6,7 +6,7 @@ export default function Sky({ number, onDoor, onScroll, hidden, poster, layer, p
   const { title, drift } = skyAt(progress);
   return (
     <div className="mh-sky" aria-hidden={hidden} inert={hidden || undefined}>
-      {poster && <div className="mh-heaven" />}
+      <div className={"mh-heaven" + (poster ? "" : " is-clear")} aria-hidden="true" />
       <div ref={layer} className="mh-sky-type" style={{ opacity: title, "--drift": drift }}>
         <div className="mh-sign">
           <HotelBrand />

@@ -37,6 +37,8 @@ export function porteCochere(g, lantern, owned) {
       box("slate", x, 0.12, 1.18, 1.24, 0.24, 1.48);
       for (let j = 1; j < 7; j++) box("stoneBand", x, 0.86 * j, 1.18, 1.19, 0.026, 1.43);
       // Raking blades rise away from the piers, never down to the paving.
+      box("bronze", x, 0.255, 1.18, 1.255, 0.032, 1.495);
+      box("bronze", x, 6.22, 1.18, 1.255, 0.042, 1.495);
       for (const offset of [-0.27, 0.27]) {
         box("alloy", x + offset, 4.17, 3.12, 0.27, 5.04, 0.52, 0, 0.66);
         box("bronze", x + offset, 4.11, 3.37, 0.18, 4.87, 0.049, 0, 0.66);
@@ -217,6 +219,14 @@ export function approachGarden(g) {
       }
       cyl("lamp", s * 5.51, 0.62, z + 0.36, 0.22, 0.043, 0.22);
       panel("poolLight", s * 5.68, 1.19, z + 0.52, 1.85, 2.91);
+      // Low bronze arrival bollards between tree boxes along the drop-off curb.
+      if (j < 5) {
+        const bz = z + 2.58;
+        cyl("darkBronze", s * 4.22, 0.32, bz, 0.075, 0.64, 0.075);
+        cyl("lamp", s * 4.22, 0.60, bz, 0.082, 0.055, 0.082);
+        cyl("bronze", s * 4.22, 0.645, bz, 0.092, 0.025, 0.092);
+        panel("poolLight", s * 4.22, 0.022, bz, 1.35, 1.35, 0, -Math.PI / 2);
+      }
       foot(x, z, 5, 6);
     }
   }

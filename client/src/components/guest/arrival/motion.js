@@ -8,12 +8,15 @@ export function useJourney(privateReady, restored, prepared, freshArrival = fals
   const guideProgress = useRef(null);
   // Keep the threshold at the same scroll position through login and toolbar resizes.
   const [travel] = useState(() => Math.round(Math.max(650, Math.min(1100, window.innerHeight)) * 12));
-  const state = useRef({ p: restored && !freshArrival ? 1 : 0, orbit: 0, tilt: 0 });
+  const startInside = restored && !freshArrival;
+  const state = useRef({ p: startInside ? 1 : 0, orbit: 0, tilt: 0 });
+  const live = useRef({ privateReady, restored, freshArrival });
+  live.current = { privateReady, restored, freshArrival };
   const [ui, setUi] = useState({
-    chapter: restored && !freshArrival ? chapters.length - 1 : 0,
+    chapter: startInside ? chapters.length - 1 : 0,
     atDoor: false,
-    inRoom: restored && !freshArrival,
-    showSky: freshArrival || !restored,
+    inRoom: privateReady && startInside,
+    showSky: !startInside,
   });
   const controls = useRef({});
   useLayoutEffect(() => {
@@ -45,8 +48,8 @@ export function useJourney(privateReady, restored, prepared, freshArrival = fals
     const root = surface.current;
     const scroll = document.scrollingElement;
     const motion = state.current;
-    const end = privateReady ? 1 : DOOR;
-    const distance = Math.round(end * travel);
+    const currentEnd = () => (live.current.privateReady || (live.current.restored && !live.current.freshArrival) ? 1 : DOOR);
+    const currentDistance = () => Math.round(currentEnd() * travel);
     const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
     motion.reduced = reduced;
     let lastUi = -1, navigation = null, frame = 0, lastTime = null;
@@ -54,6 +57,7 @@ export function useJourney(privateReady, restored, prepared, freshArrival = fals
 
     function paint(p, draw = false) {
       motion.p = p;
+      const isPrivateReady = live.current.privateReady;
       if (p < 0.936) motion.orbit = motion.tilt = motion.orbitGoal = motion.tiltGoal = 0;
       if (p < SKY_END || motion.wasSky !== false) {
         const { title, drift, rail } = skyAt(p);
@@ -72,10 +76,10 @@ export function useJourney(privateReady, restored, prepared, freshArrival = fals
       if (railProgress.current) railProgress.current.style.transform = "scaleY(" + p + ")";
       if (guideProgress.current) guideProgress.current.style.transform = "scaleX(" + p + ")";
       const chapter = chapters.findLastIndex(([t]) => p >= t - 0.022);
-      const atDoor = !privateReady && p === DOOR;
-      const inRoom = privateReady && p === 1;
+      const atDoor = !isPrivateReady && p === DOOR;
+      const inRoom = isPrivateReady && p === 1;
       const showSky = p < SKY_END;
-      const unlocked = privateReady && p >= DOOR - 0.002 && p < 0.856;
+      const unlocked = isPrivateReady && p >= DOOR - 0.002 && p < 0.856;
       const skyPassed = p >= TITLE_END;
       const key = chapter + 8 * atDoor + 16 * inRoom + 32 * showSky + 64 * unlocked + 128 * skyPassed;
       if (lastUi !== key) {
@@ -101,17 +105,15 @@ export function useJourney(privateReady, restored, prepared, freshArrival = fals
         target = progress(y);
         if (u === 1) navigation = null;
       }
-      // Allow a short, responsive push into the cloud poster during startup.
-      // Stay above the first opening until WebGL has submitted its first draw.
-      const goal = !motion.prepared && motion.p < 0.032 && !reduced ? Math.min(target, 0.023) : target;
-      const next = scrollPose(motion.p, goal, elapsed);
+      // Let the user scroll freely right away without waiting for background warmup.
+      const next = scrollPose(motion.p, target, elapsed);
       if (next !== motion.p) paint(next, true);
-      motion.scrolling = !!navigation || next !== goal;
+      motion.scrolling = !!navigation || next !== target;
       if (motion.scrolling) frame = requestAnimationFrame(tick);
     }
     function progress(y) {
       // Scroll positions can be fractional on zoomed or high-density displays.
-      if (y >= distance - 1) return end;
+      if (y >= currentDistance() - 1) return currentEnd();
       return Math.max(0, y / travel);
     }
     function track() {
@@ -134,13 +136,14 @@ export function useJourney(privateReady, restored, prepared, freshArrival = fals
       navigation = null;
     }
     function go(requested, duration) {
-      const goal = Math.max(0, Math.min(requested, end));
+      const goal = Math.max(0, Math.min(requested, currentEnd()));
       const to = goal === SKY_END ? Math.ceil(goal * travel) : Math.round(goal * travel);
       if (reduced || duration === 0 || (!motion.prepared && goal >= DOOR)) {
         stop();
         cancelAnimationFrame(frame);
         frame = 0;
         motion.scrolling = false;
+        target = goal;
         scroll.scrollTop = to;
         paint(goal);
         return;
@@ -151,8 +154,31 @@ export function useJourney(privateReady, restored, prepared, freshArrival = fals
       };
       track();
     }
-    controls.current = { go, reduced, resume: track };
-    go(freshArrival && !reduced ? 0 : privateReady ? (restored || reduced ? 1 : DOOR) : reduced ? DOOR : 0, 0);
+    controls.current = {
+      go,
+      reduced,
+      resume: track,
+      syncState: () => {
+        const { privateReady: readyNow, restored: restoredNow, freshArrival: freshNow } = live.current;
+        if (!readyNow && !restoredNow && !freshNow && motion.p > DOOR) {
+          go(DOOR, 0);
+          return;
+        }
+        paint(motion.p);
+      },
+    };
+    go(
+      freshArrival && !reduced
+        ? 0
+        : startInside
+          ? 1
+          : privateReady
+            ? (restored || reduced ? 1 : DOOR)
+            : reduced
+              ? DOOR
+              : 0,
+      0,
+    );
     window.addEventListener("scroll", track, { passive: true });
     const interruptions = ["wheel", "touchstart", "keydown", "pointerdown"];
     for (const type of interruptions) window.addEventListener(type, stop, { passive: true, capture: true });
@@ -162,7 +188,10 @@ export function useJourney(privateReady, restored, prepared, freshArrival = fals
       motion.scrolling = false;
       for (const type of interruptions) window.removeEventListener(type, stop, true);
     };
-  }, [privateReady, restored, freshArrival, travel]);
+  }, [travel]);
+  useLayoutEffect(() => {
+    controls.current.syncState?.();
+  }, [privateReady, restored, freshArrival]);
   return { surface, skyLayer, railProgress, guideProgress,
-    distance: Math.round(travel * (privateReady ? 1 : DOOR)), state, ui, controls };
+    distance: Math.round(travel * (privateReady || startInside ? 1 : DOOR)), state, ui, controls };
 }
