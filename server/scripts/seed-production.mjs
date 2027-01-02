@@ -1,15 +1,62 @@
 import { execFile } from "node:child_process";
 import { randomBytes } from "node:crypto";
+import fs from "node:fs";
+import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { promisify } from "node:util";
+import mongoose from "mongoose";
 
 const execFileAsync = promisify(execFile);
 const serverRoot = fileURLToPath(new URL("../", import.meta.url));
 
+function loadEnvFile(filePath) {
+  const loaded = {};
+  const raw = fs.readFileSync(filePath, "utf8");
+  for (const line of raw.split(/\r?\n/)) {
+    const trimmed = line.trim();
+    if (!trimmed || trimmed.startsWith("#")) continue;
+    const eq = trimmed.indexOf("=");
+    if (eq <= 0) continue;
+    const key = trimmed.slice(0, eq).trim();
+    let val = trimmed.slice(eq + 1).trim();
+    if ((val.startsWith('"') && val.endsWith('"')) || (val.startsWith("'") && val.endsWith("'"))) {
+      val = val.slice(1, -1);
+    }
+    loaded[key] = val;
+  }
+  return loaded;
+}
+
+function sanitizeMongoUri(uri) {
+  try {
+    const u = new URL(uri);
+    const db = u.pathname?.replace(/^\/+/, "") || "(default)";
+    return `${u.protocol}//${u.host}/${db}`;
+  } catch {
+    return "(configured MONGODB_URI)";
+  }
+}
+
+let envSource = "shell / container environment";
 if (!process.env.MONGODB_URI?.trim()) {
-  console.error("Set MONGODB_URI in the environment or server/.env before running production seed.");
+  const prodEnvPath = path.join(serverRoot, ".env.production");
+  const devEnvPath = path.join(serverRoot, ".env");
+  const chosenPath = fs.existsSync(prodEnvPath) ? prodEnvPath : fs.existsSync(devEnvPath) ? devEnvPath : null;
+  if (chosenPath) {
+    envSource = path.basename(chosenPath);
+    const parsed = loadEnvFile(chosenPath);
+    for (const [k, v] of Object.entries(parsed)) {
+      if (!process.env[k]?.trim() && v) process.env[k] = v;
+    }
+  }
+}
+
+if (!process.env.MONGODB_URI?.trim()) {
+  console.error("Set MONGODB_URI in the environment, server/.env.production, or server/.env before running production seed.");
   process.exit(1);
 }
+
+console.log(`Target MongoDB (${envSource}): ${sanitizeMongoUri(process.env.MONGODB_URI)}`);
 
 const seedEnv = {
   ...process.env,
@@ -30,4 +77,23 @@ async function runStage(scriptPath, label) {
 
 await runStage("src/seed.js", "base staff, catalog, and menus seed");
 await runStage("src/seedDemoHotel.js", "multi-building 5F/5F/3F showcase and operational demo seed");
+
+await mongoose.connect(process.env.MONGODB_URI, { serverSelectionTimeoutMS: 5000 });
+try {
+  const db = mongoose.connection.db;
+  const buildings = await db.collection("buildings").find({}).sort({ createdAt: 1 }).toArray();
+  const rooms = await db.collection("rooms").find({ archived: { $ne: true } }).project({ buildingId: 1, floor: 1, kind: 1 }).toArray();
+  const issuesCount = await db.collection("issues").countDocuments();
+
+  console.log(`\nVerified target DB buildings (${buildings.length}):`);
+  for (const b of buildings) {
+    const bRooms = rooms.filter((r) => (r.buildingId || "main") === b._id);
+    const floors = new Set(bRooms.map((r) => r.floor)).size;
+    const guestRooms = bRooms.filter((r) => r.kind !== "corridor").length;
+    console.log(` - [${b._id}] ${b.name}: ${floors} floors, ${guestRooms} rooms`);
+  }
+  console.log(`Total active issues in DB: ${issuesCount}`);
+} finally {
+  await mongoose.disconnect();
+}
 console.log("\nProduction seed completed successfully.");

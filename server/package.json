@@ -15,7 +15,7 @@
     "start": "node --env-file=.env src/index.js",
     "seed": "node --env-file=.env src/seed.js",
     "seed:demo": "node --env-file=.env src/seedDemoHotel.js",
-    "seed:prod": "node --env-file-if-exists=.env scripts/seed-production.mjs",
+    "seed:prod": "node scripts/seed-production.mjs",
     "setup:guest": "node --env-file-if-exists=.env src/setupGuest.js",
     "test": "node --test tests/*.test.js"
   },
