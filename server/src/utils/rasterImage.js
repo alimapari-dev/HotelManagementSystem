@@ -1,8 +1,16 @@
-import sharp from "sharp";
+let _sharp;
+
+export async function loadSharp() {
+  if (!_sharp) {
+    ({ default: _sharp } = await import("sharp"));
+  }
+  return _sharp;
+}
 
 export const RASTER_TYPES = new Set(["jpeg", "png", "webp"]);
 
 export async function normalizeRaster(buffer, { panorama = false, maxWidth = 2400 } = {}) {
+  const sharp = await loadSharp();
   const image = sharp(buffer, { limitInputPixels: 40_000_000, failOn: "error" });
   const metadata = await image.metadata();
   if (!RASTER_TYPES.has(metadata.format) || (metadata.pages || 1) !== 1) {

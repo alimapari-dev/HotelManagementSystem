@@ -1,8 +1,7 @@
-import sharp from "sharp";
 import { GuestMap, GuestMedia } from "../models/GuestMap.js";
 import FloorPlanLayout from "../models/FloorPlanLayout.js";
 import Room from "../models/Room.js";
-import { normalizeRaster } from "../utils/rasterImage.js";
+import { loadSharp, normalizeRaster } from "../utils/rasterImage.js";
 
 const isId = (value) => typeof value === "string" && /^[0-9a-f]{24}$/i.test(value);
 const coordinate = (value) => typeof value === "number" && Number.isFinite(value) && value >= 0 && value <= 1;
@@ -204,6 +203,7 @@ export async function uploadMapMedia(req, res) {
   let data, aspectRatio;
   try {
     data = await normalizeRaster(req.file.buffer, { panorama: kind === "panorama", maxWidth: kind === "panorama" ? 4096 : 2400 });
+    const sharp = await loadSharp();
     const { width, height } = await sharp(data).metadata();
     aspectRatio = width / height;
     if (kind === "diagram" && (aspectRatio < 0.1 || aspectRatio > 10)) {

@@ -1,7 +1,7 @@
 import { existsSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import sharp from "sharp";
+import { loadSharp } from "../utils/rasterImage.js";
 import {
   autoFurnishRoomPolygon,
   classifyFloorWalls,
@@ -663,6 +663,7 @@ async function runRegionOcr(worker, grayBuffer, regionMask, polyPx, width, heigh
 
   for (const pass of passes) {
     try {
+      const sharp = await loadSharp();
       const cropPng = await sharp(maskedCrop, {
         raw: { width: cropW, height: cropH, channels: 1 },
       })
@@ -793,6 +794,7 @@ export async function analyzeFloorplanImage(
     autoFurnish = true,
   } = {},
 ) {
+  const sharp = await loadSharp();
   const input = sharp(imageBuffer, { limitInputPixels: 40000000 });
   const metadata = await input.metadata();
   if (!["jpeg", "png", "webp"].includes(metadata.format)) throw Error("Use a PNG, JPEG, or WebP image.");
@@ -1162,6 +1164,7 @@ export async function analyzeFloorplanImage(
 }
 
 export async function generateSampleFloorplanPngs() {
+  const sharp = await loadSharp();
   // Floor 1 includes a blank utility room for the owner to review.
   const floor1Svg = `<svg xmlns="http://www.w3.org/2000/svg" width="880" height="560">
     <rect width="880" height="560" fill="white"/>
