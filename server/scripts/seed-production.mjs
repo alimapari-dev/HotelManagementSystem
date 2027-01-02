@@ -8,7 +8,9 @@ import mongoose from "mongoose";
 
 const execFileAsync = promisify(execFile);
 const serverRoot = fileURLToPath(new URL("../", import.meta.url));
-const resetMode = process.argv.includes("--reset") || process.argv.includes("--clean");
+// Always cleanly replace operational & layout data by default so prod matches local with zero merged old buildings.
+const mergeMode = process.argv.includes("--merge");
+const resetMode = !mergeMode || process.argv.includes("--reset") || process.argv.includes("--clean");
 
 function loadEnvFile(filePath) {
   const loaded = {};
@@ -77,7 +79,7 @@ async function runStage(scriptPath, label) {
 }
 
 if (resetMode) {
-  console.log("\n==> Cleaning previously merged buildings, rooms, stays, menus, preorders, and issues (--reset)...");
+  console.log("\n==> Replacing previous buildings, rooms, stays, menus, preorders, and issues (clean no-merge mode)...");
   await mongoose.connect(process.env.MONGODB_URI, { serverSelectionTimeoutMS: 5000 });
   try {
     const db = mongoose.connection.db;
