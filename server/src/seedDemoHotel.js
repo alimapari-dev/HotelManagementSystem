@@ -1163,8 +1163,12 @@ const invokedDirectly =
   import.meta.url === `file:///${(process.argv[1] || "").replaceAll("\\", "/")}`;
 
 if (invokedDirectly) {
-  if (process.env.NODE_ENV === "production") throw new Error("Demo data is only available outside production.");
-  if (!process.env.MONGODB_URI) throw new Error("Set MONGODB_URI in server/.env.");
+  const allowProd =
+    process.argv.includes("--allow-production") || process.env.ALLOW_PRODUCTION_SEED === "true";
+  if (process.env.NODE_ENV === "production" && !allowProd) {
+    throw new Error("Demo data is only available outside production.");
+  }
+  if (!process.env.MONGODB_URI) throw new Error("Set MONGODB_URI in environment or server/.env.");
   await mongoose.connect(process.env.MONGODB_URI, { serverSelectionTimeoutMS: 5000 });
   try {
     const summary = await runDemoHotelSeed({ includeOperationalData: true, resetShowcase: true });

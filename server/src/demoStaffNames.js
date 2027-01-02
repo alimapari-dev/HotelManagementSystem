@@ -5,7 +5,11 @@ import Issue from "./models/Issue.js";
 import User from "./models/User.js";
 
 export async function renameDemoStaff() {
-  if (process.env.NODE_ENV === "production") throw new Error("Demo data is only available outside production.");
+  const allowProd =
+    process.argv.includes("--allow-production") || process.env.ALLOW_PRODUCTION_SEED === "true";
+  if (process.env.NODE_ENV === "production" && !allowProd) {
+    throw new Error("Demo data is only available outside production.");
+  }
   let renamed = 0;
   for (const { members } of demoTeams) {
     for (const { email, role, name } of members) {
