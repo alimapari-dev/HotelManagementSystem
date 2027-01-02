@@ -8,6 +8,7 @@ import mongoose from "mongoose";
 
 const execFileAsync = promisify(execFile);
 const serverRoot = fileURLToPath(new URL("../", import.meta.url));
+const resetMode = process.argv.includes("--reset") || process.argv.includes("--clean");
 
 function loadEnvFile(filePath) {
   const loaded = {};
@@ -75,6 +76,38 @@ async function runStage(scriptPath, label) {
   if (stderr) process.stderr.write(stderr);
 }
 
+if (resetMode) {
+  console.log("\n==> Cleaning previously merged buildings, rooms, stays, menus, preorders, and issues (--reset)...");
+  await mongoose.connect(process.env.MONGODB_URI, { serverSelectionTimeoutMS: 5000 });
+  try {
+    const db = mongoose.connection.db;
+    const collectionsToClear = [
+      "buildings",
+      "rooms",
+      "floorplanlayouts",
+      "guestmaps",
+      "guestmedias",
+      "stays",
+      "issues",
+      "ownercomplaints",
+      "operationsactivities",
+      "mealpreorders",
+      "buffetmenus",
+      "guestnotificationreads",
+      "auditlogs",
+    ];
+    for (const name of collectionsToClear) {
+      const exists = await db.listCollections({ name }).toArray();
+      if (exists.length) {
+        const res = await db.collection(name).deleteMany({});
+        if (res.deletedCount > 0) console.log(` - cleared ${name}: ${res.deletedCount}`);
+      }
+    }
+  } finally {
+    await mongoose.disconnect();
+  }
+}
+
 await runStage("src/seed.js", "base staff, catalog, and menus seed");
 await runStage("src/seedDemoHotel.js", "multi-building 5F/5F/3F showcase and operational demo seed");
 
@@ -83,16 +116,18 @@ try {
   const db = mongoose.connection.db;
   const buildings = await db.collection("buildings").find({}).sort({ createdAt: 1 }).toArray();
   const rooms = await db.collection("rooms").find({ archived: { $ne: true } }).project({ buildingId: 1, floor: 1, kind: 1 }).toArray();
-  const issuesCount = await db.collection("issues").countDocuments();
+  const issues = await db.collection("issues").find({}).project({ room: 1, status: 1 }).toArray();
+  const roomBuilding = new Map(rooms.map((r) => [String(r._id), r.buildingId || "main"]));
 
   console.log(`\nVerified target DB buildings (${buildings.length}):`);
   for (const b of buildings) {
     const bRooms = rooms.filter((r) => (r.buildingId || "main") === b._id);
     const floors = new Set(bRooms.map((r) => r.floor)).size;
     const guestRooms = bRooms.filter((r) => r.kind !== "corridor").length;
-    console.log(` - [${b._id}] ${b.name}: ${floors} floors, ${guestRooms} rooms`);
+    const bIssues = issues.filter((i) => roomBuilding.get(String(i.room)) === b._id).length;
+    console.log(` - [${b._id}] ${b.name}: ${floors} floors, ${guestRooms} rooms, ${bIssues} issues`);
   }
-  console.log(`Total active issues in DB: ${issuesCount}`);
+  console.log(`Total issues in DB: ${issues.length}`);
 } finally {
   await mongoose.disconnect();
 }

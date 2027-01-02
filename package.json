@@ -13,6 +13,7 @@
     "seed": "npm --prefix server run seed",
     "seed:demo": "npm --prefix server run seed:demo",
     "seed:prod": "npm --prefix server run seed:prod",
+    "seed:prod:fresh": "npm --prefix server run seed:prod:fresh",
     "seed:snapshot": "node --env-file=server/.env server/scripts/existing-seed.mjs snapshot",
     "seed:existing": "node server/scripts/existing-seed.mjs restore",
     "layout:check": "node --env-file=server/.env server/scripts/layout-sync.mjs --check",
